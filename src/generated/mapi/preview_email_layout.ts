@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/email_layouts/preview",
   "title": "Preview an email layout",
   "description": "Renders an email layout preview, without requiring a layout to be persisted within Knock.\nThis is useful for previewing layouts in isolation, before saving them.",
-  "toolset": "templates",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

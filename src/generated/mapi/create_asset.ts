@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/assets",
   "title": "Create an asset",
   "description": "Records a library asset after the file has been uploaded to the key from an upload request. The asset is always a library asset. Assets are account-wide and do not require an environment parameter.",
-  "toolset": "templates",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": false,

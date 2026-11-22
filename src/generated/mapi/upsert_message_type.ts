@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/message_types/{message_type_key}",
   "title": "Upsert message type",
   "description": "Updates a message type, or creates a new one if it does not yet exist.\n\nWhen the environment is omitted, the account default is used.\nMessage types are an account-shared catalog stored in Development. Requests\nagainst other root environments read and write that same catalog.",
-  "toolset": "templates",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

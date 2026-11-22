@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/objects/{collection}/{id}",
   "title": "Set an object",
   "description": "Creates a new object or updates an existing one in the specified collection. This operation is used to identify objects with their properties, as well as optional preferences and channel data.",
-  "toolset": "objects",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/variables/{key}",
   "title": "Upsert a variable",
   "description": "Creates or updates a variable by key, along with its per-environment overrides. On an update, any attribute or environment that is omitted or null is left unchanged, and an empty string unsets it. The response never includes the value of a secret variable.",
-  "toolset": "commits",
+  "toolset": "version_control",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

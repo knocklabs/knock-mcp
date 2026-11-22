@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/audiences/{key}/members",
   "title": "Remove members",
   "description": "Removes one or more members from the specified audience.",
-  "toolset": "audience_members",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

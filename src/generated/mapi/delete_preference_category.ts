@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/preference_categories/{name}",
   "title": "Delete a preference category",
   "description": "Archives a preference category by name.",
-  "toolset": "preference_center",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

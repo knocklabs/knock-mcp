@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/users/{user_id}/merge",
   "title": "Merge users",
   "description": "Merge two users together, where the user specified with the `from_user_id` param will be merged into the user specified by `user_id`.",
-  "toolset": "users",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/objects/{collection}/{object_id}/preferences/{id}",
   "title": "Delete object preference set",
   "description": "Unsets the preference set for the object, removing it entirely.",
-  "toolset": "objects",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

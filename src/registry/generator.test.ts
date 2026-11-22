@@ -144,7 +144,7 @@ describe("applyOverrides", () => {
           list_things: {
             name: "list_widgets",
             description: "Lists widgets.",
-            toolset: "commits",
+            toolset: "version_control",
             inputSchema: (schema) => ({ ...schema, title: "trimmed" }),
           },
         },
@@ -156,7 +156,7 @@ describe("applyOverrides", () => {
       name: "list_widgets",
       specName: "list_things",
       description: "Lists widgets.",
-      toolset: "commits",
+      toolset: "version_control",
       inputSchema: { properties: { a: { type: "string" } }, title: "trimmed" },
       trimmed: true,
       execOnly: false,

@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/commits/{id}",
   "title": "Get a commit",
   "description": "Retrieve a single commit by its ID.",
-  "toolset": "commits",
+  "toolset": "version_control",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/environments/{environment_slug}",
   "title": "Get an environment",
   "description": "Returns a single environment by the `environment_slug`.",
-  "toolset": "commits",
+  "toolset": "version_control",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

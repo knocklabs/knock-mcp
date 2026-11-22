@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/email_layouts/{email_layout_key}",
   "title": "Get email layout",
   "description": "Retrieve an email layout by its key, in a given environment.",
-  "toolset": "templates",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

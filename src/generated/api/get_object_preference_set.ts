@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/objects/{collection}/{object_id}/preferences/{id}",
   "title": "Get object preference set",
   "description": "Returns the preference set for the specified object and preference set `id`.",
-  "toolset": "objects",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

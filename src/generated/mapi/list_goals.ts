@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/goals",
   "title": "List goals",
   "description": "Returns a paginated list of goals for the given environment.",
-  "toolset": "workflows",
+  "toolset": "goals",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

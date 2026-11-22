@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/goals/{goal_key}/attachments/{resource_type}/{resource_key}",
   "title": "Attach a goal",
   "description": "Attaches the goal to a workflow, guide, or broadcast in the given environment, or updates its attribution window. The attachment goes live without a commit: the resource is published in the background, so the response doesn't wait on it. Workflows and guides must have been committed in the environment, and broadcasts must not have been sent. A resource holds one goal, so this replaces any other goal attached to it.",
-  "toolset": "workflows",
+  "toolset": "goals",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": false,

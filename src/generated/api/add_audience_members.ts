@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/audiences/{key}/members",
   "title": "Add members",
   "description": "Adds one or more members to the specified audience.",
-  "toolset": "audience_members",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": false,

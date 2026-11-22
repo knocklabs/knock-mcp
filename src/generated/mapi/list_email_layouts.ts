@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/email_layouts",
   "title": "List email layouts",
   "description": "Returns a paginated list of email layouts available in a given environment.",
-  "toolset": "templates",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

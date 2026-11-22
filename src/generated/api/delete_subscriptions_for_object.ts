@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/objects/{collection}/{object_id}/subscriptions",
   "title": "Delete subscriptions",
   "description": "Delete subscriptions for the specified recipients from an object. Returns the list of deleted subscriptions.",
-  "toolset": "objects",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

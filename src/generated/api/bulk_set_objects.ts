@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/objects/{collection}/bulk/set",
   "title": "Bulk set objects",
   "description": "Bulk sets up to 1,000 objects at a time in the specified collection.",
-  "toolset": "objects",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

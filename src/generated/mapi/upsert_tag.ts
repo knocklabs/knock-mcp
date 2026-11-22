@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/tags/{name}",
   "title": "Upsert a tag",
   "description": "Creates a tag by name. If a tag with the same name already exists, updates its description and color. Omitted description and color fields are set to null.",
-  "toolset": "workflows",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

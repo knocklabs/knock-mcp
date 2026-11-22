@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/commits/{id}/promote",
   "title": "Promote one commit",
   "description": "Promotes one change to the subsequent environment.",
-  "toolset": "commits",
+  "toolset": "version_control",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

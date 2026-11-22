@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/partials/{partial_key}",
   "title": "Get a partial",
   "description": "Get a partial by its key.",
-  "toolset": "templates",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

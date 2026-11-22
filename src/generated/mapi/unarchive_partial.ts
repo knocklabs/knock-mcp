@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/partials/{partial_key}/unarchive",
   "title": "Unarchive a partial",
   "description": "Restores an archived partial by its original key, with every copy archived alongside it in\nother environments. The token needs the `partials:manage` permission in every environment\nthat holds a copy of the archived partial.\n\nWhen the key was archived more than once, the most recent archive in the environment is\nrestored.\n\nReturns a 404 when the key isn't archived in the environment, including when an earlier or\nconcurrent request already restored it. Returns a 422 with the code `key_in_use` when a live\npartial uses the key.",
-  "toolset": "templates",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": false,

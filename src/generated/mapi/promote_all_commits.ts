@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/commits/promote",
   "title": "Promote all changes",
   "description": "Promote all changes across all resources to the target environment from its preceding environment.",
-  "toolset": "commits",
+  "toolset": "version_control",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

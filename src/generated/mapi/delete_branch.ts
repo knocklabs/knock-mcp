@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/branches/{branch_slug}",
   "title": "Delete a branch",
   "description": "Deletes a branch by the `branch_slug`.",
-  "toolset": "commits",
+  "toolset": "version_control",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

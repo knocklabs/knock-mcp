@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/objects/{collection}",
   "title": "List objects in a collection",
   "description": "Returns a paginated list of objects from the specified collection. Optionally includes preference data for the objects.",
-  "toolset": "objects",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

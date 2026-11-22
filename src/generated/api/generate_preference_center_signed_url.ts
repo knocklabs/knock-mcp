@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/users/{user_id}/preference_center/signed_url",
   "title": "Create preference center signed URL",
   "description": "Generates a signed preference center URL and token for the given user in the current environment.",
-  "toolset": "users",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

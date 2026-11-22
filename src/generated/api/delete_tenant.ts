@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/tenants/{id}",
   "title": "Delete a tenant",
   "description": "Delete a tenant and all associated data. This operation cannot be undone.",
-  "toolset": "tenants",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

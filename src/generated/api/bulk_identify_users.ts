@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/users/bulk/identify",
   "title": "Bulk identify users",
   "description": "Identifies multiple users in a single operation. Allows creating or updating up to 1,000 users in a single batch with various properties, preferences, and channel data.",
-  "toolset": "users",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

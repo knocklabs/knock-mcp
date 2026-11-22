@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/users/bulk/delete",
   "title": "Bulk delete users",
   "description": "Permanently deletes up to 1,000 users at a time.",
-  "toolset": "users",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

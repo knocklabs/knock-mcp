@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/branches/{branch_slug}/rebase",
   "title": "Rebase a branch",
   "description": "Rebases a branch onto the development environment, bringing in new and updated resources while preserving commits made on the branch.",
-  "toolset": "commits",
+  "toolset": "version_control",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

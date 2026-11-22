@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/goals/{goal_key}/attachments",
   "title": "List a goal's attachments",
   "description": "Returns the workflows, guides, and broadcasts the goal is attached to in the given environment.",
-  "toolset": "workflows",
+  "toolset": "goals",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

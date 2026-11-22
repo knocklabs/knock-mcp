@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/environments",
   "title": "List environments",
   "description": "Returns a paginated list of visible environments in catalog order.",
-  "toolset": "commits",
+  "toolset": "version_control",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

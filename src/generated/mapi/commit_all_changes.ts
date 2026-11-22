@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/commits",
   "title": "Commit all changes",
   "description": "Commit all changes across all resources in the given environment. When writes\nare limited to development, this endpoint accepts the development environment.",
-  "toolset": "commits",
+  "toolset": "version_control",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/preference_categories/{name}",
   "title": "Upsert a preference category",
   "description": "Creates a preference category by name. If a non-archived category with the same name already exists, returns the existing category.",
-  "toolset": "preference_center",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

@@ -101,10 +101,10 @@ const MAPI_TOOLSETS = TOOLSETS.filter((t) => t.source === "mapi").map((t) => t.k
 const V1_GROUP_TOOLSETS: Record<string, string[]> = {
   "code-mode-mapi": MAPI_TOOLSETS,
   "knock-agent": ["agent"],
-  "manage-resources": ["workflows", "templates", "guides", "channels", "commits"],
-  commits: ["commits"],
-  debug: ["commits", "messages"],
-  "manage-data": ["users", "objects", "tenants"],
+  "manage-resources": ["workflows", "goals", "content", "guides", "channels", "version_control"],
+  commits: ["version_control"],
+  debug: ["version_control", "messages"],
+  "manage-data": ["recipients"],
   documentation: ["docs"],
 };
 const V1_WRITE_GROUPS = ["manage-resources", "commits", "manage-data"];

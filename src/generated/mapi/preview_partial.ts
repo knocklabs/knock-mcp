@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/partials/preview",
   "title": "Preview a partial",
   "description": "Renders a partial in isolation, without requiring the partial to be persisted in Knock.\n\nUseful for iterating on a partial locally and seeing how it renders against\nsample data.",
-  "toolset": "templates",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

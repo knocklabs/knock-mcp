@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/users/{user_id}/channel_data/{channel_id}",
   "title": "Unset channel data",
   "description": "Deletes channel data for a specific user and channel ID.",
-  "toolset": "users",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

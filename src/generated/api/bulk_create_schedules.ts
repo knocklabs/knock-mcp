@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/schedules/bulk/create",
   "title": "Create schedules in bulk",
   "description": "Bulk creates up to 1,000 schedules at a time. This endpoint also handles [inline identifications](/managing-recipients/identifying-recipients#inline-identifying-recipients) for the `actor`, `recipient`, and `tenant` fields.",
-  "toolset": "objects",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

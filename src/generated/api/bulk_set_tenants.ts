@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/tenants/bulk/set",
   "title": "Bulk set tenants",
   "description": "Set or update up to 1,000 tenants in a single operation.",
-  "toolset": "tenants",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

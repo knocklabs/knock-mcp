@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/goals/{goal_key}",
   "title": "Get a goal",
   "description": "Retrieve a goal by its key in a given environment.",
-  "toolset": "workflows",
+  "toolset": "goals",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

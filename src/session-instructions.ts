@@ -72,7 +72,7 @@ export function buildInstructions(input: {
 
   lines.push(
     "",
-    "To change what this connection exposes, edit its MCP URL and reconnect. Parameters: toolsets (comma-separated, or all), tools, exclude_tools, readonly (true or false), mode (tools or exec). Example: https://mcp.knock.app/mcp?toolsets=workflows,commits&readonly=true",
+    "To change what this connection exposes, edit its MCP URL and reconnect. Parameters: toolsets (comma-separated, or all), tools, exclude_tools, readonly (true or false), mode (tools or exec). Example: https://mcp.knock.app/mcp?toolsets=workflows,version_control&readonly=true",
   );
   return lines.join("\n");
 }

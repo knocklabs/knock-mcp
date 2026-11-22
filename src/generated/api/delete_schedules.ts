@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/schedules",
   "title": "Delete schedules",
   "description": "Permanently deletes one or more schedules identified by the provided schedule IDs. This operation cannot be undone.",
-  "toolset": "schedules",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

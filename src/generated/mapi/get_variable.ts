@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/variables/{key}",
   "title": "Get a variable",
   "description": "Returns a single variable by key with per-environment value overrides.",
-  "toolset": "commits",
+  "toolset": "version_control",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

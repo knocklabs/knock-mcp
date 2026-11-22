@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/email_layouts/{email_layout_key}/validate",
   "title": "Validate email layout",
   "description": "Validates an email layout payload without persisting it.\n\nValidation uses the environment in the request. Accounts that allow writes in\nevery environment can validate in that environment. When writes are limited\nto development, this endpoint accepts the development environment.",
-  "toolset": "templates",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/branches/{branch_slug}",
   "title": "Get a branch",
   "description": "Returns a single branch by the `branch_slug`.",
-  "toolset": "commits",
+  "toolset": "version_control",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

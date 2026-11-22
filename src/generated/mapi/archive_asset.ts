@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/assets/{asset_id}",
   "title": "Archive an asset",
   "description": "Archives a library or template image asset by id. The stored file remains at its URL. Other asset types, unknown ids, and already archived assets are not found. Assets are account-wide and do not require an environment parameter.",
-  "toolset": "templates",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

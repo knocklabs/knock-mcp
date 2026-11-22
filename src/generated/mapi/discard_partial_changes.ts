@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/partials/{partial_key}/discard",
   "title": "Discard a partial's uncommitted changes",
   "description": "Discards the uncommitted changes to a partial in a given environment, returning it to its\nlast committed version. Other environments aren't changed.\n\nReturns the partial unchanged when it has no uncommitted changes. Returns a 422 when the\npartial has never been committed, or can't be changed in the environment.",
-  "toolset": "templates",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

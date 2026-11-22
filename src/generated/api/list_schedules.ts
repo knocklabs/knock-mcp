@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/schedules",
   "title": "List schedules",
   "description": "Returns a paginated list of schedules for the current environment, filtered by workflow and optionally by recipients and tenant.",
-  "toolset": "schedules",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

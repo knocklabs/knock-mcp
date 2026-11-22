@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/message_types/{message_type_key}",
   "title": "Get message type",
   "description": "Retrieve a message type by its key. When the environment is omitted, the account default is used. Root environments share the Development catalog.",
-  "toolset": "templates",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

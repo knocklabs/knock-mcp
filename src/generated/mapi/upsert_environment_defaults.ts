@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/environments/{environment_slug}/defaults",
   "title": "Upsert environment defaults",
   "description": "Creates or replaces the default settings for an environment. The change applies to the environment immediately, including production. It is not committed or promoted, and concurrent writes are last-write-wins. The `preference_set` replaces any existing set in full, and `null` clears it.",
-  "toolset": "commits",
+  "toolset": "version_control",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,
