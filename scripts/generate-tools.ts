@@ -568,7 +568,7 @@ const CONFIRMATION_MINUTES = 15;
 
 /**
  * Splits a tool that needs confirmation into a read-only `<name>_prepare`
- * tool, which previews the action and returns a token, and the tool itself,
+ * tool, which summarizes the action and returns a token, and the tool itself,
  * which then requires `confirmation_token`. Clients can allow the prepare
  * step freely and still ask before the action.
  */
@@ -607,10 +607,10 @@ function withConfirmation(
   const prepare: GeneratedTool = {
     ...tool,
     name: prepareName,
-    // Keyed like its tool, so the runtime finds the override's preview.
+    // Keyed like its tool, so the runtime finds the override's confirmation summary.
     specName: tool.specName,
     title: `Prepare: ${tool.title}`,
-    description: `Step 1 of 2 for ${tool.name}. Checks the arguments, looks up what the action will affect, and returns a preview and a confirmation_token. Changes nothing. Show the preview to the user; only if they confirm, call ${tool.name} with the same arguments and the token.`,
+    description: `Step 1 of 2 for ${tool.name}. Checks the arguments, looks up what the action will affect, and returns a summary and a confirmation_token. Changes nothing. Show the summary to the user; only if they confirm, call ${tool.name} with the same arguments and the token.`,
     annotations: {
       readOnlyHint: true,
       destructiveHint: false,

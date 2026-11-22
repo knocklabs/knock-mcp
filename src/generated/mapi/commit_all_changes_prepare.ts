@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "PUT",
   "path": "/v1/commits",
   "title": "Prepare: Commit all changes",
-  "description": "Step 1 of 2 for commit_all_changes. Checks the arguments, looks up what the action will affect, and returns a preview and a confirmation_token. Changes nothing. Show the preview to the user; only if they confirm, call commit_all_changes with the same arguments and the token.",
+  "description": "Step 1 of 2 for commit_all_changes. Checks the arguments, looks up what the action will affect, and returns a summary and a confirmation_token. Changes nothing. Show the summary to the user; only if they confirm, call commit_all_changes with the same arguments and the token.",
   "toolset": "version_control",
   "annotations": {
     "readOnlyHint": true,

@@ -1,5 +1,5 @@
 import type { JsonSchema, ToolAnnotations } from "../registry/types";
-import type { Preview } from "./previews";
+import type { ConfirmationSummary } from "./confirmations";
 
 /**
  * Hand-tuned changes merged over a generated tool at runtime.
@@ -21,11 +21,11 @@ export interface ToolOverride {
   exclude?: boolean;
   /**
    * Require confirmation, as PostHog does: the generator adds a read-only
-   * `<name>_prepare` tool that runs `preview` and issues a one-time token,
-   * and this tool then needs that `confirmation_token`. The preview says in
-   * plain words what the call will do, using src/overrides/previews.ts.
+   * `<name>_prepare` tool that runs `summary` and issues a one-time token,
+   * and this tool then needs that `confirmation_token`. The summary says in
+   * plain words what the call will do, using src/overrides/confirmations.ts.
    */
-  confirm?: { preview: Preview };
+  confirm?: { summary: ConfirmationSummary };
   /**
    * Trims the advertised schema, applied by the generator. Point anything you
    * loosen at a `learn` topic (skills/) or a tool that shows the real shape;

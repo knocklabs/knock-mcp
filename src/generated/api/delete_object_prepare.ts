@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "DELETE",
   "path": "/v1/objects/{collection}/{id}",
   "title": "Prepare: Delete an object",
-  "description": "Step 1 of 2 for delete_object. Checks the arguments, looks up what the action will affect, and returns a preview and a confirmation_token. Changes nothing. Show the preview to the user; only if they confirm, call delete_object with the same arguments and the token.",
+  "description": "Step 1 of 2 for delete_object. Checks the arguments, looks up what the action will affect, and returns a summary and a confirmation_token. Changes nothing. Show the summary to the user; only if they confirm, call delete_object with the same arguments and the token.",
   "toolset": "recipients",
   "annotations": {
     "readOnlyHint": true,

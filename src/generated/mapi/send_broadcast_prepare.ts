@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "PUT",
   "path": "/v1/broadcasts/{broadcast_key}/send",
   "title": "Prepare: Send a broadcast",
-  "description": "Step 1 of 2 for send_broadcast. Checks the arguments, looks up what the action will affect, and returns a preview and a confirmation_token. Changes nothing. Show the preview to the user; only if they confirm, call send_broadcast with the same arguments and the token.",
+  "description": "Step 1 of 2 for send_broadcast. Checks the arguments, looks up what the action will affect, and returns a summary and a confirmation_token. Changes nothing. Show the summary to the user; only if they confirm, call send_broadcast with the same arguments and the token.",
   "toolset": "broadcasts",
   "annotations": {
     "readOnlyHint": true,

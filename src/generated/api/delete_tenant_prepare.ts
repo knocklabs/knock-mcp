@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "DELETE",
   "path": "/v1/tenants/{id}",
   "title": "Prepare: Delete a tenant",
-  "description": "Step 1 of 2 for delete_tenant. Checks the arguments, looks up what the action will affect, and returns a preview and a confirmation_token. Changes nothing. Show the preview to the user; only if they confirm, call delete_tenant with the same arguments and the token.",
+  "description": "Step 1 of 2 for delete_tenant. Checks the arguments, looks up what the action will affect, and returns a summary and a confirmation_token. Changes nothing. Show the summary to the user; only if they confirm, call delete_tenant with the same arguments and the token.",
   "toolset": "recipients",
   "annotations": {
     "readOnlyHint": true,

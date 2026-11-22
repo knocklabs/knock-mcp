@@ -48,15 +48,15 @@ Large schemas are trimmed so they fit in clients' context: steps are plain objec
 
 The MCP URL decides which tools a connection sees. With no parameters you get the core toolsets (`workflows`, `version_control`, `docs`, `agent`) with writes on.
 
-| Parameter | Values | Default |
-|---|---|---|
-| `toolsets` | Toolset keys, comma-separated, or `all` | `workflows,commits,docs,agent` |
-| `tools` | Tool names, added on top of `toolsets` | none |
-| `exclude_tools` | Tool names, removed last | none |
-| `readonly` | `true` or `false` | `false` |
-| `mode` | `tools` (one tool per endpoint) or `exec` (`exec_read` / `exec_write`, which find and call tools on demand) | `tools` |
+| Parameter       | Values                                                                                                      | Default                        |
+| --------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `toolsets`      | Toolset keys, comma-separated, or `all`                                                                     | `workflows,commits,docs,agent` |
+| `tools`         | Tool names, added on top of `toolsets`                                                                      | none                           |
+| `exclude_tools` | Tool names, removed last                                                                                    | none                           |
+| `readonly`      | `true` or `false`                                                                                           | `false`                        |
+| `mode`          | `tools` (one tool per endpoint) or `exec` (`exec_read` / `exec_write`, which find and call tools on demand) | `tools`                        |
 
-Irreversible or wide-reaching actions need confirmation, as in PostHog's server: `send_broadcast`, `commit_all_changes`, `promote_all_commits`, `rebase_branch`, and deleting users, objects and tenants (single and bulk). Each has a read-only `<name>_prepare` tool that looks up what will be affected and returns a preview and a one-time `confirmation_token` (bound to the tool and its exact arguments, valid for 15 minutes in that session); the tool itself only runs with that token. Clients can allow the prepare step freely and still ask before the action.
+Irreversible or wide-reaching actions need confirmation, as in PostHog's server: `send_broadcast`, `commit_all_changes`, `promote_all_commits`, `rebase_branch`, and deleting users, objects and tenants (single and bulk). Each has a read-only `<name>_prepare` tool that looks up what will be affected and returns a summary and a one-time `confirmation_token` (bound to the tool and its exact arguments, valid for 15 minutes in that session); the tool itself only runs with that token. Clients can allow the prepare step freely and still ask before the action.
 
 Each parameter also works as a header (`X-Knock-Toolsets`, `X-Knock-Tools`, `X-Knock-Exclude-Tools`, `X-Knock-Readonly`, `X-Knock-Mode`); the query string wins when both are set. Changing them means editing the URL and reconnecting.
 
@@ -138,18 +138,18 @@ Copy the returned `id` into `wrangler.jsonc`:
 cp .dev.vars.example .dev.vars
 ```
 
-| Variable | Description |
-|---|---|
-| `KNOCK_AUTH_URL` | Your Knock AuthKit domain (e.g. `https://your-app.authkit.app`) |
-| `KNOCK_DASHBOARD_URL` | Knock dashboard URL (e.g. `https://dashboard.knock.app`) |
-| `KNOCK_CONTROL_URL` | Management API control plane (e.g. `https://control.knock.app`) — Management API tools and API key exchange |
-| `KNOCK_API_URL` | Public API (e.g. `https://api.knock.app`) — public API tools |
-| `COOKIE_ENCRYPTION_KEY` | Random 32-byte hex string — generate with `openssl rand -hex 32` |
-| `DEV_ORIGIN` | Set to `http://localhost:8788` for local dev only |
-| `POSTHOG_PROJECT_TOKEN` | PostHog project token (`phc_…`) for MCP analytics; leave unset to disable analytics |
-| `POSTHOG_HOST` | PostHog ingestion host; defaults to `https://us.i.posthog.com` (use `https://eu.i.posthog.com` for EU projects) |
-| `SENTRY_DSN` | Sentry DSN for error reporting; leave blank to disable |
-| `INFRA_ENV` | Tag attached to Sentry events (`development`, `staging`, `production`) |
+| Variable                | Description                                                                                                     |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `KNOCK_AUTH_URL`        | Your Knock AuthKit domain (e.g. `https://your-app.authkit.app`)                                                 |
+| `KNOCK_DASHBOARD_URL`   | Knock dashboard URL (e.g. `https://dashboard.knock.app`)                                                        |
+| `KNOCK_CONTROL_URL`     | Management API control plane (e.g. `https://control.knock.app`) — Management API tools and API key exchange     |
+| `KNOCK_API_URL`         | Public API (e.g. `https://api.knock.app`) — public API tools                                                    |
+| `COOKIE_ENCRYPTION_KEY` | Random 32-byte hex string — generate with `openssl rand -hex 32`                                                |
+| `DEV_ORIGIN`            | Set to `http://localhost:8788` for local dev only                                                               |
+| `POSTHOG_PROJECT_TOKEN` | PostHog project token (`phc_…`) for MCP analytics; leave unset to disable analytics                             |
+| `POSTHOG_HOST`          | PostHog ingestion host; defaults to `https://us.i.posthog.com` (use `https://eu.i.posthog.com` for EU projects) |
+| `SENTRY_DSN`            | Sentry DSN for error reporting; leave blank to disable                                                          |
+| `INFRA_ENV`             | Tag attached to Sentry events (`development`, `staging`, `production`)                                          |
 
 Production URLs are set in [`wrangler.jsonc`](wrangler.jsonc) under `vars`. Override them
 for other deployment environments as needed.

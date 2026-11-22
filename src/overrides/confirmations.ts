@@ -1,17 +1,18 @@
 /**
- * Building blocks for confirmation previews, which live in each tool's
- * override (`confirm: { preview }`). A preview turns the tool's arguments
+ * Building blocks for confirmation summaries, which live in each tool's
+ * override (`confirm: { summary }`). A summary turns the tool's arguments
  * into a plain description of what the action will do, looking up the
  * affected record where it helps.
  *
  * Keep this module free of runtime imports from src/http: the generator
- * loads the overrides on plain Node. The executor supplies `PreviewTools`.
+ * loads the overrides on plain Node. src/http/confirmations.ts
+ * supplies `ConfirmationLookup`.
  */
 
-export type PreviewArgs = Record<string, unknown>;
+export type ConfirmationArgs = Record<string, unknown>;
 
-/** What a preview can do; implemented by the executor with the session's credentials. */
-export interface PreviewTools {
+/** What a summary can look up; implemented in src/http/confirmations.ts with the session's credentials. */
+export interface ConfirmationLookup {
   /**
    * GETs one resource. A 404 stops the confirmation with `notFound`; other
    * failures stop it with the response. `environment` picks the public API key.
@@ -22,20 +23,23 @@ export interface PreviewTools {
   ): Promise<Record<string, unknown>>;
 }
 
-export type Preview = (args: PreviewArgs, tools: PreviewTools) => Promise<string>;
+export type ConfirmationSummary = (
+  args: ConfirmationArgs,
+  tools: ConfirmationLookup,
+) => Promise<string>;
 
 /** Thrown to stop at the prepare step, e.g. when the record doesn't exist. */
-export class PreviewError extends Error {}
+export class ConfirmationError extends Error {}
 
 export const text = (value: unknown): string | undefined =>
   typeof value === "string" && value ? value : undefined;
 
-export function environmentLabel(args: PreviewArgs): string {
+export function environmentLabel(args: ConfirmationArgs): string {
   return text(args.environment) ? `the ${args.environment} environment` : "the default environment";
 }
 
 /** Query string for Management API reads, carrying the call's environment and branch. */
-export function mapiQuery(args: PreviewArgs, extra: Record<string, string> = {}): string {
+export function mapiQuery(args: ConfirmationArgs, extra: Record<string, string> = {}): string {
   const query = new URLSearchParams(extra);
   for (const key of ["environment", "branch"]) {
     const value = text(args[key]);

@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "PUT",
   "path": "/v1/branches/{branch_slug}/rebase",
   "title": "Prepare: Rebase a branch",
-  "description": "Step 1 of 2 for rebase_branch. Checks the arguments, looks up what the action will affect, and returns a preview and a confirmation_token. Changes nothing. Show the preview to the user; only if they confirm, call rebase_branch with the same arguments and the token.",
+  "description": "Step 1 of 2 for rebase_branch. Checks the arguments, looks up what the action will affect, and returns a summary and a confirmation_token. Changes nothing. Show the summary to the user; only if they confirm, call rebase_branch with the same arguments and the token.",
   "toolset": "version_control",
   "annotations": {
     "readOnlyHint": true,

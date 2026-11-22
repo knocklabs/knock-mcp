@@ -4,8 +4,7 @@ import * as Sentry from "@sentry/cloudflare";
 
 import type { JsonSchema, RegisteredTool } from "../registry";
 import { ApiKeyExchangeError, type ApiKeyCache } from "./api-keys";
-import type { ConfirmationStore } from "./confirmations";
-import { prepareAction } from "./previews";
+import { prepareAction, type ConfirmationStore } from "./confirmations";
 import { appendQuery } from "./query";
 import { readBody, truncateResponse } from "./response";
 
@@ -130,7 +129,7 @@ export function errorResult(text: string): CallToolResult {
 /**
  * Runs a registered tool as one HTTP request. Bad arguments and API errors
  * come back as `isError` results the model can act on; network failures throw.
- * A `<name>_prepare` tool returns a preview and confirmation token instead,
+ * A `<name>_prepare` tool returns a summary and confirmation token instead,
  * and a tool that needs confirmation checks its token before sending.
  */
 export async function executeTool(
