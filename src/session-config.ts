@@ -133,7 +133,7 @@ function configFromV1Grant(
     mode: codeMode ? "exec" : "tools",
     // In v1 the Knock agent could write even when the Management API was read-only.
     keepEvenIfReadonly: known.includes("knock-agent")
-      ? ["start_knock_agent", "get_knock_agent"]
+      ? ["start_agent_session", "get_agent_session"]
       : [],
     source: "v1_grant",
     warnings: [],

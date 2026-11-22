@@ -8,7 +8,7 @@ export type AgentMcpToolResponse = {
 
 const GET_KNOCK_AGENT_POLLING_HINT = [
   "The agent run is still in progress (Status: running).",
-  "Call get_knock_agent with this session_id every few seconds.",
+  "Call get_agent_session with this session_id every few seconds.",
   "Stop polling when the tool result shows Status: complete (success) or Status: error (failure).",
 ].join(" ");
 
@@ -54,14 +54,14 @@ export function formatAgentResult(result: AgentRunResult): AgentMcpToolResponse 
   if (result.status === "timeout") {
     sections.push(
       "",
-      "The agent run timed out before completion. Call get_knock_agent with the same session_id to check progress.",
+      "The agent run timed out before completion. Call get_agent_session with the same session_id to check progress.",
     );
   }
 
   if (result.status === "cancelled") {
     sections.push(
       "",
-      "The agent run was cancelled before completion. Start a new session or call get_knock_agent if the run may still be active.",
+      "The agent run was cancelled before completion. Start a new session or call get_agent_session if the run may still be active.",
     );
   }
 

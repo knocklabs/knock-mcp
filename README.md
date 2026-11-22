@@ -265,7 +265,7 @@ Cloudflare Worker (this repo)
     │  ├─ /authorize    — OAuth client approval
     │  └─ /callback     — Token exchange with Knock AuthKit
     │       one generated tool per endpoint (tools mode) or exec_read / exec_write (exec mode)
-    │       search_documentation, start_knock_agent, get_knock_agent
+    │       search_documentation, start_agent_session, get_agent_session
     │
     ▼
 Knock Management API (control.knock.app) and other Knock APIs
