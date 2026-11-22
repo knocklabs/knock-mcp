@@ -87,7 +87,7 @@ describe("resolveSessionConfig", () => {
       mode: "exec",
       readonly: true,
       source: "v1_grant",
-      keepEvenIfReadonly: ["start_knock_agent", "get_knock_agent"],
+      keepEvenIfReadonly: ["start_agent_session", "get_agent_session"],
     });
     expect(config.toolsets).toEqual(
       expect.arrayContaining(["workflows", "account", "agent", "messages", "docs"]),
@@ -131,7 +131,7 @@ describe("selectTools", () => {
     { name: "list_workflows", toolset: "workflows", annotations: { readOnlyHint: true } },
     { name: "upsert_workflow", toolset: "workflows", annotations: { readOnlyHint: false } },
     { name: "get_user", toolset: "users", annotations: { readOnlyHint: true } },
-    { name: "start_knock_agent", toolset: "agent", annotations: { readOnlyHint: false } },
+    { name: "start_agent_session", toolset: "agent", annotations: { readOnlyHint: false } },
   ];
   const config = (overrides: Partial<SessionConfig>): SessionConfig => ({
     toolsets: ["workflows"],
@@ -159,9 +159,13 @@ describe("selectTools", () => {
     ]);
     expect(
       names(
-        config({ readonly: true, toolsets: ["agent"], keepEvenIfReadonly: ["start_knock_agent"] }),
+        config({
+          readonly: true,
+          toolsets: ["agent"],
+          keepEvenIfReadonly: ["start_agent_session"],
+        }),
       ),
-    ).toEqual(["start_knock_agent"]);
+    ).toEqual(["start_agent_session"]);
   });
 
   it("warns about unknown tool names", () => {

@@ -115,7 +115,7 @@ export function buildKnockServer(input: {
 
   if (session.handwritten.has("search_documentation")) registerDocsTools(server);
   const agentTools = new Set(
-    ["start_knock_agent", "get_knock_agent"].filter((name) => session.handwritten.has(name)),
+    ["start_agent_session", "get_agent_session"].filter((name) => session.handwritten.has(name)),
   );
   if (agentTools.size) registerKnockAgentTools(server, env, props, agentTools);
 

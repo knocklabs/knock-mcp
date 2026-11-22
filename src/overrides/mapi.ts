@@ -2,7 +2,7 @@ import { loosen, loosenDefs } from "./schema";
 import { HINTS, type Overrides } from "./types";
 
 const WORKFLOW_STEP =
-  "A workflow step object; its fields depend on the step type. Read an existing workflow with get_workflow to see real step shapes, and check changes with validate_workflow before saving. For multi-step edits, prefer start_knock_agent.";
+  "A workflow step object; its fields depend on the step type. Read an existing workflow with get_workflow to see real step shapes, and check changes with validate_workflow before saving. For multi-step edits, prefer start_agent_session.";
 
 const BROADCAST_STEP =
   "A broadcast step object (channel, branch or delay step); its fields depend on the step type. Read an existing broadcast with get_broadcast to see real step shapes, and check changes with validate_broadcast before saving.";
@@ -25,7 +25,7 @@ export const mapiOverrides: Overrides = {
   // Heavy schemas: trimmed for tools mode; exec mode serves the full schema.
   upsert_workflow: {
     description:
-      "Create or update a workflow. Steps are passed as plain objects here; read an existing workflow with get_workflow for real step shapes, and run validate_workflow first. For multi-step edits prefer start_knock_agent.",
+      "Create or update a workflow. Steps are passed as plain objects here; read an existing workflow with get_workflow for real step shapes, and run validate_workflow first. For multi-step edits prefer start_agent_session.",
     annotations: HINTS.overwrites,
     inputSchema: trimWorkflowSteps,
   },

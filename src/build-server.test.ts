@@ -68,7 +68,7 @@ describe("tools mode", () => {
         "upsert_workflow",
         "list_commits",
         "search_documentation",
-        "start_knock_agent",
+        "start_agent_session",
       ]),
     );
     expect(names).not.toContain("list_users");
@@ -234,16 +234,16 @@ describe("tools mode", () => {
     expect(url.searchParams.get("page_size")).toBe("10");
   });
 
-  it("hides write tools under readonly, including start_knock_agent", async () => {
+  it("hides write tools under readonly, including start_agent_session", async () => {
     const { client, instructions } = await connect(
       serviceTokenProps({ mcpConfig: { readonly: true } }),
     );
     const names = (await client.listTools()).tools.map((t) => t.name);
 
     expect(names).toContain("list_workflows");
-    expect(names).toContain("get_knock_agent");
+    expect(names).toContain("get_agent_session");
     expect(names).not.toContain("upsert_workflow");
-    expect(names).not.toContain("start_knock_agent");
+    expect(names).not.toContain("start_agent_session");
     expect(instructions).toContain("Read-only");
   });
 
@@ -266,9 +266,9 @@ describe("exec mode", () => {
     expect(names).toEqual([
       "exec_read",
       "exec_write",
-      "get_knock_agent",
+      "get_agent_session",
       "search_documentation",
-      "start_knock_agent",
+      "start_agent_session",
     ]);
     expect(instructions).toContain("exec mode");
   });
@@ -405,9 +405,9 @@ describe("v1 grants", () => {
     expect(session.config).toMatchObject({ mode: "exec", readonly: true, source: "v1_grant" });
     expect(session.selected.every((t) => t.annotations.readOnlyHint)).toBe(true);
     expect([...session.handwritten].sort()).toEqual([
-      "get_knock_agent",
+      "get_agent_session",
       "search_documentation",
-      "start_knock_agent",
+      "start_agent_session",
     ]);
   });
 });
