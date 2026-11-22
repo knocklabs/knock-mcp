@@ -29,7 +29,7 @@ Channel steps send a message: `"type": "channel"` plus a `channel_type`. Each ch
 - `webhook.md`: `channel_type` `http`.
 - `liquid.md`: variables (`data`, `vars`, `recipient`, `actor`, `tenant`), Knock's filters, partials and translations, for every template.
 
-Every channel step needs a unique `ref` and either `channel_key` (from `list_channels`; keys differ between accounts) or `channel_group_key`, not both. Conditions on a step are covered by the learn topic `conditions`.
+Every channel step needs a unique `ref` and either `channel_key` (from `list_channels`; keys differ between accounts) or `channel_group_key`, not both. The exception is an in-app guide step (`channel_type` `in_app_guide`): it takes a `guide_key` naming a guide that's been committed, and no channel key, `template`, `channel_overrides` or `send_windows`. Conditions on a step are covered by the learn topic `conditions`.
 
 ## Step types
 
