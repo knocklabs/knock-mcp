@@ -24,7 +24,8 @@ An email step is a channel step: `"type": "channel"` with `"channel_type": "emai
 
 - `subject` and `settings` are required, and `settings` needs `layout_key`. Use `list_email_layouts` to see layouts; most accounts have `default`.
 - The body is either `visual_blocks` or `html_body`, never both.
-  - **Visual blocks** (prefer them for new emails): an array rendered top to bottom. Block types are `markdown` (`content`), `button_set` (`buttons`, each with `label`, `action` and a `variant` of `solid` or `outline`, nothing else), `divider`, `image` (`url`, optional `alt` and `action`), `html` (`content`) and `partial` (`key` and `attrs`; only partials whose `visual_block_enabled` is true).
+  - **Visual blocks** (prefer them for new emails): an array rendered top to bottom. Block types are `markdown` (`content`), `button_set` (`buttons`, each with `label`, `action` and a `variant` of `solid` or `outline`, nothing else), `divider`, `image` (`url`, optional `alt` and `action`), `html` (`content`) and `partial` (`name`, `key` and `attrs`, all required; only partials whose `visual_block_enabled` is true).
+  - Any block can take `layout_attrs` for spacing; when you send it, include all four of `padding_top`, `padding_right`, `padding_bottom` and `padding_left`.
   - **HTML**: `html_body`, for when the user asks for raw HTML or blocks can't do the job. Set `is_mjml` to true for MJML, which needs an MJML layout or no layout.
 - When editing an existing email, keep its mode. Don't convert between visual blocks and HTML unless asked.
 - `text_body` is optional; it's generated from the HTML or blocks when omitted.

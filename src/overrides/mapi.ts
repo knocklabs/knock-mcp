@@ -77,7 +77,7 @@ export const mapiOverrides: Overrides = {
   run_workflow: {
     name: "run_test_workflow",
     description:
-      "Test-run the latest committed version of a workflow in an environment with the params you pass. The run is real: it sends to the recipients you give it. To trigger a workflow from your application's point of view, use trigger_workflow.",
+      "Test-run a workflow's current version, including uncommitted changes, in an environment with the recipients (up to 5) and data you pass. The run is real: it sends to those recipients. To trigger a workflow from your application's point of view, use trigger_workflow.",
     annotations: HINTS.acts,
   },
 
