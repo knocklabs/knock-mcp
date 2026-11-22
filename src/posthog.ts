@@ -15,7 +15,8 @@ type CaptureEvent = Parameters<BeforeSendFn>[0];
  * three were ~99% of our event volume. Every event we still send carries `distinct_id`, `$set`
  * person properties and `$groups`, so `$identify` adds nothing that tool calls do not already
  * provide. Dropping `$mcp_tools_list` gives up `$mcp_listed_tool_names`; the advertised tool set
- * is static per tool-group config, so it can be derived from code when needed.
+ * follows from the connection's URL settings (src/session-config.ts), so it can be derived from
+ * code when needed.
  */
 const DROPPED_EVENTS: ReadonlySet<string> = new Set([
   PostHogMCPAnalyticsEvent.Initialize,

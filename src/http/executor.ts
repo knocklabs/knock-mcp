@@ -17,7 +17,7 @@ export interface ExecutorContext {
   apiKeys: ApiKeyCache;
 }
 
-export class ToolArgumentError extends Error {}
+class ToolArgumentError extends Error {}
 
 // Keyed by schema object, so a tool's trimmed and full schemas (or two registries) never share one.
 const validators = new WeakMap<JsonSchema, Validator>();
@@ -51,7 +51,7 @@ function describeErrors(errors: OutputUnit[]): string {
  * Checks arguments against a tool's schema: the advertised one by default, or
  * the full one exec mode serves. The API still validates the request.
  */
-export function validateArguments(
+function validateArguments(
   tool: RegisteredTool,
   args: Record<string, unknown>,
   schema: JsonSchema = tool.inputSchema,

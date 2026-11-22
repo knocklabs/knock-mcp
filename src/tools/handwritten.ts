@@ -4,5 +4,3 @@ export const HANDWRITTEN_TOOLS = [
   { name: "start_agent_session", toolset: "agent", annotations: { readOnlyHint: false } },
   { name: "get_agent_session", toolset: "agent", annotations: { readOnlyHint: true } },
 ] as const;
-
-export type HandwrittenToolName = (typeof HANDWRITTEN_TOOLS)[number]["name"];
