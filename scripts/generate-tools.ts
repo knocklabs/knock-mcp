@@ -19,7 +19,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { apiOverrides, trimApiSchema } from "../src/overrides/api";
-import { mapiOverrides } from "../src/overrides/mapi";
+import { mapiOverrides, trimMapiSchema } from "../src/overrides/mapi";
 import { TOOLSET_KEYS, toolsetForTag } from "../src/overrides/toolsets";
 import type { Overrides, SchemaTrim } from "../src/overrides/types";
 import {
@@ -67,6 +67,7 @@ const APIS: ApiConfig[] = [
     hiddenQueryParams: ["annotate", "hide_uncommitted_changes"],
     environmentArgument: false,
     overrides: mapiOverrides,
+    trimAll: trimMapiSchema,
   },
   {
     id: "api",
