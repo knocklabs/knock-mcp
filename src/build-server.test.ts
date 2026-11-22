@@ -4,6 +4,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildKnockServer } from "./build-server";
+import { getRegistry } from "./registry";
 import type { Props } from "./types";
 
 const env = {
@@ -339,6 +340,7 @@ describe("exec mode", () => {
       "exec_read",
       "exec_write",
       "get_agent_session",
+      "learn",
       "search_documentation",
       "start_agent_session",
     ]);
@@ -378,7 +380,7 @@ describe("exec mode", () => {
     expect(calls[0].url).toBe("https://control.knock.test/v1/workflows?limit=1");
   });
 
-  it("summarises large schemas and serves fields on request, untrimmed", async () => {
+  it("serves the same trimmed schemas as tools mode, with loosened fields naming a learn topic", async () => {
     const { client } = await connect(serviceTokenProps({ mcpConfig: { mode: "exec" } }));
 
     const info = JSON.parse(
@@ -389,53 +391,10 @@ describe("exec mode", () => {
         }),
       ),
     );
-    expect(info.input_schema.summarised).toBe(true);
-    expect(info.input_schema.fields.workflow.next).toContain('field "workflow"');
-
-    const steps = JSON.parse(
-      text(
-        await client.callTool({
-          name: "exec_read",
-          arguments: { command: "schema", tool: "upsert_workflow", field: "workflow.steps" },
-        }),
-      ),
+    expect(info.input_schema).toEqual(getRegistry().byName.get("upsert_workflow")?.inputSchema);
+    expect(info.input_schema.$defs.WorkflowStep.description).toContain(
+      'learn with topic "workflow-steps"',
     );
-    // Every step type together is too big to return whole, so the union comes back as a list of definitions.
-    const delay = steps.schema.items.one_of.find(
-      (v: { def: string }) => v.def === "WorkflowDelayStep",
-    );
-    expect(delay.next).toContain('field "$defs.WorkflowDelayStep"');
-
-    const delayStep = JSON.parse(
-      text(
-        await client.callTool({
-          name: "exec_read",
-          arguments: {
-            command: "schema",
-            tool: "upsert_workflow",
-            field: "$defs.WorkflowDelayStep",
-          },
-        }),
-      ),
-    );
-    expect(delayStep.schema.properties.type).toBeDefined();
-  });
-
-  it("validates exec calls against the full schema it serves, not the trimmed one", async () => {
-    const { client } = await connect(serviceTokenProps({ mcpConfig: { mode: "exec" } }));
-
-    const result = (await client.callTool({
-      name: "exec_write",
-      arguments: {
-        command: "call",
-        tool: "upsert_workflow",
-        args: { workflow_key: "w", workflow: { name: "W", steps: [{ type: "not_a_step" }] } },
-      },
-    })) as CallToolResult;
-
-    expect(result.isError).toBe(true);
-    expect(text(result)).toContain("/workflow/steps/0");
-    expect(calls).toHaveLength(0);
   });
 
   it("refuses to run write tools through exec_read", async () => {
@@ -462,6 +421,55 @@ describe("exec mode", () => {
   });
 });
 
+describe("learn", () => {
+  it("lists topics, and serves a topic and its files", async () => {
+    const { client, instructions } = await connect(serviceTokenProps());
+    const learn = (await client.listTools()).tools.find((t) => t.name === "learn");
+    expect(learn?.description).toContain("- workflow-steps:");
+    expect(learn?.annotations?.readOnlyHint).toBe(true);
+    expect(instructions).toContain("learn");
+
+    const topic = text(
+      await client.callTool({ name: "learn", arguments: { topic: "workflow-steps" } }),
+    );
+    expect(topic).toContain("`WorkflowDelayStep.json`");
+
+    const delay = JSON.parse(
+      text(
+        await client.callTool({
+          name: "learn",
+          arguments: { topic: "workflow-steps", file: "WorkflowDelayStep.json" },
+        }),
+      ),
+    );
+    expect(delay.properties.type).toBeDefined();
+
+    const preferences = text(
+      await client.callTool({ name: "learn", arguments: { topic: "preferences" } }),
+    );
+    expect(preferences).toContain('"commercial_subscribed"');
+    expect(calls).toHaveLength(0);
+  });
+
+  it("names the topics and files it has when asked for one it doesn't", async () => {
+    const { client } = await connect(serviceTokenProps());
+
+    const topic = (await client.callTool({
+      name: "learn",
+      arguments: { topic: "nope" },
+    })) as CallToolResult;
+    expect(topic.isError).toBe(true);
+    expect(text(topic)).toContain("preferences");
+
+    const file = (await client.callTool({
+      name: "learn",
+      arguments: { topic: "workflow-steps", file: "Nope.json" },
+    })) as CallToolResult;
+    expect(file.isError).toBe(true);
+    expect(text(file)).toContain("WorkflowDelayStep.json");
+  });
+});
+
 describe("v1 grants", () => {
   it("keeps a read-only code-mode grant read-only in exec mode, with the Knock agent", async () => {
     const { session } = buildKnockServer({
@@ -478,6 +486,7 @@ describe("v1 grants", () => {
     expect(session.selected.every((t) => t.annotations.readOnlyHint)).toBe(true);
     expect([...session.handwritten].sort()).toEqual([
       "get_agent_session",
+      "learn",
       "search_documentation",
       "start_agent_session",
     ]);

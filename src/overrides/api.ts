@@ -1,12 +1,11 @@
-import { tools as generatedTools } from "../generated/api";
 import type { JsonSchema } from "../registry/types";
 import { loosenDefs, replaceDefs } from "./schema";
 import { HINTS, type Overrides } from "./types";
 
 const CHANNEL_DATA =
-  "Channel data keyed by channel ID, e.g. push tokens or a Slack connection. Its shape depends on the channel's provider; use search_documentation for the shape a provider expects.";
+  'Channel data keyed by channel ID, e.g. push tokens or a Slack connection. Its shape depends on the channel\'s provider: call learn with topic "channel-data" for every provider shape.';
 const PREFERENCES =
-  "A preference set with channel_types, workflows and categories settings. Use search_documentation for the full shape.";
+  'A preference set with channel_types, channels, workflows and categories settings. Call learn with topic "preferences" for the full shape.';
 
 /** Recipient payloads inline channel data and preference sets, which make up most of their size. */
 const LOOSENED_DEFS: Record<string, string> = {
@@ -61,7 +60,7 @@ const COMPACT_DEFS: Record<string, JsonSchema> = {
   InlineIdentifyUserRequest: {
     type: "object",
     description:
-      "A user to identify: id plus any user properties. For channel_data, preferences or the full field list, call identify_user for that user.",
+      'A user to identify: id plus any user properties. For channel_data, preferences or every field, call identify_user for that user first, or learn topic "recipients".',
     properties: {
       id: { type: "string" },
       name: optionalText,
@@ -76,7 +75,7 @@ const COMPACT_DEFS: Record<string, JsonSchema> = {
   InlineIdentifyObjectRequest: {
     type: "object",
     description:
-      "An object to identify: id and collection plus any properties. For channel_data, preferences or the full field list, call set_object for that object.",
+      'An object to identify: id and collection plus any properties. For channel_data, preferences or every field, call set_object for that object first, or learn topic "recipients".',
     properties: { id: { type: "string" }, collection: { type: "string" }, name: optionalText },
     required: ["id", "collection"],
     additionalProperties: true,
@@ -98,15 +97,20 @@ const COMPACT_DEFS: Record<string, JsonSchema> = {
   TenantRequest: {
     type: "object",
     description:
-      "A tenant to set: id, an optional name and any custom properties. For settings (such as branding), channel_data or preferences, call set_tenant for that tenant.",
+      'A tenant to set: id, an optional name and any custom properties. For settings (such as branding), channel_data or preferences, call set_tenant for that tenant first, or learn topic "recipients".',
     properties: { id: { type: "string" }, name: optionalText },
     required: ["id"],
     additionalProperties: true,
   },
 };
 
-/** Loosens and compacts whichever inline identification defs a tool's schema contains. */
-function trimRecipients(schema: JsonSchema): JsonSchema {
+/**
+ * Loosens and compacts whichever inline identification defs a tool's schema
+ * contains. The generator runs it on every public API tool, before the tool's
+ * own `inputSchema` override, so a new endpoint that takes a recipient is
+ * trimmed too.
+ */
+export function trimApiSchema(schema: JsonSchema): JsonSchema {
   const present = (s: JsonSchema, names: string[]) => {
     const defs = (s.$defs ?? {}) as Record<string, unknown>;
     return names.filter((name) => name in defs);
@@ -123,27 +127,12 @@ function trimRecipients(schema: JsonSchema): JsonSchema {
 }
 
 /**
- * Adds the trims to every public API tool whose schema uses those defs,
- * merged into its reviewed override (or as its only override, for read
- * tools), so a new endpoint that takes a recipient is trimmed too.
- */
-function withRecipientTrims(overrides: Overrides): Overrides {
-  const out: Overrides = { ...overrides };
-  for (const tool of generatedTools) {
-    const defs = Object.keys((tool.inputSchema.$defs ?? {}) as object);
-    if (!defs.some((name) => name in COMPACT_DEFS || name in LOOSENED_DEFS)) continue;
-    out[tool.name] = { ...out[tool.name], inputSchema: trimRecipients };
-  }
-  return out;
-}
-
-/**
  * Public API overrides, keyed by generated name.
  * Every write tool needs an entry with `annotations`: that entry is the
  * review that lets it ship. HINTS documents the reviewed classification.
- * Recipient and tenant trims are added by withRecipientTrims below.
+ * Recipient and tenant trims come from trimApiSchema above.
  */
-export const apiOverrides: Overrides = withRecipientTrims({
+export const apiOverrides: Overrides = {
   // Sends messages.
   trigger_workflow: { annotations: HINTS.acts },
   cancel_workflow: { annotations: HINTS.acts },
@@ -214,4 +203,4 @@ export const apiOverrides: Overrides = withRecipientTrims({
 
   // Returns a signed URL; changes nothing.
   generate_preference_center_signed_url: { annotations: HINTS.reads },
-});
+};

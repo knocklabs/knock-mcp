@@ -24,20 +24,28 @@ export interface ArgMap {
   environment: boolean;
 }
 
-/** One tool per OpenAPI operation, written by scripts/generate-tools.ts. Data only. */
+/**
+ * One tool per OpenAPI operation, written by scripts/generate-tools.ts with
+ * its override from src/overrides/ already applied: this is what clients see.
+ */
 export interface GeneratedTool {
   name: string;
+  /** The operationId in snake_case, which overrides are keyed by. Differs from `name` after a rename. */
+  specName: string;
   api: ApiId;
   operationId: string;
-  method: string;
+  method: HttpMethod;
   path: string;
   title: string;
   description: string;
-  /** First OpenAPI tag; src/overrides/toolsets.ts maps tags to toolsets. */
-  tag: string;
+  toolset: string;
   annotations: ToolAnnotations;
   inputSchema: JsonSchema;
   args: ArgMap;
+  /** An override changed the generated input schema. */
+  trimmed: boolean;
+  /** The schema is at or over INPUT_SCHEMA_CHAR_LIMIT, so tools mode doesn't list it. */
+  execOnly: boolean;
 }
 
 export interface ExcludedOperation {
@@ -45,4 +53,14 @@ export interface ExcludedOperation {
   method: string;
   path: string;
   reason: string;
+}
+
+/** An Agent Skill bundled from skills/<name>/ by scripts/generate-tools.ts. */
+export interface GeneratedSkill {
+  name: string;
+  description: string;
+  /** SKILL.md with its schema directives expanded. */
+  content: string;
+  /** Supporting files by path, e.g. `WorkflowDelayStep.json`. */
+  files: Record<string, string>;
 }

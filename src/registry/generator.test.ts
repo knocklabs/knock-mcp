@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { deriveAnnotations, toSnakeCase } from "../../scripts/generate-tools";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import {
+  applyOverrides,
+  buildSkills,
+  deriveAnnotations,
+  SpecReader,
+  type SpecTool,
+  toSnakeCase,
+} from "../../scripts/generate-tools";
+import type { Overrides, SchemaTrim } from "../overrides/types";
+import { INPUT_SCHEMA_CHAR_LIMIT } from "./rules";
 
 describe("toSnakeCase", () => {
   it.each([
@@ -68,5 +81,189 @@ describe("deriveAnnotations", () => {
 
   it("always sets openWorldHint", () => {
     expect(deriveAnnotations("GET", "/v1/x", "get_x").openWorldHint).toBe(true);
+  });
+});
+
+describe("applyOverrides", () => {
+  const base: SpecTool = {
+    name: "list_things",
+    api: "mapi",
+    operationId: "listThings",
+    method: "GET",
+    path: "/v1/things",
+    title: "List things",
+    description: "Lists things.",
+    tag: "Workflows",
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+    inputSchema: { type: "object", properties: {} },
+    args: { path: [], query: [], body: [], bodyMode: "none", environment: false },
+  };
+  const write: SpecTool = {
+    ...base,
+    name: "delete_thing",
+    operationId: "deleteThing",
+    method: "DELETE",
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+  };
+  const mapi = (overrides: Overrides, trimAll?: SchemaTrim) => ({
+    id: "mapi" as const,
+    overrides,
+    trimAll,
+  });
+
+  it("leaves out write tools until an override reviews them, and excluded tools", () => {
+    const unreviewed = applyOverrides(mapi({}), [base, write]);
+    expect(unreviewed.tools.map((t) => t.name)).toEqual(["list_things"]);
+    expect(unreviewed.excluded[0]).toMatchObject({
+      operationId: "deleteThing",
+      reason: /reviewed override/,
+    });
+
+    const reviewed = applyOverrides(mapi({ delete_thing: { annotations: {} } }), [base, write]);
+    expect(reviewed.tools.map((t) => t.name)).toEqual(["delete_thing", "list_things"]);
+
+    const excluded = applyOverrides(mapi({ list_things: { exclude: true } }), [base]);
+    expect(excluded.tools).toEqual([]);
+    expect(excluded.excluded[0].reason).toBe("Excluded by override");
+  });
+
+  it("applies renames, descriptions, toolsets, the API-wide trim, then the tool's trim", () => {
+    const { tools } = applyOverrides(
+      mapi(
+        {
+          list_things: {
+            name: "list_widgets",
+            description: "Lists widgets.",
+            toolset: "commits",
+            inputSchema: (schema) => ({ ...schema, title: "trimmed" }),
+          },
+        },
+        (schema) => ({ ...schema, properties: { a: { type: "string" } } }),
+      ),
+      [base],
+    );
+    expect(tools[0]).toMatchObject({
+      name: "list_widgets",
+      specName: "list_things",
+      description: "Lists widgets.",
+      toolset: "commits",
+      inputSchema: { properties: { a: { type: "string" } }, title: "trimmed" },
+      trimmed: true,
+      execOnly: false,
+    });
+    expect(applyOverrides(mapi({}), [base]).tools[0]).toMatchObject({
+      toolset: "workflows",
+      trimmed: false,
+    });
+  });
+
+  it("fails on an override for a tool the spec no longer generates", () => {
+    expect(() => applyOverrides(mapi({ gone: {} }), [base])).toThrow(/no longer generates/);
+  });
+
+  it("fails on duplicate, reserved and over-long names", () => {
+    const owners = new Map<string, string>();
+    applyOverrides(mapi({}), [base], owners);
+    expect(() =>
+      applyOverrides({ id: "api", overrides: {} }, [{ ...base, api: "api", tag: "Users" }], owners),
+    ).toThrow(/used by both/);
+    expect(() => applyOverrides(mapi({}), [{ ...base, name: "learn" }])).toThrow(/hand-written/);
+    expect(() => applyOverrides(mapi({ list_things: { name: "x".repeat(56) } }), [base])).toThrow(
+      /over 55/,
+    );
+  });
+
+  it("marks tools at or over the schema limit as exec-only", () => {
+    const big = {
+      type: "object",
+      properties: { a: { type: "string", description: "x".repeat(INPUT_SCHEMA_CHAR_LIMIT) } },
+    };
+    expect(applyOverrides(mapi({}), [{ ...base, inputSchema: big }]).tools[0].execOnly).toBe(true);
+  });
+});
+
+describe("buildSkills", () => {
+  const spec = new SpecReader({
+    components: {
+      schemas: {
+        Step: {
+          anyOf: [
+            { $ref: "#/components/schemas/DelayStep" },
+            { $ref: "#/components/schemas/BranchStep" },
+          ],
+        },
+        DelayStep: {
+          type: "object",
+          description: "A delay step. More detail.",
+          properties: { duration: { type: "string" } },
+        },
+        BranchStep: {
+          type: "object",
+          description: "A branch step.",
+          properties: { steps: { type: "array", items: { $ref: "#/components/schemas/Step" } } },
+        },
+        Thing: {
+          type: "object",
+          example: { a: 1 },
+          properties: { kind: { type: "string", nullable: true } },
+        },
+      },
+    },
+  });
+  const readers = { mapi: spec, api: spec };
+
+  function skillsDir(files: Record<string, string>): string {
+    const dir = mkdtempSync(join(tmpdir(), "skills-"));
+    for (const [path, text] of Object.entries(files)) {
+      mkdirSync(join(dir, path, ".."), { recursive: true });
+      writeFileSync(join(dir, path), text);
+    }
+    return dir;
+  }
+
+  it("expands schema and schema-files directives from the spec, with stubs", () => {
+    const dir = skillsDir({
+      "steps/SKILL.md":
+        "---\nname: steps\ndescription: Step shapes.\n---\n\n<!-- schema-files: mapi Step | stub Step=steps -->\n",
+      "things/SKILL.md":
+        "---\nname: things\ndescription: Things.\n---\n\n<!-- schema: api Thing -->\n",
+      "things/notes.md": "Extra notes.",
+    });
+    const [steps, things] = buildSkills(readers, dir);
+
+    expect(steps.content).toContain("- `DelayStep.json`: A delay step.");
+    expect(Object.keys(steps.files)).toEqual(["DelayStep.json", "BranchStep.json"]);
+    const branch = JSON.parse(steps.files["BranchStep.json"]);
+    expect(branch.$defs.Step.description).toBe('Described by the learn topic "steps".');
+
+    expect(things.content).toContain(
+      '```json\n{"type":"object","properties":{"kind":{"type":["string","null"]}}}\n```',
+    );
+    expect(things.files).toEqual({ "notes.md": "Extra notes." });
+  });
+
+  it("rejects bad frontmatter and stubs that point at unknown topics", () => {
+    expect(() =>
+      buildSkills(readers, skillsDir({ "a/SKILL.md": "---\nname: b\ndescription: x\n---\n" })),
+    ).toThrow(/frontmatter name/);
+    expect(() =>
+      buildSkills(
+        readers,
+        skillsDir({
+          "a/SKILL.md":
+            "---\nname: a\ndescription: x\n---\n<!-- schema: api Thing | stub Thing=nope -->",
+        }),
+      ),
+    ).toThrow(/unknown learn topic "nope"/);
   });
 });

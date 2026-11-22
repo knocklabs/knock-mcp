@@ -13,6 +13,7 @@ import { buildInstructions } from "./session-instructions";
 import { resolveKnockAccessToken } from "./session-auth";
 import { registerDocsTools } from "./tools/docs";
 import { registerExecTools } from "./tools/exec";
+import { registerLearnTool } from "./tools/learn";
 import { advertiseJsonSchemas, registerGeneratedTools } from "./tools/generated";
 import { HANDWRITTEN_TOOLS } from "./tools/handwritten";
 import type { Props } from "./types";
@@ -96,6 +97,7 @@ export function buildKnockServer(input: {
           listed,
           execOnlyHidden: session.execOnlyHidden,
           execWrite,
+          learn: session.handwritten.has("learn"),
         }),
       },
     ),
@@ -111,6 +113,7 @@ export function buildKnockServer(input: {
   }
 
   if (session.handwritten.has("search_documentation")) registerDocsTools(server);
+  if (session.handwritten.has("learn")) registerLearnTool(server);
   const agentTools = new Set(
     ["start_agent_session", "get_agent_session"].filter((name) => session.handwritten.has(name)),
   );
