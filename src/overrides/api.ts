@@ -16,13 +16,16 @@ const LOOSENED_DEFS: Record<string, string> = {
 };
 
 const userId = { type: "string", description: "A user ID." };
+const optionalText = { type: ["string", "null"] };
 
 /**
- * Compact stand-ins for the recipient and tenant defs. Each accepts the same
- * values as the spec's version (an ID, or an object with its identifying
- * fields plus anything else) but leaves the full field list to the docs.
- * The spec's versions pull in every user field, or a tenant's settings and
- * branding, wherever a tool takes a recipient or tenant.
+ * Compact stand-ins for the inline identification defs. The spec lets many
+ * endpoints identify a user, object or tenant inline, so its versions pull in
+ * every user field, or a tenant's settings, branding, channel data and
+ * preferences, wherever a tool takes a recipient or tenant. These accept the
+ * same values (an ID, or an object with its identifying fields plus any other
+ * properties) and send the agent to identify_user, set_object or set_tenant,
+ * which inline their full body and so keep every field.
  */
 const COMPACT_DEFS: Record<string, JsonSchema> = {
   RecipientReference: {
@@ -38,7 +41,7 @@ const COMPACT_DEFS: Record<string, JsonSchema> = {
   },
   RecipientRequest: {
     description:
-      "A recipient: a user ID, or an object that identifies the recipient inline. For a user, pass id plus any user properties (e.g. name, email, phone_number, locale, timezone). For an object, pass id and collection plus any properties. Use search_documentation for every field, including channel_data and preferences.",
+      "A recipient: prefer a user ID, or an object reference with id and collection. To set a user's or object's details, call identify_user or set_object first. Extra properties on an object identify it inline.",
     anyOf: [
       userId,
       {
@@ -55,28 +58,55 @@ const COMPACT_DEFS: Record<string, JsonSchema> = {
       },
     ],
   },
+  InlineIdentifyUserRequest: {
+    type: "object",
+    description:
+      "A user to identify: id plus any user properties. For channel_data, preferences or the full field list, call identify_user for that user.",
+    properties: {
+      id: { type: "string" },
+      name: optionalText,
+      email: optionalText,
+      phone_number: optionalText,
+      locale: optionalText,
+      timezone: optionalText,
+    },
+    required: ["id"],
+    additionalProperties: true,
+  },
+  InlineIdentifyObjectRequest: {
+    type: "object",
+    description:
+      "An object to identify: id and collection plus any properties. For channel_data, preferences or the full field list, call set_object for that object.",
+    properties: { id: { type: "string" }, collection: { type: "string" }, name: optionalText },
+    required: ["id", "collection"],
+    additionalProperties: true,
+  },
   InlineTenantRequest: {
     description:
-      "A tenant: its ID, or an object that sets the tenant inline with id, an optional name and any custom properties. Use set_tenant or search_documentation for tenant settings such as branding.",
+      "A tenant: prefer its ID, or an object with id, an optional name and any custom properties. To set a tenant's settings (such as branding), channel_data or preferences, call set_tenant first.",
+    // Inline rather than a $ref to TenantRequest, so tools carry one tenant def, not two.
     anyOf: [
       { type: "string", description: "A tenant ID." },
       {
         type: "object",
-        properties: { id: { type: "string" }, name: { type: "string" } },
+        properties: { id: { type: "string" }, name: optionalText },
         required: ["id"],
         additionalProperties: true,
       },
     ],
   },
+  TenantRequest: {
+    type: "object",
+    description:
+      "A tenant to set: id, an optional name and any custom properties. For settings (such as branding), channel_data or preferences, call set_tenant for that tenant.",
+    properties: { id: { type: "string" }, name: optionalText },
+    required: ["id"],
+    additionalProperties: true,
+  },
 };
 
-/** Tools whose job is setting the full record keep that def as generated. */
-const KEEP_FULL: Record<string, string[]> = {
-  bulk_set_tenants: ["InlineTenantRequest"],
-};
-
-/** Loosens and compacts whichever recipient and tenant defs a tool's schema contains. */
-function trimRecipients(schema: JsonSchema, keep: ReadonlySet<string>): JsonSchema {
+/** Loosens and compacts whichever inline identification defs a tool's schema contains. */
+function trimRecipients(schema: JsonSchema): JsonSchema {
   const present = (s: JsonSchema, names: string[]) => {
     const defs = (s.$defs ?? {}) as Record<string, unknown>;
     return names.filter((name) => name in defs);
@@ -88,13 +118,13 @@ function trimRecipients(schema: JsonSchema, keep: ReadonlySet<string>): JsonSche
       present(schema, Object.keys(LOOSENED_DEFS)).map((n) => [n, LOOSENED_DEFS[n]]),
     ),
   );
-  const compact = present(loosened, Object.keys(COMPACT_DEFS)).filter((name) => !keep.has(name));
+  const compact = present(loosened, Object.keys(COMPACT_DEFS));
   return replaceDefs(loosened, Object.fromEntries(compact.map((n) => [n, COMPACT_DEFS[n]])));
 }
 
 /**
- * Adds the recipient trims to every public API tool whose schema uses those
- * defs, merged into its reviewed override (or as its only override, for read
+ * Adds the trims to every public API tool whose schema uses those defs,
+ * merged into its reviewed override (or as its only override, for read
  * tools), so a new endpoint that takes a recipient is trimmed too.
  */
 function withRecipientTrims(overrides: Overrides): Overrides {
@@ -102,8 +132,7 @@ function withRecipientTrims(overrides: Overrides): Overrides {
   for (const tool of generatedTools) {
     const defs = Object.keys((tool.inputSchema.$defs ?? {}) as object);
     if (!defs.some((name) => name in COMPACT_DEFS || name in LOOSENED_DEFS)) continue;
-    const keep = new Set(KEEP_FULL[tool.name] ?? []);
-    out[tool.name] = { ...out[tool.name], inputSchema: (schema) => trimRecipients(schema, keep) };
+    out[tool.name] = { ...out[tool.name], inputSchema: trimRecipients };
   }
   return out;
 }

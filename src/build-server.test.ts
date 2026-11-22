@@ -266,6 +266,29 @@ describe("tools mode", () => {
     });
   });
 
+  it("forwards fields the compact identify schemas don't list", async () => {
+    respond = (call) =>
+      call.url.includes("/exchange") ? Response.json({ api_key: "sk" }) : Response.json({});
+    const { client } = await connect(
+      serviceTokenProps({
+        mcpConfig: { toolsets: [], tools: ["bulk_set_tenants", "add_audience_members"] },
+      }),
+    );
+
+    const tenants = [
+      { id: "acme", name: "Acme", settings: { branding: { primary_color: "#000" } } },
+    ];
+    const members = [{ user: { id: "user-1", email: "user-1@example.com", plan: "pro" } }];
+    for (const [name, args, body] of [
+      ["bulk_set_tenants", { tenants }, { tenants }],
+      ["add_audience_members", { key: "beta", members }, { members }],
+    ] as const) {
+      const result = (await client.callTool({ name, arguments: args })) as CallToolResult;
+      expect(result.isError, `${name}: ${text(result)}`).toBeUndefined();
+      expect(JSON.parse(calls.at(-1)?.body ?? "{}")).toEqual(body);
+    }
+  });
+
   it("encodes array query params the way the Knock SDKs do", async () => {
     respond = (call) =>
       call.url.includes("/exchange")
