@@ -48,18 +48,34 @@ function looseObject(description: string): SchemaNode {
 }
 
 /**
+ * Replaces named `$defs` with hand-written schemas (e.g. a compact version
+ * that accepts the same values), then prunes what is left unreferenced.
+ */
+export function replaceDefs(
+  schema: JsonSchema,
+  replacements: Record<string, JsonSchema>,
+): JsonSchema {
+  const out = clone(schema);
+  const all = defs(out);
+  for (const [name, replacement] of Object.entries(replacements)) {
+    if (!(name in all)) throw new Error(`replaceDefs: no $defs entry ${name}`);
+    all[name] = clone(replacement);
+  }
+  return pruneDefs(out);
+}
+
+/**
  * Replaces named `$defs` with plain objects whose description points the
  * agent at the docs or the matching validate tool, then prunes what is left
  * unreferenced.
  */
 export function loosenDefs(schema: JsonSchema, replacements: Record<string, string>): JsonSchema {
-  const out = clone(schema);
-  const all = defs(out);
-  for (const [name, description] of Object.entries(replacements)) {
-    if (!(name in all)) throw new Error(`loosenDefs: no $defs entry ${name}`);
-    all[name] = looseObject(description);
-  }
-  return pruneDefs(out);
+  return replaceDefs(
+    schema,
+    Object.fromEntries(
+      Object.entries(replacements).map(([name, description]) => [name, looseObject(description)]),
+    ),
+  );
 }
 
 /**
