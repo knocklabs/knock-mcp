@@ -437,7 +437,7 @@ describe("exec mode", () => {
 describe("confirmation", () => {
   const tokenFrom = (result: unknown) => /"confirmation_token": "([^"]+)"/.exec(text(result))?.[1];
 
-  it("previews a broadcast send, then sends only with that token, once", async () => {
+  it("summarizes a broadcast send, then sends only with that token, once", async () => {
     respond = (call) =>
       call.method === "GET"
         ? Response.json({
@@ -460,13 +460,13 @@ describe("confirmation", () => {
     expect(unconfirmed.isError).toBe(true);
     expect(calls).toHaveLength(0);
 
-    const preview = await client.callTool({
+    const prepared = await client.callTool({
       name: "send_broadcast_prepare",
       arguments: { broadcast_key: "sale" },
     });
-    expect(text(preview)).toContain('Sends the broadcast "Spring sale" now to EVERY user');
+    expect(text(prepared)).toContain('Sends the broadcast "Spring sale" now to EVERY user');
     expect(calls.map((c) => c.method)).toEqual(["GET"]);
-    const token = tokenFrom(preview);
+    const token = tokenFrom(prepared);
     expect(token).toBeTruthy();
 
     const changed = (await client.callTool({
@@ -501,12 +501,12 @@ describe("confirmation", () => {
       serviceTokenProps({ mcpConfig: { toolsets: ["recipients"] } }),
     );
 
-    const preview = (await client.callTool({
+    const prepared = (await client.callTool({
       name: "delete_user_prepare",
       arguments: { user_id: "ghost" },
     })) as CallToolResult;
-    expect(preview.isError).toBe(true);
-    expect(text(preview)).toContain('There\'s no user "ghost"');
+    expect(prepared.isError).toBe(true);
+    expect(text(prepared)).toContain('There\'s no user "ghost"');
     expect(calls.filter((c) => c.method === "DELETE")).toHaveLength(0);
   });
 
@@ -532,12 +532,14 @@ describe("confirmation", () => {
     };
     const { client } = await connect(serviceTokenProps());
 
-    const preview = await client.callTool({
+    const prepared = await client.callTool({
       name: "promote_all_commits_prepare",
       arguments: { to_environment: "production" },
     });
-    expect(text(preview)).toContain("Promotes 1 commit from the staging environment to production");
-    expect(text(preview)).toContain("- workflow welcome: New welcome copy");
+    expect(text(prepared)).toContain(
+      "Promotes 1 commit from the staging environment to production",
+    );
+    expect(text(prepared)).toContain("- workflow welcome: New welcome copy");
     expect(calls.at(-1)?.url).toContain("environment=staging");
   });
 

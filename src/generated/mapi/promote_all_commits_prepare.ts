@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "PUT",
   "path": "/v1/commits/promote",
   "title": "Prepare: Promote all changes",
-  "description": "Step 1 of 2 for promote_all_commits. Checks the arguments, looks up what the action will affect, and returns a preview and a confirmation_token. Changes nothing. Show the preview to the user; only if they confirm, call promote_all_commits with the same arguments and the token.",
+  "description": "Step 1 of 2 for promote_all_commits. Checks the arguments, looks up what the action will affect, and returns a summary and a confirmation_token. Changes nothing. Show the summary to the user; only if they confirm, call promote_all_commits with the same arguments and the token.",
   "toolset": "version_control",
   "annotations": {
     "readOnlyHint": true,

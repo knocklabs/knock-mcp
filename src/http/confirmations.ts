@@ -1,3 +1,16 @@
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+
+import { apiOverrides } from "../overrides/api";
+import {
+  ConfirmationError,
+  type ConfirmationArgs,
+  type ConfirmationLookup,
+} from "../overrides/confirmations";
+import { mapiOverrides } from "../overrides/mapi";
+import type { RegisteredTool } from "../registry";
+import { buildPath, sendRequest, type ExecutorContext } from "./executor";
+import { readBody } from "./response";
+
 /** How long a confirmation token stays valid. Keep in sync with CONFIRMATION_MINUTES in the generator. */
 export const CONFIRMATION_TTL_MS = 15 * 60 * 1000;
 const MAX_PENDING = 100;
@@ -87,4 +100,72 @@ export class ConfirmationStore {
       this.pending.delete(oldest);
     }
   }
+}
+
+function errorResult(message: string): CallToolResult {
+  return { content: [{ type: "text", text: message }], isError: true };
+}
+
+/** ConfirmationLookup backed by the session's credentials. */
+function confirmationLookup(ctx: ExecutorContext): ConfirmationLookup {
+  return {
+    async read(request, notFound) {
+      const response = await sendRequest(ctx, { ...request, method: "GET" });
+      const body = await readBody(response);
+      if (response.status === 404) throw new ConfirmationError(notFound);
+      if (!response.ok) {
+        throw new ConfirmationError(
+          `Couldn't look up what this would affect (${response.status}): ${JSON.stringify(body).slice(0, 300)}`,
+        );
+      }
+      return body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+    },
+  };
+}
+
+/** The summary for a `<name>_prepare` tool, from its tool's override (`confirm.summary`). */
+export function confirmationSummary(tool: RegisteredTool) {
+  const overrides = tool.api === "mapi" ? mapiOverrides : apiOverrides;
+  return overrides[tool.specName]?.confirm?.summary;
+}
+
+/**
+ * Runs a `<name>_prepare` tool: describes what the action will do, using the
+ * summary in its override, and issues a confirmation token for it.
+ */
+export async function prepareAction(
+  tool: RegisteredTool,
+  args: ConfirmationArgs,
+  ctx: ExecutorContext,
+): Promise<CallToolResult> {
+  const target = tool.prepares as string;
+  const summarize = confirmationSummary(tool);
+  if (!summarize) return errorResult(`${target} has no confirmation summary configured.`);
+
+  let summary: string;
+  try {
+    summary = await summarize(args, confirmationLookup(ctx));
+  } catch (error) {
+    if (error instanceof ConfirmationError) return errorResult(error.message);
+    throw error;
+  }
+
+  const token = ctx.confirmations.issue(target, args);
+  const minutes = Math.round(CONFIRMATION_TTL_MS / 60_000);
+  return {
+    content: [
+      {
+        type: "text",
+        text: [
+          `Confirm before running ${target}:`,
+          "",
+          summary,
+          "",
+          `Request: ${tool.method} ${buildPath(tool, args)} with ${JSON.stringify(args)}`,
+          "",
+          `Show this to the user and ask them to confirm. Only if they do, call ${target} with the same arguments plus "confirmation_token": "${token}". The token works once, for these arguments, for ${minutes} minutes.`,
+        ].join("\n"),
+      },
+    ],
+  };
 }

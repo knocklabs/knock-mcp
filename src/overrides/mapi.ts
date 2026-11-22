@@ -1,6 +1,6 @@
 import type { JsonSchema } from "../registry/types";
 import { loosen, loosenDefs, loosenPresentDefs, replaceRefUnions } from "./schema";
-import { environmentLabel, mapiQuery, path, PreviewError, text } from "./previews";
+import { environmentLabel, mapiQuery, path, ConfirmationError, text } from "./confirmations";
 import { HINTS, type Overrides } from "./types";
 
 const WORKFLOW_STEP =
@@ -102,7 +102,7 @@ export const mapiOverrides: Overrides = {
       'Commit all changes across all resources in the given environment. Without resource_type (and resource_id) it commits every uncommitted change in the environment, including other people\'s, so scope it and ask the user first. When writes are limited to development, this endpoint accepts the development environment. Learn topic "version-control" covers what to commit and in what order.',
     annotations: HINTS.acts,
     confirm: {
-      async preview(args) {
+      async summary(args) {
         const type = args.resource_type;
         const types = Array.isArray(type) ? type.join(", ") : text(type);
         const scope = types
@@ -121,7 +121,7 @@ export const mapiOverrides: Overrides = {
     annotations: HINTS.acts,
     confirm: {
       // Lists the commits that would move: from the previous environment, or from the branch being merged.
-      async preview(args, tools) {
+      async summary(args, tools) {
         const target = String(args.to_environment);
         const filters: Record<string, string> = { promoted: "false", limit: "50" };
         if (typeof args.resource_type === "string") filters.resource_type = args.resource_type;
@@ -132,7 +132,7 @@ export const mapiOverrides: Overrides = {
         if (target === "development") {
           const branch = text(args.branch);
           if (!branch)
-            throw new PreviewError("Promoting to development merges a branch: pass branch.");
+            throw new ConfirmationError("Promoting to development merges a branch: pass branch.");
           source = `the branch "${branch}"`;
           query = new URLSearchParams({ ...filters, environment: "development", branch });
         } else {
@@ -144,9 +144,9 @@ export const mapiOverrides: Overrides = {
             .filter((e) => typeof e.order === "number")
             .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
           const index = sorted.findIndex((e) => e.slug === target);
-          if (index < 0) throw new PreviewError(`There's no environment "${target}".`);
+          if (index < 0) throw new ConfirmationError(`There's no environment "${target}".`);
           if (index === 0)
-            throw new PreviewError(
+            throw new ConfirmationError(
               `"${target}" is the first environment; nothing promotes into it.`,
             );
           const previous = String(sorted[index - 1].slug);
@@ -184,7 +184,7 @@ export const mapiOverrides: Overrides = {
   rebase_branch: {
     annotations: HINTS.acts,
     confirm: {
-      async preview(args) {
+      async summary(args) {
         return `Rebases the branch "${args.branch_slug}" onto development, bringing in development's new and updated resources while keeping the branch's own commits.`;
       },
     },
@@ -198,7 +198,7 @@ export const mapiOverrides: Overrides = {
     annotations: HINTS.acts,
     confirm: {
       // Names the audience, and warns loudly when there isn't one: then it reaches every user.
-      async preview(args, tools) {
+      async summary(args, tools) {
         const key = String(args.broadcast_key);
         const broadcast = await tools.read(
           { api: "mapi", url: `${path("v1", "broadcasts", key)}${mapiQuery(args)}` },

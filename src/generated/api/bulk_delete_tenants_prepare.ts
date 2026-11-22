@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "POST",
   "path": "/v1/tenants/bulk/delete",
   "title": "Prepare: Bulk delete tenants",
-  "description": "Step 1 of 2 for bulk_delete_tenants. Checks the arguments, looks up what the action will affect, and returns a preview and a confirmation_token. Changes nothing. Show the preview to the user; only if they confirm, call bulk_delete_tenants with the same arguments and the token.",
+  "description": "Step 1 of 2 for bulk_delete_tenants. Checks the arguments, looks up what the action will affect, and returns a summary and a confirmation_token. Changes nothing. Show the summary to the user; only if they confirm, call bulk_delete_tenants with the same arguments and the token.",
   "toolset": "recipients",
   "annotations": {
     "readOnlyHint": true,

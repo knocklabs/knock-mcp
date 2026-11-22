@@ -197,7 +197,7 @@ describe("applyOverrides", () => {
       inputSchema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] },
     };
     const { tools } = applyOverrides(
-      mapi({ delete_thing: { annotations: {}, confirm: { preview: async () => "Deletes it." } } }),
+      mapi({ delete_thing: { annotations: {}, confirm: { summary: async () => "Deletes it." } } }),
       [withArg],
     );
     const [target, prepare] = tools;
@@ -217,7 +217,7 @@ describe("applyOverrides", () => {
     expect(() =>
       applyOverrides(
         mapi({
-          delete_thing: { annotations: {}, confirm: { preview: async () => "Deletes it." } },
+          delete_thing: { annotations: {}, confirm: { summary: async () => "Deletes it." } },
         }),
         [withArg, { ...base, name: "delete_thing_prepare", operationId: "other" }],
       ),

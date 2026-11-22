@@ -6,7 +6,7 @@ import { skills } from "../generated/skills";
 import { apiOverrides } from "../overrides/api";
 import { mapiOverrides } from "../overrides/mapi";
 import { TOOLSETS } from "../overrides/toolsets";
-import { previewFor } from "../http/previews";
+import { confirmationSummary } from "../http/confirmations";
 import { estimateTokens } from "../session-instructions";
 import {
   getRegistry,
@@ -43,7 +43,7 @@ function manifest(api: "mapi" | "api"): string {
       t.prepares ? `prepares ${t.prepares}` : "",
     ].filter(Boolean);
     const endpoint = `${t.method} \`${t.path}\``;
-    return `| \`${t.name}\` | ${t.prepares ? `preview of ${endpoint}` : endpoint} | ${t.toolset} | ${hints(t)} | ${estimateTokens([t]).toLocaleString("en-US")} | ${notes.join("; ")} |`;
+    return `| \`${t.name}\` | ${t.prepares ? `confirms ${endpoint}` : endpoint} | ${t.toolset} | ${hints(t)} | ${estimateTokens([t]).toLocaleString("en-US")} | ${notes.join("; ")} |`;
   });
 
   return [
@@ -148,7 +148,7 @@ describe("registry", () => {
     }
   });
 
-  it("pairs every confirmed tool with a prepare tool whose preview is in its override", () => {
+  it("pairs every confirmed tool with a prepare tool whose summary is in its override", () => {
     const confirmed = registry.tools.filter((t) => t.confirm).map((t) => t.name);
     expect(confirmed.sort()).toEqual([
       "bulk_delete_objects",
@@ -165,7 +165,7 @@ describe("registry", () => {
     for (const name of confirmed) {
       const prepare = registry.byName.get(`${name}_prepare`);
       expect(prepare?.prepares, name).toBe(name);
-      expect(prepare && typeof previewFor(prepare), name).toBe("function");
+      expect(prepare && typeof confirmationSummary(prepare), name).toBe("function");
     }
   });
 
