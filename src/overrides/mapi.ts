@@ -49,6 +49,14 @@ export const mapiOverrides: Overrides = {
     annotations: HINTS.acts,
   },
 
+  // Renamed so it isn't mistaken for send_broadcast, which sends to the whole audience.
+  run_broadcast: {
+    name: "run_test_broadcast",
+    description:
+      "Test-run the current version of a broadcast for one recipient without publishing or sending it. The run is real: it sends to that recipient unless settings.sandbox_mode is true. To send the broadcast to its audience, use send_broadcast.",
+    annotations: HINTS.acts,
+  },
+
   // Sends, runs, promotes, commits, discards.
   cancel_broadcast: { annotations: HINTS.acts },
   commit_all_changes: { annotations: HINTS.acts },
@@ -59,7 +67,6 @@ export const mapiOverrides: Overrides = {
   rebase_branch: { annotations: HINTS.acts },
   rehearse_source: { annotations: HINTS.acts },
   reset_preference_center: { annotations: HINTS.acts },
-  run_broadcast: { annotations: HINTS.acts },
   run_warehouse_sync: { annotations: HINTS.acts },
   send_broadcast: { annotations: HINTS.acts },
 
