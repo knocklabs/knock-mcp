@@ -29,13 +29,16 @@ export function buildInstructions(input: {
   warnings: string[];
   listed: RegisteredTool[];
   execOnlyHidden: RegisteredTool[];
+  /** Exec mode only: whether exec_write is registered. */
+  execWrite?: boolean;
 }): string {
   const { config, warnings, listed, execOnlyHidden } = input;
+  const listedTokens = config.mode === "tools" ? estimateTokens(listed) : 0;
   const lines = [
     "Knock MCP server: tools for the Knock Management API (workflows, templates, commits, broadcasts and other account resources) and the public API (users, objects, tenants, messages, workflow triggers).",
     "",
     config.mode === "exec"
-      ? "This connection is in exec mode: use exec_read (and exec_write for changes) with search, info, schema and call to reach the Knock API tools."
+      ? `This connection is in exec mode: use exec_read${input.execWrite ? " (and exec_write for changes)" : ""} with search, info, schema and call to reach the Knock API tools.`
       : "This connection is in tools mode: each Knock API endpoint is its own tool.",
     `Toolsets: ${config.toolsets.join(", ") || "none"}.${config.readonly ? " Read-only: tools that change data are hidden." : ""}`,
   ];
@@ -47,9 +50,9 @@ export function buildInstructions(input: {
   }
 
   const notes = [...warnings];
-  if (config.mode === "tools" && estimateTokens(listed) > LARGE_TOOLS_MODE_TOKENS) {
+  if (listedTokens > LARGE_TOOLS_MODE_TOKENS) {
     notes.push(
-      `These tools take roughly ${estimateTokens(listed).toLocaleString("en-US")} tokens to list. Consider mode=exec or fewer toolsets.`,
+      `These tools take roughly ${listedTokens.toLocaleString("en-US")} tokens to list. Consider mode=exec or fewer toolsets.`,
     );
   }
   if (execOnlyHidden.length) {

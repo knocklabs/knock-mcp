@@ -83,6 +83,7 @@ export function buildKnockServer(input: {
   const { env, props } = input;
   const session = resolveSessionTools(props, input.registry);
   const { config, listed, selected } = session;
+  const execWrite = config.mode === "exec" && selected.some((t) => !t.annotations.readOnlyHint);
 
   Sentry.setTag("knock.mode", config.mode);
   Sentry.setTag("knock.config_source", config.source);
@@ -97,6 +98,7 @@ export function buildKnockServer(input: {
           warnings: session.warnings,
           listed,
           execOnlyHidden: session.execOnlyHidden,
+          execWrite,
         }),
       },
     ),
@@ -105,11 +107,7 @@ export function buildKnockServer(input: {
   const executor = createExecutor(env, props);
   if (config.mode === "exec") {
     if (selected.length) {
-      registerExecTools(server, {
-        tools: selected,
-        executor,
-        includeWrite: selected.some((t) => !t.annotations.readOnlyHint),
-      });
+      registerExecTools(server, { tools: selected, executor, includeWrite: execWrite });
     }
   } else {
     registerGeneratedTools(server, listed, executor);

@@ -2,8 +2,8 @@ import { Validator, type OutputUnit } from "@cfworker/json-schema";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import * as Sentry from "@sentry/cloudflare";
 
-import type { RegisteredTool } from "../registry";
-import type { ApiKeyCache } from "./api-keys";
+import type { JsonSchema, RegisteredTool } from "../registry";
+import { ApiKeyExchangeError, type ApiKeyCache } from "./api-keys";
 import { appendQuery } from "./query";
 import { readBody, truncateResponse } from "./response";
 
@@ -19,17 +19,18 @@ export interface ExecutorContext {
 
 export class ToolArgumentError extends Error {}
 
-const validators = new Map<string, Validator>();
+// Keyed by schema object, so a tool's trimmed and full schemas (or two registries) never share one.
+const validators = new WeakMap<JsonSchema, Validator>();
 
-function validatorFor(tool: RegisteredTool): Validator {
-  let validator = validators.get(tool.name);
+function validatorFor(schema: JsonSchema): Validator {
+  let validator = validators.get(schema);
   if (!validator) {
     validator = new Validator(
-      tool.inputSchema as ConstructorParameters<typeof Validator>[0],
+      schema as ConstructorParameters<typeof Validator>[0],
       "2020-12",
       false,
     );
-    validators.set(tool.name, validator);
+    validators.set(schema, validator);
   }
   return validator;
 }
@@ -46,9 +47,16 @@ function describeErrors(errors: OutputUnit[]): string {
   return lines.slice(0, 8).join("\n");
 }
 
-/** Checks arguments against the tool's advertised schema. The API still validates the request. */
-export function validateArguments(tool: RegisteredTool, args: Record<string, unknown>): void {
-  const result = validatorFor(tool).validate(args);
+/**
+ * Checks arguments against a tool's schema: the advertised one by default, or
+ * the full one exec mode serves. The API still validates the request.
+ */
+export function validateArguments(
+  tool: RegisteredTool,
+  args: Record<string, unknown>,
+  schema: JsonSchema = tool.inputSchema,
+): void {
+  const result = validatorFor(schema).validate(args);
   if (!result.valid) {
     throw new ToolArgumentError(
       `Invalid arguments for ${tool.name}:\n${describeErrors(result.errors)}`,
@@ -93,6 +101,7 @@ export async function executeTool(
   tool: RegisteredTool,
   rawArgs: unknown,
   ctx: ExecutorContext,
+  options: { schema?: JsonSchema } = {},
 ): Promise<CallToolResult> {
   Sentry.setTag("knock.tool", tool.name);
   Sentry.setTag("knock.operation_id", `${tool.api}.${tool.operationId}`);
@@ -101,7 +110,7 @@ export async function executeTool(
   let url: URL;
   let body: string | undefined;
   try {
-    validateArguments(tool, args);
+    validateArguments(tool, args, options.schema);
     const base = tool.api === "mapi" ? ctx.controlBaseUrl : ctx.apiBaseUrl;
     url = new URL(`${base}${buildPath(tool, args)}`);
     for (const name of tool.args.query) appendQuery(url.searchParams, name, args[name]);
@@ -135,9 +144,7 @@ export async function executeTool(
       response = await send();
     }
   } catch (error) {
-    if (error instanceof Error && error.message.startsWith("Could not get an API key")) {
-      return errorResult(error.message);
-    }
+    if (error instanceof ApiKeyExchangeError) return errorResult(error.message);
     throw error;
   }
 
