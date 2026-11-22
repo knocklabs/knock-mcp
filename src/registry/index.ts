@@ -4,6 +4,7 @@ import { apiOverrides } from "../overrides/api";
 import { mapiOverrides } from "../overrides/mapi";
 import { TOOLSET_KEYS, toolsetForTag } from "../overrides/toolsets";
 import type { Overrides } from "../overrides/types";
+import { HANDWRITTEN_TOOLS } from "../tools/handwritten";
 import type {
   ApiId,
   ArgMap,
@@ -148,9 +149,7 @@ export function buildRegistry(sources: RegistrySource[], reservedNames: string[]
 
 /** Names of the hand-written tools in src/tools/, reserved so generated names can't take them. */
 export const HANDWRITTEN_TOOL_NAMES = [
-  "search_documentation",
-  "start_knock_agent",
-  "get_knock_agent",
+  ...HANDWRITTEN_TOOLS.map((tool) => tool.name),
   "exec_read",
   "exec_write",
 ];

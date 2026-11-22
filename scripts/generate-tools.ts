@@ -401,7 +401,9 @@ function buildTool(
         nestedProperties[prop] = slimSchema(propSchema, refs);
       }
       const nested: JsonObject = { type: "object", properties: nestedProperties };
-      if (shape.required.length) nested.required = shape.required;
+      // readOnly properties were dropped above, so they can't stay required.
+      const nestedRequired = [...new Set(shape.required)].filter((p) => p in nestedProperties);
+      if (nestedRequired.length) nested.required = nestedRequired;
       properties.body = withDescription(nested, shape.description ?? "Request body.");
       if (bodyRequired) required.push("body");
       args.bodyMode = "nested";

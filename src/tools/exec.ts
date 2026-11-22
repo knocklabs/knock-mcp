@@ -299,7 +299,10 @@ export function registerExecTools(server: McpServer, config: ExecToolsConfig): v
         );
       }
       Sentry.setTag("knock.exec_tool", tool.name);
-      return executeTool(tool, input.args ?? {}, config.executor);
+      // Validate against the full schema, since that's what info and schema served.
+      return executeTool(tool, input.args ?? {}, config.executor, {
+        schema: tool.fullInputSchema,
+      });
     };
 
   server.registerTool(

@@ -6,6 +6,9 @@ export interface ApiKeyExchangeConfig {
   mapiHeaders: () => Promise<Record<string, string>>;
 }
 
+/** The session's token couldn't be exchanged for a key; reported to the model as a tool error. */
+export class ApiKeyExchangeError extends Error {}
+
 /**
  * Exchanges the session's Management API token for an environment's secret
  * key via `POST /v1/api_keys/exchange`, and caches it for the life of the
@@ -24,10 +27,14 @@ export class ApiKeyCache {
     const cacheKey = environment ?? "";
     let key = this.keys.get(cacheKey);
     if (!key) {
-      key = this.exchange(environment);
-      this.keys.set(cacheKey, key);
-      // Don't cache failures: the next call should retry.
-      key.catch(() => this.keys.delete(cacheKey));
+      const pending = this.exchange(environment);
+      key = pending;
+      this.keys.set(cacheKey, pending);
+      // Don't cache failures: the next call should retry. Only evict this
+      // attempt, not a newer one started after forget().
+      pending.catch(() => {
+        if (this.keys.get(cacheKey) === pending) this.keys.delete(cacheKey);
+      });
     }
     return key;
   }
@@ -38,6 +45,7 @@ export class ApiKeyCache {
   }
 
   private async exchange(environment: string | undefined): Promise<string> {
+    const label = environment ? `environment "${environment}"` : "the default environment";
     const url = new URL(`${this.config.controlBaseUrl}/v1/api_keys/exchange`);
     appendQuery(url.searchParams, "type", "secret");
     if (environment !== undefined) appendQuery(url.searchParams, "environment", environment);
@@ -48,13 +56,15 @@ export class ApiKeyCache {
     });
     if (!response.ok) {
       const detail = await response.text().catch(() => "");
-      throw new Error(
-        `Could not get an API key for ${environment ? `environment "${environment}"` : "the default environment"} (${response.status})${detail ? `: ${detail.slice(0, 300)}` : ""}`,
+      throw new ApiKeyExchangeError(
+        `Could not get an API key for ${label} (${response.status})${detail ? `: ${detail.slice(0, 300)}` : ""}`,
       );
     }
-    const body = (await response.json()) as { api_key?: unknown };
-    if (typeof body.api_key !== "string" || !body.api_key) {
-      throw new Error("API key exchange returned no key");
+    const body = (await response.json().catch(() => null)) as { api_key?: unknown } | null;
+    if (typeof body?.api_key !== "string" || !body.api_key) {
+      throw new ApiKeyExchangeError(
+        `Could not get an API key for ${label}: the exchange returned no key`,
+      );
     }
     return body.api_key;
   }

@@ -202,6 +202,21 @@ describe("tools mode", () => {
     expect(calls.at(-1)?.headers.authorization).toBe("Bearer sk_2");
   });
 
+  it("returns a tool error when the key exchange gives back no key", async () => {
+    respond = (call) =>
+      call.url.includes("/exchange") ? Response.json({}) : Response.json({ id: "user-1" });
+    const { client } = await connect(serviceTokenProps({ mcpConfig: { toolsets: ["users"] } }));
+
+    const result = (await client.callTool({
+      name: "get_user",
+      arguments: { user_id: "user-1" },
+    })) as CallToolResult;
+
+    expect(result.isError).toBe(true);
+    expect(text(result)).toContain("Could not get an API key for the default environment");
+    expect(calls.filter((c) => c.url.startsWith("https://api.knock.test"))).toHaveLength(0);
+  });
+
   it("encodes array query params the way the Knock SDKs do", async () => {
     respond = (call) =>
       call.url.includes("/exchange")
@@ -334,6 +349,23 @@ describe("exec mode", () => {
     expect(delayStep.schema.properties.type).toBeDefined();
   });
 
+  it("validates exec calls against the full schema it serves, not the trimmed one", async () => {
+    const { client } = await connect(serviceTokenProps({ mcpConfig: { mode: "exec" } }));
+
+    const result = (await client.callTool({
+      name: "exec_write",
+      arguments: {
+        command: "call",
+        tool: "upsert_workflow",
+        args: { workflow_key: "w", workflow: { name: "W", steps: [{ type: "not_a_step" }] } },
+      },
+    })) as CallToolResult;
+
+    expect(result.isError).toBe(true);
+    expect(text(result)).toContain("/workflow/steps/0");
+    expect(calls).toHaveLength(0);
+  });
+
   it("refuses to run write tools through exec_read", async () => {
     const { client } = await connect(serviceTokenProps({ mcpConfig: { mode: "exec" } }));
 
@@ -347,13 +379,14 @@ describe("exec mode", () => {
     expect(calls).toHaveLength(0);
   });
 
-  it("doesn't list exec_write when the session is read-only", async () => {
-    const { client } = await connect(
+  it("doesn't list or mention exec_write when the session is read-only", async () => {
+    const { client, instructions } = await connect(
       serviceTokenProps({ mcpConfig: { mode: "exec", readonly: true } }),
     );
     const names = (await client.listTools()).tools.map((t) => t.name);
     expect(names).toContain("exec_read");
     expect(names).not.toContain("exec_write");
+    expect(instructions).not.toContain("exec_write");
   });
 });
 
