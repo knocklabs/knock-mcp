@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "PUT",
   "path": "/v1/partials/{partial_key}",
   "title": "Upsert a partial",
-  "description": "Updates a partial of a given key, or creates a new one if it does not yet exist.\n\nThe write targets the environment in the request. Accounts that allow writes in\nevery environment can create and update in that environment. Pass force to\nwrite outside the request's origin environment. When writes are limited to\ndevelopment, this endpoint accepts the development environment unless force\nis set.",
+  "description": "Updates a partial of a given key, or creates a new one if it does not yet exist. Partials render in their own scope: they only see the arguments passed to them and vars, not data or recipient. The write targets the environment in the request; when writes are limited to development, it accepts development unless force is set. Call learn with topic \"partials\".",
   "toolset": "content",
   "annotations": {
     "readOnlyHint": false,

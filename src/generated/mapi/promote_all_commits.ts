@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "PUT",
   "path": "/v1/commits/promote",
   "title": "Promote all changes",
-  "description": "Promote all changes across all resources to the target environment from its preceding environment.",
+  "description": "Promote all changes across all resources to the target environment from its preceding environment, unless scoped with resource_type and resource_id. Promoting to production changes what users get, so confirm with the user first. With to_environment \"development\" and a branch, this merges the branch. Learn topic \"version-control\".",
   "toolset": "version_control",
   "annotations": {
     "readOnlyHint": false,

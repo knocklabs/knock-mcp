@@ -47,7 +47,7 @@ export function buildInstructions(input: {
 
   if (input.learn) {
     lines.push(
-      "Some tools trim large schemas (preferences, channel data, workflow steps, inline recipients) and name a learn topic for the full shape. Call learn with that topic before guessing.",
+      "The learn tool has guides to working with Knock (workflows, broadcasts, guides, version control, debugging and more) and the full shapes of fields that tools trim. Read the relevant topic before building or changing those, and whenever a tool or field names one.",
     );
   }
 

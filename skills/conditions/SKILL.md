@@ -24,6 +24,44 @@ Most fields that take conditions take a condition group:
 { "any": [{ "all": [{ "variable": "recipient.property", "operator": "equal_to", "argument": "some_property" }] }] }
 ```
 
+Groups nest one level only: `any` can contain conditions and `all` groups, while `all` contains only conditions. You can't mix `all` and `any` at the same level.
+
+## Arguments
+
+`argument` is always a string, which static values are JSON decoded from: send numbers and booleans as `"1"` or `"true"`. Formats for the operators that need more than one value:
+
+- **Is one of**: `contains` (or `not_contains`) with a JSON array, such as `"[\"US\",\"CA\"]"`, rather than several `equal_to` conditions under `any`.
+- **`is_between`**: `"{\"min\":\"100\",\"max\":\"500\"}"`.
+- **`is_timestamp_before` and `is_timestamp_on_or_after`**: an ISO 8601 timestamp, or a relative offset such as `"{\"value\":-30,\"unit\":\"days\"}"` (units `minutes`, `hours`, `days`, `weeks`). "Signed up in the last 30 days" is `is_timestamp_on_or_after` with `-30` days.
+- **`is_timestamp_between`**: `"{\"start\":\"...\",\"end\":\"...\"}"`.
+- **`empty`, `not_empty`, `exists`, `not_exists`**: no argument.
+
+## Variables
+
+A `variable` starts with one of these:
+
+| Prefix | What it reads | Example |
+| --- | --- | --- |
+| `data` | The trigger payload | `data.plan` |
+| `recipient` | The recipient's properties | `recipient.timezone` |
+| `actor` | The actor's properties | `actor.role` |
+| `tenant` | The tenant's properties | `tenant.plan` |
+| `vars` | Environment variables | `vars.feature_enabled` |
+| `refs` | Results of earlier steps | `refs.fetch-step.status_code` |
+| `run` | The run, such as batch counts | `run.total_activities` |
+| `workflow` | The workflow | `workflow.key` |
+
+`list_schemas` and `get_schema` (user, tenant or object) show which recipient and tenant properties exist. Wait for event steps match on the incoming event with `event.*` instead (learn topic `workflows`, file `wait-for-event.md`).
+
+### Conditions on an earlier message
+
+To act on whether an earlier channel step's message was engaged with or delivered, compare `refs.<step_ref>.engagement_status` or `refs.<step_ref>.delivery_status` with a `$message.*` value:
+
+- Engagement, with `contains` or `not_contains`: `$message.link_clicked`, `$message.read`, `$message.read_not_link_clicked`, `$message.seen`, `$message.seen_not_read`, `$message.interacted`, `$message.archived`.
+- Delivery, which is ordered (`$message.skipped` < `$message.undelivered` < `$message.bounced` < `$message.sent` < `$message.delivered`), so comparisons work: `{"variable": "refs.send-email.delivery_status", "operator": "greater_than_or_equal_to", "argument": "$message.sent"}`.
+
+These aren't described in the API schema, so check a workflow that uses them with `validate_workflow`. If the step was split into random cohorts, cover both steps' refs with an `any` group.
+
 ## Where conditions are used
 
 Management API:

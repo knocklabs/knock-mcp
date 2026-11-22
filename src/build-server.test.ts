@@ -4,6 +4,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildKnockServer } from "./build-server";
+import { DEFAULT_SESSION_TOKEN_BUDGET } from "./overrides/toolsets";
 import { getRegistry } from "./registry";
 import type { Props } from "./types";
 
@@ -58,6 +59,12 @@ afterEach(() => {
 });
 
 describe("tools mode", () => {
+  it("keeps a default session's tool list inside the token budget, writes included", async () => {
+    const { client } = await connect(serviceTokenProps());
+    const { tools } = await client.listTools();
+    expect(Math.round(JSON.stringify(tools).length / 4)).toBeLessThan(DEFAULT_SESSION_TOKEN_BUDGET);
+  });
+
   it("lists the default toolsets with their real JSON schemas and hints", async () => {
     const { client, instructions } = await connect(serviceTokenProps());
     const { tools } = await client.listTools();
@@ -399,7 +406,7 @@ describe("exec mode", () => {
     );
     expect(info.input_schema).toEqual(getRegistry().byName.get("upsert_workflow")?.inputSchema);
     expect(info.input_schema.$defs.WorkflowStep.description).toContain(
-      'learn with topic "workflow-steps"',
+      'learn with topic "workflows"',
     );
   });
 
@@ -431,20 +438,18 @@ describe("learn", () => {
   it("lists topics, and serves a topic and its files", async () => {
     const { client, instructions } = await connect(serviceTokenProps());
     const learn = (await client.listTools()).tools.find((t) => t.name === "learn");
-    expect(learn?.description).toContain("- workflow-steps:");
+    expect(learn?.description).toContain("- workflows:");
     expect(learn?.annotations?.readOnlyHint).toBe(true);
     expect(instructions).toContain("learn");
 
-    const topic = text(
-      await client.callTool({ name: "learn", arguments: { topic: "workflow-steps" } }),
-    );
+    const topic = text(await client.callTool({ name: "learn", arguments: { topic: "workflows" } }));
     expect(topic).toContain("`WorkflowDelayStep.json`");
 
     const delay = JSON.parse(
       text(
         await client.callTool({
           name: "learn",
-          arguments: { topic: "workflow-steps", file: "WorkflowDelayStep.json" },
+          arguments: { topic: "workflows", file: "WorkflowDelayStep.json" },
         }),
       ),
     );
@@ -469,7 +474,7 @@ describe("learn", () => {
 
     const file = (await client.callTool({
       name: "learn",
-      arguments: { topic: "workflow-steps", file: "Nope.json" },
+      arguments: { topic: "workflows", file: "Nope.json" },
     })) as CallToolResult;
     expect(file.isError).toBe(true);
     expect(text(file)).toContain("WorkflowDelayStep.json");

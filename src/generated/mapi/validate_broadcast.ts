@@ -87,7 +87,7 @@ const tool: GeneratedTool = {
             "items": {
               "type": "object",
               "additionalProperties": true,
-              "description": "A broadcast step object (channel, branch, delay or random cohort step); its fields depend on the step type. Call learn with topic \"workflow-steps\" for each type's schema, start from an existing broadcast's steps (get_broadcast), and check changes with validate_broadcast before saving."
+              "description": "A broadcast step object (channel, branch, delay or random cohort step); its fields depend on the step type. Call learn with topic \"workflows\" for each type's schema, start from an existing broadcast's steps (get_broadcast), and check changes with validate_broadcast before saving."
             },
             "type": "array"
           },

@@ -147,7 +147,7 @@ export const TOOLSETS: ToolsetDefinition[] = [
 /**
  * What a connection gets when its URL sets no `toolsets`. Writes are on by
  * default, so these toolsets' write tools count toward the token budget too.
- * The registry test keeps this set under DEFAULT_SESSION_TOKEN_BUDGET.
+ * A build-server test keeps a default session's tools/list under DEFAULT_SESSION_TOKEN_BUDGET.
  */
 export const DEFAULT_TOOLSETS = ["workflows", "version_control", "docs", "agent"];
 

@@ -26,7 +26,7 @@ A webhook step is a channel step: `"type": "channel"` with `"channel_type": "htt
 
 Webhook steps have no `channel_overrides`.
 
-Run `validate_workflow` before saving, and `preview_workflow_template` after.
+Check the step with `validate_workflow` (or `validate_broadcast`) before saving. In a workflow, `preview_workflow_template` then renders it with sample `recipient`, `actor` and `data`; `run_test_workflow` or `run_test_broadcast` sends a real test.
 
 ## WebhookTemplate
 

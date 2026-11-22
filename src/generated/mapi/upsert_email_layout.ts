@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "PUT",
   "path": "/v1/email_layouts/{email_layout_key}",
   "title": "Upsert email layout",
-  "description": "Updates an email layout, or creates a new one if it does not yet exist.\n\nThe write targets the environment in the request. Accounts that allow writes in\nevery environment can create and update in that environment. Pass force to\nwrite outside the request's origin environment. When writes are limited to\ndevelopment, this endpoint accepts the development environment unless force\nis set.",
+  "description": "Updates an email layout, or creates a new one if it does not yet exist. html_layout and text_layout must both contain {{ content }}, where each email's body goes. The write targets the environment in the request; when writes are limited to development, it accepts development unless force is set. Call learn with topic \"email-layouts\".",
   "toolset": "content",
   "annotations": {
     "readOnlyHint": false,
