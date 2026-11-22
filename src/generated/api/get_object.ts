@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/objects/{collection}/{id}",
   "title": "Get an object",
   "description": "Retrieves a specific object by its ID from the specified collection. Returns the object with all its properties.",
-  "toolset": "objects",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

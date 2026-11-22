@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/users/bulk/preferences",
   "title": "Bulk set preferences",
   "description": "Bulk sets the preferences for up to 1,000 users at a time. The preference set `:id` can be either `default` or a `tenant.id`. Learn more about [per-tenant preferences](/preferences/tenant-preferences). Note that this is a destructive operation and will replace any existing users' preferences with the preferences sent.",
-  "toolset": "users",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

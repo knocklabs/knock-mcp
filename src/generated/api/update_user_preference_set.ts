@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/users/{user_id}/preferences/{id}",
   "title": "Update user preference set",
   "description": "Updates a complete preference set for a user. By default, this is a destructive operation and will replace any existing preferences with the preferences given. Use '__persistence_strategy__': 'merge' to merge with existing preferences instead.",
-  "toolset": "users",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/goals/{goal_key}/validate",
   "title": "Validate a goal",
   "description": "Validates a goal payload without persisting it.",
-  "toolset": "workflows",
+  "toolset": "goals",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

@@ -20,11 +20,11 @@ describe("parseUrlConfig", () => {
     expect(
       parseUrlConfig(
         request(
-          "?toolsets=workflows,%20commits&tools=get_user&exclude_tools=delete_branch&readonly=true&mode=exec",
+          "?toolsets=workflows,%20version_control&tools=get_user&exclude_tools=delete_branch&readonly=true&mode=exec",
         ),
       ),
     ).toEqual({
-      toolsets: ["workflows", "commits"],
+      toolsets: ["workflows", "version_control"],
       tools: ["get_user"],
       excludeTools: ["delete_branch"],
       readonly: true,
@@ -36,12 +36,12 @@ describe("parseUrlConfig", () => {
     expect(
       parseUrlConfig(
         request("?mode=tools", {
-          "X-Knock-Toolsets": "users",
+          "X-Knock-Toolsets": "recipients",
           "X-Knock-Mode": "exec",
           "X-Knock-Readonly": "0",
         }),
       ),
-    ).toEqual({ toolsets: ["users"], mode: "tools", readonly: false });
+    ).toEqual({ toolsets: ["recipients"], mode: "tools", readonly: false });
   });
 
   it("treats a bare readonly flag as true and reports values it can't parse", () => {
@@ -92,7 +92,7 @@ describe("resolveSessionConfig", () => {
     expect(config.toolsets).toEqual(
       expect.arrayContaining(["workflows", "account", "agent", "messages", "docs"]),
     );
-    expect(config.toolsets).not.toContain("users");
+    expect(config.toolsets).not.toContain("recipients");
   });
 
   it("treats v1 code mode without an access mode as read and write", () => {
@@ -106,7 +106,7 @@ describe("resolveSessionConfig", () => {
     expect(
       resolveSessionConfig({ selectedGroups: ["manage-data", "documentation"] }),
     ).toMatchObject({
-      toolsets: ["users", "objects", "tenants", "docs"],
+      toolsets: ["recipients", "docs"],
       readonly: false,
       mode: "tools",
     });
@@ -130,7 +130,7 @@ describe("selectTools", () => {
   const tools = [
     { name: "list_workflows", toolset: "workflows", annotations: { readOnlyHint: true } },
     { name: "upsert_workflow", toolset: "workflows", annotations: { readOnlyHint: false } },
-    { name: "get_user", toolset: "users", annotations: { readOnlyHint: true } },
+    { name: "get_user", toolset: "recipients", annotations: { readOnlyHint: true } },
     { name: "start_agent_session", toolset: "agent", annotations: { readOnlyHint: false } },
   ];
   const config = (overrides: Partial<SessionConfig>): SessionConfig => ({

@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/translations/{locale_code}",
   "title": "Upsert translation",
   "description": "Updates a translation of a given locale code + namespace, or creates a new one if it does not yet exist.\n\nThe write targets the environment in the request. Accounts that allow writes in\nevery environment can create and update in that environment. Pass force to\nwrite outside the request's origin environment. When writes are limited to\ndevelopment, this endpoint accepts the development environment unless force\nis set.",
-  "toolset": "templates",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

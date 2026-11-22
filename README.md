@@ -46,7 +46,7 @@ Each Knock API endpoint is its own tool, generated from the [Management API](htt
 
 Large schemas are trimmed so they fit in clients' context: steps are plain objects, recipients and tenants take compact shapes, and channel data and preferences are loose. Each trimmed field names a `learn` topic, which returns guidance and the full schema for that area (`preferences`, `channel-data`, `workflow-steps`, `recipients`). Topics are [Agent Skills](https://modelcontextprotocol.io/extensions/skills/overview) in [`skills/`](skills), served through a tool because most clients don't support the MCP Skills extension yet.
 
-The MCP URL decides which tools a connection sees. With no parameters you get the core toolsets (`workflows`, `commits`, `docs`, `agent`) with writes on.
+The MCP URL decides which tools a connection sees. With no parameters you get the core toolsets (`workflows`, `version_control`, `docs`, `agent`) with writes on.
 
 | Parameter | Values | Default |
 |---|---|---|
@@ -60,11 +60,11 @@ Each parameter also works as a header (`X-Knock-Toolsets`, `X-Knock-Tools`, `X-K
 
 ```
 https://mcp.knock.app/mcp                                          # core set
-https://mcp.knock.app/mcp?toolsets=workflows,commits&readonly=true
+https://mcp.knock.app/mcp?toolsets=workflows,version_control&readonly=true
 https://mcp.knock.app/mcp?toolsets=all&mode=exec                   # everything, through exec
 ```
 
-Toolsets: Management API `workflows`, `broadcasts`, `guides`, `templates`, `commits`, `channels`, `data_sources`, `preference_center`, `account`; public API `users`, `objects`, `tenants`, `messages`, `workflow_runs`, `schedules`, `audience_members`, `guide_engagement`, `providers`, `bulk_operations`; hand-written `docs` and `agent`. Every generated tool is listed in [docs/tools-mapi.md](docs/tools-mapi.md) and [docs/tools-api.md](docs/tools-api.md).
+Toolsets: Management API `workflows`, `goals`, `broadcasts`, `guides`, `content`, `version_control`, `channels`, `data_sources`, `preference_center`, `account`; public API `recipients`, `messages`, `workflow_runs`, `guide_engagement`, `providers`, `bulk_operations`; hand-written `docs` and `agent`. Every generated tool is listed in [docs/tools-mapi.md](docs/tools-mapi.md) and [docs/tools-api.md](docs/tools-api.md).
 
 Public API tools take an optional `environment` argument. The server exchanges your session for that environment's secret key and never shows the key to the model.
 

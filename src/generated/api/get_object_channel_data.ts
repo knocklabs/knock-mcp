@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/objects/{collection}/{object_id}/channel_data/{channel_id}",
   "title": "Get channel data",
   "description": "Returns the channel data for the specified object and channel.",
-  "toolset": "users",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/goals/{goal_key}",
   "title": "Upsert a goal",
   "description": "Updates a goal of a given key, or creates a new one if it does not yet exist. The goal is published immediately; this endpoint does not accept a commit parameter.",
-  "toolset": "workflows",
+  "toolset": "goals",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

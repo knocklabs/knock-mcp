@@ -91,7 +91,7 @@ describe("tools mode", () => {
     expect(upsert?.inputSchema.properties).toHaveProperty("workflow");
 
     expect(instructions).toContain("tools mode");
-    expect(instructions).toContain("Toolsets: workflows, commits, docs, agent");
+    expect(instructions).toContain("Toolsets: workflows, version_control, docs, agent");
   });
 
   it("calls the Management API with the session's token and client ID", async () => {
@@ -161,7 +161,9 @@ describe("tools mode", () => {
       call.url.includes("/v1/api_keys/exchange")
         ? Response.json({ api_key: "sk_test_123" })
         : Response.json({ id: "user-1" });
-    const { client } = await connect(serviceTokenProps({ mcpConfig: { toolsets: ["users"] } }));
+    const { client } = await connect(
+      serviceTokenProps({ mcpConfig: { toolsets: ["recipients"] } }),
+    );
 
     await client.callTool({
       name: "get_user",
@@ -191,7 +193,9 @@ describe("tools mode", () => {
         ? new Response("unauthorized", { status: 401 })
         : Response.json({ id: "user-1" });
     };
-    const { client } = await connect(serviceTokenProps({ mcpConfig: { toolsets: ["users"] } }));
+    const { client } = await connect(
+      serviceTokenProps({ mcpConfig: { toolsets: ["recipients"] } }),
+    );
 
     const result = (await client.callTool({
       name: "get_user",
@@ -206,7 +210,9 @@ describe("tools mode", () => {
   it("returns a tool error when the key exchange gives back no key", async () => {
     respond = (call) =>
       call.url.includes("/exchange") ? Response.json({}) : Response.json({ id: "user-1" });
-    const { client } = await connect(serviceTokenProps({ mcpConfig: { toolsets: ["users"] } }));
+    const { client } = await connect(
+      serviceTokenProps({ mcpConfig: { toolsets: ["recipients"] } }),
+    );
 
     const result = (await client.callTool({
       name: "get_user",

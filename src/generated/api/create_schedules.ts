@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/schedules",
   "title": "Create schedules",
   "description": "Creates one or more schedules for a workflow with the specified recipients, timing, and data. Schedules can be one-time or recurring. This endpoint also handles [inline identifications](/managing-recipients/identifying-recipients#inline-identifying-recipients) for the `actor`, `recipient`, and `tenant` fields.",
-  "toolset": "schedules",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": false,

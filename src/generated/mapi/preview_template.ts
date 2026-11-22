@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/templates/preview",
   "title": "Preview a template",
   "description": "Renders a template preview, without requiring a template to be persisted within Knock.\nThis is useful for previewing templates in isolation, without the need to use a workflow.\n\nFor email templates, you can optionally specify a layout by key or provide inline layout content.",
-  "toolset": "templates",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

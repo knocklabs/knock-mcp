@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/message_types",
   "title": "List message types",
   "description": "Returns a paginated list of message types. When the environment is omitted, the account default is used. Root environments share the Development catalog.",
-  "toolset": "templates",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

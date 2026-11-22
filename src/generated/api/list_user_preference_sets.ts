@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/users/{user_id}/preferences",
   "title": "List user preference sets",
   "description": "Retrieves a list of all preference sets for a specific user.",
-  "toolset": "users",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

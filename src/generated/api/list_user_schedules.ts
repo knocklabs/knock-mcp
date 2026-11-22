@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/users/{user_id}/schedules",
   "title": "List user schedules",
   "description": "Returns a paginated list of schedules for a specific user, in descending order.",
-  "toolset": "schedules",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

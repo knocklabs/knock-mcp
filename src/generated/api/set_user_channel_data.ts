@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/users/{user_id}/channel_data/{channel_id}",
   "title": "Set channel data",
   "description": "Updates or creates channel data for a specific user and channel ID. If no user exists in the current environment for the given `user_id`, Knock will create the user entry as part of this request.",
-  "toolset": "users",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

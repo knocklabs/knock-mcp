@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/branches/{branch_slug}",
   "title": "Create a branch",
   "description": "Creates a new branch off of the development environment with the given slug.",
-  "toolset": "commits",
+  "toolset": "version_control",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": false,

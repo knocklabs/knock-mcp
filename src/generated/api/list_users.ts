@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/users",
   "title": "List users",
   "description": "Retrieve a paginated list of users in the environment. Defaults to 50 users per page.",
-  "toolset": "users",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

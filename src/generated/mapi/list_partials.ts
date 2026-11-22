@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/partials",
   "title": "List partials",
   "description": "List all partials for a given environment.",
-  "toolset": "templates",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

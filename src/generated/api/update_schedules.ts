@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/schedules",
   "title": "Update schedules",
   "description": "Updates one or more existing schedules with new timing, data, or other properties. All specified schedule IDs will be updated with the same values. This endpoint also handles [inline identifications](/managing-recipients/identifying-recipients#inline-identifying-recipients) for the `actor`, `recipient`, and `tenant` fields.",
-  "toolset": "schedules",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

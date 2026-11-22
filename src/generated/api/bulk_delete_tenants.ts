@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/tenants/bulk/delete",
   "title": "Bulk delete tenants",
   "description": "Delete up to 1,000 tenants at a time in a single operation. This operation cannot be undone.",
-  "toolset": "tenants",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

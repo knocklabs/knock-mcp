@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/tenants",
   "title": "List tenants",
   "description": "List tenants for the current environment.",
-  "toolset": "tenants",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

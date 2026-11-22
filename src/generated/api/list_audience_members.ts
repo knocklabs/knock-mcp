@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/audiences/{key}/members",
   "title": "List members",
   "description": "Returns a paginated list of members for the specified audience.",
-  "toolset": "audience_members",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

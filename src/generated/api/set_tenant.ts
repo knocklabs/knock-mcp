@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/tenants/{id}",
   "title": "Set a tenant",
   "description": "Sets a tenant within an environment, performing an upsert operation. Any existing properties will be merged with the incoming properties.",
-  "toolset": "tenants",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

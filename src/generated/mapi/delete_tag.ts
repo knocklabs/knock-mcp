@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/tags/{name}",
   "title": "Delete a tag",
   "description": "Deletes a tag by name.",
-  "toolset": "workflows",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

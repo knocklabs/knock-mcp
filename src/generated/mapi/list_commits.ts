@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/commits",
   "title": "List commits",
   "description": "Returns a paginated list of commits in a given environment. The commits are ordered from most recent first.",
-  "toolset": "commits",
+  "toolset": "version_control",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

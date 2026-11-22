@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/assets/uploads",
   "title": "Request an asset upload",
   "description": "Returns a time-limited URL for uploading an asset file. PUT the file bytes to upload_url with Content-Type and Content-Length from this response, then create the asset with the returned key. This request does not store an asset. Assets are account-wide and do not require an environment parameter.",
-  "toolset": "templates",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": false,

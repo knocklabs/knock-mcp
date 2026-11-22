@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/assets",
   "title": "List assets",
   "description": "Returns a paginated list of active account assets. Assets are account-wide and do not require an environment parameter.",
-  "toolset": "templates",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

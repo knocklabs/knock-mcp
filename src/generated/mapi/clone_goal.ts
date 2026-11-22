@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/goals/{goal_key}/clone",
   "title": "Clone a goal",
   "description": "Clones a goal into a destination environment.",
-  "toolset": "workflows",
+  "toolset": "goals",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": false,

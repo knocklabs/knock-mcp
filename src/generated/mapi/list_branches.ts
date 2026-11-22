@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/branches",
   "title": "List branches",
   "description": "Returns a paginated list of branches. The branches will be returned in order of their last commit time (newest first).",
-  "toolset": "commits",
+  "toolset": "version_control",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

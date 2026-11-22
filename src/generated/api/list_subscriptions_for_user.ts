@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/users/{user_id}/subscriptions",
   "title": "List user subscriptions",
   "description": "Retrieves a paginated list of subscriptions for a specific user, in descending order.",
-  "toolset": "objects",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

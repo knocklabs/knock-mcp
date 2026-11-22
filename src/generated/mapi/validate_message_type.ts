@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/message_types/{message_type_key}/validate",
   "title": "Validate message type",
   "description": "Validates a message type payload without persisting it.\n\nWhen the environment is omitted, the account default is used.\nMessage types are an account-shared catalog stored in Development.",
-  "toolset": "templates",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

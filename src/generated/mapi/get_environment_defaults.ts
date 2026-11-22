@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/environments/{environment_slug}/defaults",
   "title": "Get environment defaults",
   "description": "Returns the default settings for an environment. When no defaults have been set, `preference_set` and both timestamps are `null`.",
-  "toolset": "commits",
+  "toolset": "version_control",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

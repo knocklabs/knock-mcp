@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/objects/{collection}/{id}/schedules",
   "title": "List object schedules",
   "description": "Returns a paginated list of schedules for an object.",
-  "toolset": "schedules",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

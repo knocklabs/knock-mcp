@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/variables",
   "title": "List variables",
   "description": "Returns a list of variables. When an environment is specified, returns per-environment variables. Otherwise, returns project-scoped variables with per-environment overrides.",
-  "toolset": "commits",
+  "toolset": "version_control",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

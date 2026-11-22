@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/translations",
   "title": "List translations",
   "description": "Returns a paginated list of translations available in a given environment. The translations are returned in alphabetical order by locale code.",
-  "toolset": "templates",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

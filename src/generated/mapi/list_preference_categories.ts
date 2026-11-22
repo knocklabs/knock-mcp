@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/preference_categories",
   "title": "List preference categories",
   "description": "Returns all preference categories in the project's catalog, ordered by name. Preference categories are project-scoped and not tied to an environment.",
-  "toolset": "preference_center",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

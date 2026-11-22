@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/tenants/{id}",
   "title": "Get a tenant",
   "description": "Get a tenant by ID.",
-  "toolset": "tenants",
+  "toolset": "recipients",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

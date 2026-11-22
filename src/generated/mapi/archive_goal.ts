@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/goals/{goal_key}",
   "title": "Archive a goal",
   "description": "Archives a given goal in this environment. Refuses if a workflow, guide, or broadcast in this environment is attached to the goal.",
-  "toolset": "workflows",
+  "toolset": "goals",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

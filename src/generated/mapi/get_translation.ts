@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/translations/{locale_code}",
   "title": "Get translation",
   "description": "Retrieve a translation by its locale and namespace, in a given environment.",
-  "toolset": "templates",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

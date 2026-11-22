@@ -18,8 +18,14 @@ export const TOOLSETS: ToolsetDefinition[] = [
   {
     key: "workflows",
     source: "mapi",
-    description: "Workflows, goals, tags and reusable requests (Management API)",
-    tags: ["Workflows", "Goals", "Tags", "Reusable requests"],
+    description: "Workflows and reusable requests (Management API)",
+    tags: ["Workflows", "Reusable requests"],
+  },
+  {
+    key: "goals",
+    source: "mapi",
+    description: "Goals and attaching them to workflows (Management API)",
+    tags: ["Goals"],
   },
   {
     key: "broadcasts",
@@ -34,14 +40,23 @@ export const TOOLSETS: ToolsetDefinition[] = [
     tags: ["Guides"],
   },
   {
-    key: "templates",
+    key: "content",
     source: "mapi",
     description:
-      "Email layouts, partials, translations, message types, assets and template previews",
-    tags: ["Templates", "Email layouts", "Partials", "Translations", "Message types", "Assets"],
+      "Email layouts, partials, translations, message types, assets, template previews, tags and preference categories (Management API)",
+    tags: [
+      "Templates",
+      "Email layouts",
+      "Partials",
+      "Translations",
+      "Message types",
+      "Assets",
+      "Tags",
+      "Preference categories",
+    ],
   },
   {
-    key: "commits",
+    key: "version_control",
     source: "mapi",
     description: "Commits, branches, environments and variables (Management API)",
     tags: ["Commits", "Branches", "Environments", "Variables"],
@@ -61,8 +76,8 @@ export const TOOLSETS: ToolsetDefinition[] = [
   {
     key: "preference_center",
     source: "mapi",
-    description: "Preference center and preference categories (Management API)",
-    tags: ["Preference center", "Preference categories"],
+    description: "The preference center (Management API)",
+    tags: ["Preference center"],
   },
   {
     key: "account",
@@ -71,22 +86,19 @@ export const TOOLSETS: ToolsetDefinition[] = [
     tags: ["Accounts", "Members", "Webhooks", "Audit logs", "Feedback", "API keys"],
   },
   {
-    key: "users",
+    key: "recipients",
     source: "api",
-    description: "Users, their preferences and channel data (public API)",
-    tags: ["Users", "Channel data"],
-  },
-  {
-    key: "objects",
-    source: "api",
-    description: "Objects and their subscriptions (public API)",
-    tags: ["Objects", "Subscriptions"],
-  },
-  {
-    key: "tenants",
-    source: "api",
-    description: "Tenants (public API)",
-    tags: ["Tenants"],
+    description:
+      "Users, objects and tenants, with their preferences, channel data, subscriptions, schedules and audience memberships (public API)",
+    tags: [
+      "Users",
+      "Channel data",
+      "Objects",
+      "Subscriptions",
+      "Tenants",
+      "Schedules",
+      "Audiences",
+    ],
   },
   {
     key: "messages",
@@ -99,18 +111,6 @@ export const TOOLSETS: ToolsetDefinition[] = [
     source: "api",
     description: "Trigger and cancel workflows and inspect workflow runs (public API)",
     tags: ["Workflows", "Workflow Triggers", "Workflow recipient runs"],
-  },
-  {
-    key: "schedules",
-    source: "api",
-    description: "Recurring and one-off workflow schedules (public API)",
-    tags: ["Schedules"],
-  },
-  {
-    key: "audience_members",
-    source: "api",
-    description: "Add and remove audience members (public API)",
-    tags: ["Audiences"],
   },
   {
     key: "guide_engagement",
@@ -149,7 +149,7 @@ export const TOOLSETS: ToolsetDefinition[] = [
  * default, so these toolsets' write tools count toward the token budget too.
  * The registry test keeps this set under DEFAULT_SESSION_TOKEN_BUDGET.
  */
-export const DEFAULT_TOOLSETS = ["workflows", "commits", "docs", "agent"];
+export const DEFAULT_TOOLSETS = ["workflows", "version_control", "docs", "agent"];
 
 export const DEFAULT_SESSION_TOKEN_BUDGET = 25_000;
 

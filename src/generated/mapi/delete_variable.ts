@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/variables/{key}",
   "title": "Delete a variable",
   "description": "Deletes a variable and all of its environment overrides. When an environment is specified, only the override for that environment is cleared, so the default value applies there.",
-  "toolset": "commits",
+  "toolset": "version_control",
   "annotations": {
     "readOnlyHint": false,
     "destructiveHint": true,

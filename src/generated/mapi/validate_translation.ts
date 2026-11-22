@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/translations/{locale_code}/validate",
   "title": "Validate translation",
   "description": "Validates a translation payload without persisting it.\n\nValidation uses the environment in the request. Accounts that allow writes in\nevery environment can validate in that environment. When writes are limited\nto development, this endpoint accepts the development environment.",
-  "toolset": "templates",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,

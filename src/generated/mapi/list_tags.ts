@@ -11,7 +11,7 @@ const tool: GeneratedTool = {
   "path": "/v1/tags",
   "title": "List tags",
   "description": "Returns all tags in the project's catalog, ordered by name. Tags are project-scoped and not tied to an environment.",
-  "toolset": "workflows",
+  "toolset": "content",
   "annotations": {
     "readOnlyHint": true,
     "destructiveHint": false,
