@@ -140,26 +140,41 @@ describe("registry", () => {
     expect([...new Set(found)]).toEqual([]);
   });
 
-  it("advertises compact recipient and tenant defs, except where setting the record is the point", () => {
-    const defsOf = (name: string) =>
-      Object.keys((registry.byName.get(name)?.inputSchema.$defs ?? {}) as object);
-    const full = ["TenantRequest", "InlineIdentifyUserRequest", "InlineIdentifyObjectRequest"];
-
+  it("advertises compact inline identification defs everywhere", () => {
+    const identifyDefs = [
+      "RecipientReference",
+      "RecipientRequest",
+      "InlineIdentifyUserRequest",
+      "InlineIdentifyObjectRequest",
+      "InlineTenantRequest",
+      "TenantRequest",
+    ];
+    const large: string[] = [];
     for (const tool of registry.tools.filter((t) => t.api === "api")) {
-      const uses = ["RecipientReference", "RecipientRequest", "InlineTenantRequest"].filter((n) =>
-        defsOf(tool.name).includes(n),
-      );
-      if (!uses.length || tool.name === "bulk_set_tenants") continue;
-      expect(
-        defsOf(tool.name).filter((n) => full.includes(n)),
-        tool.name,
-      ).toEqual([]);
+      const defs = (tool.inputSchema.$defs ?? {}) as Record<string, unknown>;
+      for (const name of identifyDefs) {
+        if (name in defs && JSON.stringify(defs[name]).length > 700)
+          large.push(`${tool.name}.${name}`);
+      }
     }
-    expect(defsOf("bulk_set_tenants")).toContain("TenantRequest");
+    expect(large).toEqual([]);
+
+    // The tools agents are sent to keep every field: they inline their body.
+    for (const [name, field] of [
+      ["identify_user", "phone_number"],
+      ["set_object", "channel_data"],
+      ["set_tenant", "settings"],
+    ]) {
+      expect(Object.keys(registry.byName.get(name)?.inputSchema.properties as object)).toContain(
+        field,
+      );
+    }
     // Exec mode still serves the full generated schema.
-    expect(
-      Object.keys(registry.byName.get("trigger_workflow")?.fullInputSchema.$defs as object),
-    ).toContain("TenantRequest");
+    const fullDefs = registry.byName.get("bulk_set_tenants")?.fullInputSchema.$defs as Record<
+      string,
+      unknown
+    >;
+    expect(JSON.stringify(fullDefs.TenantRequest).length).toBeGreaterThan(1_000);
   });
 });
 
