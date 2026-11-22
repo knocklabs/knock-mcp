@@ -1,0 +1,121 @@
+import { loosen, loosenDefs } from "./schema";
+import { HINTS, type Overrides } from "./types";
+
+const WORKFLOW_STEP =
+  "A workflow step object; its fields depend on the step type. Read an existing workflow with get_workflow to see real step shapes, and check changes with validate_workflow before saving. For multi-step edits, prefer start_knock_agent.";
+
+const BROADCAST_STEP =
+  "A broadcast step object (channel, branch or delay step); its fields depend on the step type. Read an existing broadcast with get_broadcast to see real step shapes, and check changes with validate_broadcast before saving.";
+
+const trimWorkflowSteps = (schema: Parameters<typeof loosenDefs>[0]) =>
+  loosenDefs(schema, { WorkflowStep: WORKFLOW_STEP });
+
+const trimBroadcastSteps = (schema: Parameters<typeof loosen>[0]) =>
+  loosen(schema, "/properties/broadcast/properties/steps/items", BROADCAST_STEP);
+
+/**
+ * Management API overrides, keyed by generated name.
+ * Every write tool needs an entry with `annotations`: that entry is the
+ * review that lets it ship. HINTS documents the reviewed classification.
+ */
+export const mapiOverrides: Overrides = {
+  // Excluded until we decide agents should use it.
+  create_feedback: { exclude: true },
+
+  // Heavy schemas: trimmed for tools mode; exec mode serves the full schema.
+  upsert_workflow: {
+    description:
+      "Create or update a workflow. Steps are passed as plain objects here; read an existing workflow with get_workflow for real step shapes, and run validate_workflow first. For multi-step edits prefer start_knock_agent.",
+    annotations: HINTS.overwrites,
+    inputSchema: trimWorkflowSteps,
+  },
+  validate_workflow: { inputSchema: trimWorkflowSteps },
+  upsert_broadcast: { annotations: HINTS.overwrites, inputSchema: trimBroadcastSteps },
+  validate_broadcast: { inputSchema: trimBroadcastSteps },
+  preview_template: {
+    inputSchema: (schema) =>
+      loosen(
+        schema,
+        "/properties/template",
+        "The template content to preview, shaped like the template of a channel step for channel_type (e.g. an email template has subject and visual_blocks or html_body).",
+      ),
+  },
+
+  // Renamed so it isn't mistaken for the public API's trigger_workflow.
+  run_workflow: {
+    name: "run_test_workflow",
+    description:
+      "Test-run the latest committed version of a workflow in an environment with the params you pass. The run is real: it sends to the recipients you give it. To trigger a workflow from your application's point of view, use trigger_workflow.",
+    annotations: HINTS.acts,
+  },
+
+  // Sends, runs, promotes, commits, discards.
+  cancel_broadcast: { annotations: HINTS.acts },
+  commit_all_changes: { annotations: HINTS.acts },
+  discard_partial_changes: { annotations: HINTS.acts },
+  discard_workflow_changes: { annotations: HINTS.acts },
+  promote_all_commits: { annotations: HINTS.acts },
+  promote_one_commit: { annotations: HINTS.acts },
+  rebase_branch: { annotations: HINTS.acts },
+  rehearse_source: { annotations: HINTS.acts },
+  reset_preference_center: { annotations: HINTS.acts },
+  run_broadcast: { annotations: HINTS.acts },
+  run_warehouse_sync: { annotations: HINTS.acts },
+  send_broadcast: { annotations: HINTS.acts },
+
+  // Archive and delete.
+  archive_asset: { annotations: HINTS.overwrites },
+  archive_audience: { annotations: HINTS.overwrites },
+  archive_goal: { annotations: HINTS.overwrites },
+  archive_guide: { annotations: HINTS.overwrites },
+  archive_partial: { annotations: HINTS.overwrites },
+  archive_reusable_request: { annotations: HINTS.overwrites },
+  archive_webhook: { annotations: HINTS.overwrites },
+  archive_workflow: { annotations: HINTS.overwrites },
+  delete_branch: { annotations: HINTS.overwrites },
+  delete_channel_group: { annotations: HINTS.overwrites },
+  delete_preference_category: { annotations: HINTS.overwrites },
+  delete_tag: { annotations: HINTS.overwrites },
+  delete_variable: { annotations: HINTS.overwrites },
+  detach_goal: { annotations: HINTS.overwrites },
+  remove_member: { annotations: HINTS.overwrites },
+
+  // Activation changes what runs in an environment, so it counts as destructive.
+  activate_guide: { annotations: HINTS.overwrites },
+  activate_workflow: { annotations: HINTS.overwrites },
+
+  // Reversible: restores or links without losing data.
+  attach_goal: { annotations: HINTS.reversible },
+  unarchive_guide: { annotations: HINTS.reversible },
+  unarchive_partial: { annotations: HINTS.reversible },
+  unarchive_reusable_request: { annotations: HINTS.reversible },
+  unarchive_workflow: { annotations: HINTS.reversible },
+
+  // Creates.
+  clone_goal: { annotations: HINTS.creates },
+  create_asset: { annotations: HINTS.creates },
+  create_branch: { annotations: HINTS.creates },
+  create_webhook: { annotations: HINTS.creates },
+  request_asset_upload: { annotations: HINTS.creates },
+
+  // Upserts and updates replace the stored resource.
+  update_warehouse_sync_settings: { annotations: HINTS.overwrites },
+  update_webhook: { annotations: HINTS.overwrites },
+  upsert_audience: { annotations: HINTS.overwrites },
+  upsert_channel_group: { annotations: HINTS.overwrites },
+  upsert_email_layout: { annotations: HINTS.overwrites },
+  upsert_environment_defaults: { annotations: HINTS.overwrites },
+  upsert_goal: { annotations: HINTS.overwrites },
+  upsert_guide: { annotations: HINTS.overwrites },
+  upsert_message_type: { annotations: HINTS.overwrites },
+  upsert_partial: { annotations: HINTS.overwrites },
+  upsert_preference_category: { annotations: HINTS.overwrites },
+  upsert_preference_center: { annotations: HINTS.overwrites },
+  upsert_reusable_request: { annotations: HINTS.overwrites },
+  upsert_schema: { annotations: HINTS.overwrites },
+  upsert_source: { annotations: HINTS.overwrites },
+  upsert_tag: { annotations: HINTS.overwrites },
+  upsert_translation: { annotations: HINTS.overwrites },
+  upsert_variable: { annotations: HINTS.overwrites },
+  upsert_warehouse_sync: { annotations: HINTS.overwrites },
+};

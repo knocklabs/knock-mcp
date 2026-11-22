@@ -20,6 +20,7 @@ export function getKnockControlBaseUrl(
   return url.replace(/\/$/, "");
 }
 
-export function getKnockControlOpenApiUrl(env: KnockControlUrlEnv): string {
-  return `${getKnockControlBaseUrl(env)}/v1/openapi`;
+/** Public API base URL, e.g. https://api.knock.app */
+export function getKnockApiBaseUrl(env: { KNOCK_API_URL?: string }): string {
+  return (env.KNOCK_API_URL || "https://api.knock.app").replace(/\/$/, "");
 }

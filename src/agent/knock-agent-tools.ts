@@ -17,7 +17,7 @@ import { MAX_AGENT_PROMPT_CHARS } from "./validation";
 
 const START_KNOCK_AGENT_DESCRIPTION = `Use Knock's hosted agent to create and update workflows, broadcasts, guides, email layouts, partials, and translations.
 
-Prefer this tool when creating or updating those resources in a Knock account — the hosted agent has full account context and usually needs fewer tokens than calling the Management API directly. Use Management API code mode (\`search_mapi\` / \`execute_mapi_read\` / \`execute_mapi_write\`) when you need a specific API call, or when the user asks to use the API.
+Prefer this tool when creating or updating those resources in a Knock account — the hosted agent has full account context and usually needs fewer tokens than calling the Management API directly. Use the Management API tools (such as \`get_workflow\` and \`upsert_workflow\`, or \`exec_read\` / \`exec_write\` in exec mode) when you need a specific API call, or when the user asks to use the API.
 
 For analytics questions, the Knock agent can return high-level message and engagement data. Those queries are not available through the Management API.
 
@@ -52,19 +52,19 @@ How to use:
 
 The Knock agent keeps running on the backend between your polls; each call is short-lived.`;
 
-const STOP_KNOCK_AGENT_DESCRIPTION = `Stop a Knock agent session's current run, for example when the user changes their mind. Changes the run already made are kept; the session can take follow-up runs afterwards.`;
+/** Registers the Knock agent tools in `names` (readonly sessions drop start_knock_agent). */
+export function registerKnockAgentTools(
+  server: McpServer,
+  env: Env,
+  props: Props,
+  names: ReadonlySet<string> = new Set(["start_knock_agent", "get_knock_agent"]),
+): void {
+  const registerTool = ((name: string, ...rest: unknown[]) =>
+    names.has(name)
+      ? (server.registerTool as (...args: unknown[]) => unknown).call(server, name, ...rest)
+      : undefined) as typeof server.registerTool;
 
-/**
- * Aborts when the client cancels the call. Only 2026-07-28 says a dropped
- * connection is a cancellation; on older protocols it isn't, so there the run
- * carries on and stop_knock_agent ends it.
- */
-function cancelSignal(ctx: ServerContext): AbortSignal | undefined {
-  return ctx.mcpReq.envelope ? ctx.mcpReq.signal : undefined;
-}
-
-export function registerKnockAgentTools(server: McpServer, env: Env, props: Props): void {
-  server.registerTool(
+  registerTool(
     "start_knock_agent",
     {
       title: "Start Knock agent",
@@ -120,7 +120,7 @@ export function registerKnockAgentTools(server: McpServer, env: Env, props: Prop
     },
   );
 
-  server.registerTool(
+  registerTool(
     "get_knock_agent",
     {
       title: "Get Knock agent status",

@@ -1,0 +1,380 @@
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { buildKnockServer } from "./build-server";
+import type { Props } from "./types";
+
+const env = {
+  KNOCK_CONTROL_URL: "https://control.knock.test",
+  KNOCK_API_URL: "https://api.knock.test",
+} as unknown as Env;
+
+const serviceTokenProps = (extra: Partial<Props> = {}): Props => ({
+  authKind: "service_token",
+  serviceToken: "knock_st_test",
+  clientId: "knock-mcp-service-token",
+  ...extra,
+});
+
+async function connect(props: Props) {
+  const { server, session } = buildKnockServer({ env, props });
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: "test", version: "1.0.0" });
+  await server.connect(serverTransport);
+  await client.connect(clientTransport);
+  return { client, session, instructions: client.getInstructions() ?? "" };
+}
+
+const text = (result: unknown) => ((result as CallToolResult).content[0] as { text: string }).text;
+
+type FetchCall = { url: string; method: string; headers: Record<string, string>; body?: string };
+
+let calls: FetchCall[];
+let respond: (call: FetchCall) => Response;
+
+beforeEach(() => {
+  calls = [];
+  respond = () => Response.json({ ok: true });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string, init: RequestInit = {}) => {
+      const call: FetchCall = {
+        url: String(input),
+        method: init.method ?? "GET",
+        headers: Object.fromEntries(new Headers(init.headers).entries()),
+        body: typeof init.body === "string" ? init.body : undefined,
+      };
+      calls.push(call);
+      return respond(call);
+    }),
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("tools mode", () => {
+  it("lists the default toolsets with their real JSON schemas and hints", async () => {
+    const { client, instructions } = await connect(serviceTokenProps());
+    const { tools } = await client.listTools();
+    const names = tools.map((t) => t.name);
+
+    expect(names).toEqual(
+      expect.arrayContaining([
+        "list_workflows",
+        "upsert_workflow",
+        "list_commits",
+        "search_documentation",
+        "start_knock_agent",
+      ]),
+    );
+    expect(names).not.toContain("list_users");
+    expect(names).not.toContain("exec_read");
+
+    const listWorkflows = tools.find((t) => t.name === "list_workflows");
+    expect(listWorkflows?.inputSchema).toMatchObject({
+      type: "object",
+      properties: { environment: { type: "string" }, limit: { type: "integer" } },
+    });
+    expect(listWorkflows?.annotations).toMatchObject({
+      readOnlyHint: true,
+      title: "List workflows",
+    });
+
+    const upsert = tools.find((t) => t.name === "upsert_workflow");
+    expect(upsert?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+    expect(upsert?.inputSchema.required).toEqual(["workflow_key"]);
+    expect(upsert?.inputSchema.properties).toHaveProperty("workflow");
+
+    expect(instructions).toContain("tools mode");
+    expect(instructions).toContain("Toolsets: workflows, commits, docs, agent");
+  });
+
+  it("calls the Management API with the session's token and client ID", async () => {
+    respond = () => Response.json({ entries: [{ key: "welcome" }] });
+    const { client } = await connect(serviceTokenProps());
+
+    const result = await client.callTool({
+      name: "list_workflows",
+      arguments: { environment: "production", limit: 5 },
+    });
+
+    expect(text(result)).toContain("welcome");
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe(
+      "https://control.knock.test/v1/workflows?environment=production&limit=5",
+    );
+    expect(calls[0].headers).toMatchObject({
+      authorization: "Bearer knock_st_test",
+      "x-knock-client-id": "knock-mcp-service-token",
+    });
+    expect(calls[0].headers["user-agent"]).toMatch(/^Knock\/v1 MCPServer\//);
+  });
+
+  it("sends path params encoded and body fields flattened", async () => {
+    const { client } = await connect(serviceTokenProps());
+
+    await client.callTool({
+      name: "upsert_workflow",
+      arguments: { workflow_key: "a/b", workflow: { name: "Welcome", steps: [] }, commit: true },
+    });
+
+    expect(calls[0].method).toBe("PUT");
+    expect(calls[0].url).toBe("https://control.knock.test/v1/workflows/a%2Fb?commit=true");
+    expect(JSON.parse(calls[0].body ?? "")).toEqual({ workflow: { name: "Welcome", steps: [] } });
+    expect(calls[0].headers["content-type"]).toBe("application/json");
+  });
+
+  it("rejects bad arguments before calling the API", async () => {
+    const { client } = await connect(serviceTokenProps());
+
+    const result = (await client.callTool({
+      name: "list_workflows",
+      arguments: { limit: "five", nope: 1 },
+    })) as CallToolResult;
+
+    expect(result.isError).toBe(true);
+    expect(text(result)).toContain("Invalid arguments for list_workflows");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("returns API errors as tool errors", async () => {
+    respond = () => Response.json({ message: "Workflow not found" }, { status: 404 });
+    const { client } = await connect(serviceTokenProps());
+
+    const result = (await client.callTool({
+      name: "get_workflow",
+      arguments: { workflow_key: "missing" },
+    })) as CallToolResult;
+
+    expect(result.isError).toBe(true);
+    expect(text(result)).toContain("failed with 404");
+    expect(text(result)).toContain("Workflow not found");
+  });
+
+  it("exchanges for an environment's secret key before calling the public API", async () => {
+    respond = (call) =>
+      call.url.includes("/v1/api_keys/exchange")
+        ? Response.json({ api_key: "sk_test_123" })
+        : Response.json({ id: "user-1" });
+    const { client } = await connect(serviceTokenProps({ mcpConfig: { toolsets: ["users"] } }));
+
+    await client.callTool({
+      name: "get_user",
+      arguments: { user_id: "user-1", environment: "production" },
+    });
+    await client.callTool({
+      name: "get_user",
+      arguments: { user_id: "user-2", environment: "production" },
+    });
+
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
+      "POST https://control.knock.test/v1/api_keys/exchange?type=secret&environment=production",
+      "GET https://api.knock.test/v1/users/user-1",
+      "GET https://api.knock.test/v1/users/user-2",
+    ]);
+    expect(calls[0].headers.authorization).toBe("Bearer knock_st_test");
+    expect(calls[1].headers.authorization).toBe("Bearer sk_test_123");
+    expect(calls[1].headers["x-knock-client-id"]).toBeUndefined();
+  });
+
+  it("re-exchanges once when the public API rejects a cached key", async () => {
+    let userCalls = 0;
+    let keys = 0;
+    respond = (call) => {
+      if (call.url.includes("/exchange")) return Response.json({ api_key: `sk_${++keys}` });
+      return ++userCalls === 1
+        ? new Response("unauthorized", { status: 401 })
+        : Response.json({ id: "user-1" });
+    };
+    const { client } = await connect(serviceTokenProps({ mcpConfig: { toolsets: ["users"] } }));
+
+    const result = (await client.callTool({
+      name: "get_user",
+      arguments: { user_id: "user-1" },
+    })) as CallToolResult;
+
+    expect(result.isError).toBeUndefined();
+    expect(calls.filter((c) => c.url.includes("/exchange"))).toHaveLength(2);
+    expect(calls.at(-1)?.headers.authorization).toBe("Bearer sk_2");
+  });
+
+  it("encodes array query params the way the Knock SDKs do", async () => {
+    respond = (call) =>
+      call.url.includes("/exchange")
+        ? Response.json({ api_key: "sk" })
+        : Response.json({ items: [] });
+    const { client } = await connect(serviceTokenProps({ mcpConfig: { toolsets: ["messages"] } }));
+
+    await client.callTool({
+      name: "list_messages",
+      arguments: { status: ["sent", "delivered"], page_size: 10 },
+    });
+
+    const url = new URL(calls.at(-1)?.url ?? "");
+    expect(url.searchParams.getAll("status[]")).toEqual(["sent", "delivered"]);
+    expect(url.searchParams.get("page_size")).toBe("10");
+  });
+
+  it("hides write tools under readonly, including start_knock_agent", async () => {
+    const { client, instructions } = await connect(
+      serviceTokenProps({ mcpConfig: { readonly: true } }),
+    );
+    const names = (await client.listTools()).tools.map((t) => t.name);
+
+    expect(names).toContain("list_workflows");
+    expect(names).toContain("get_knock_agent");
+    expect(names).not.toContain("upsert_workflow");
+    expect(names).not.toContain("start_knock_agent");
+    expect(instructions).toContain("Read-only");
+  });
+
+  it("reports unknown URL values in the instructions", async () => {
+    const { instructions } = await connect(
+      serviceTokenProps({ mcpConfig: { toolsets: ["workflows", "nope"], tools: ["ghost"] } }),
+    );
+    expect(instructions).toContain("Ignored unknown toolsets: nope");
+    expect(instructions).toContain("Ignored unknown tools: ghost");
+  });
+});
+
+describe("exec mode", () => {
+  it("lists exec_read and exec_write plus the hand-written tools", async () => {
+    const { client, instructions } = await connect(
+      serviceTokenProps({ mcpConfig: { mode: "exec", toolsets: ["all"] } }),
+    );
+    const names = (await client.listTools()).tools.map((t) => t.name).sort();
+
+    expect(names).toEqual([
+      "exec_read",
+      "exec_write",
+      "get_knock_agent",
+      "search_documentation",
+      "start_knock_agent",
+    ]);
+    expect(instructions).toContain("exec mode");
+  });
+
+  it("finds, describes and calls tools", async () => {
+    respond = () => Response.json({ entries: [] });
+    const { client } = await connect(serviceTokenProps({ mcpConfig: { mode: "exec" } }));
+
+    const search = text(
+      await client.callTool({
+        name: "exec_read",
+        arguments: { command: "search", query: "list workflows" },
+      }),
+    );
+    expect(search.split("\n")[0]).toMatch(/^list_workflows — /);
+
+    const info = JSON.parse(
+      text(
+        await client.callTool({
+          name: "exec_read",
+          arguments: { command: "info", tool: "list_workflows" },
+        }),
+      ),
+    );
+    expect(info).toMatchObject({
+      name: "list_workflows",
+      call_with: "exec_read",
+      input_schema: { type: "object" },
+    });
+
+    await client.callTool({
+      name: "exec_read",
+      arguments: { command: "call", tool: "list_workflows", args: { limit: 1 } },
+    });
+    expect(calls[0].url).toBe("https://control.knock.test/v1/workflows?limit=1");
+  });
+
+  it("summarises large schemas and serves fields on request, untrimmed", async () => {
+    const { client } = await connect(serviceTokenProps({ mcpConfig: { mode: "exec" } }));
+
+    const info = JSON.parse(
+      text(
+        await client.callTool({
+          name: "exec_read",
+          arguments: { command: "info", tool: "upsert_workflow" },
+        }),
+      ),
+    );
+    expect(info.input_schema.summarised).toBe(true);
+    expect(info.input_schema.fields.workflow.next).toContain('field "workflow"');
+
+    const steps = JSON.parse(
+      text(
+        await client.callTool({
+          name: "exec_read",
+          arguments: { command: "schema", tool: "upsert_workflow", field: "workflow.steps" },
+        }),
+      ),
+    );
+    // Every step type together is too big to return whole, so the union comes back as a list of definitions.
+    const delay = steps.schema.items.one_of.find(
+      (v: { def: string }) => v.def === "WorkflowDelayStep",
+    );
+    expect(delay.next).toContain('field "$defs.WorkflowDelayStep"');
+
+    const delayStep = JSON.parse(
+      text(
+        await client.callTool({
+          name: "exec_read",
+          arguments: {
+            command: "schema",
+            tool: "upsert_workflow",
+            field: "$defs.WorkflowDelayStep",
+          },
+        }),
+      ),
+    );
+    expect(delayStep.schema.properties.type).toBeDefined();
+  });
+
+  it("refuses to run write tools through exec_read", async () => {
+    const { client } = await connect(serviceTokenProps({ mcpConfig: { mode: "exec" } }));
+
+    const result = (await client.callTool({
+      name: "exec_read",
+      arguments: { command: "call", tool: "archive_workflow", args: { workflow_key: "w" } },
+    })) as CallToolResult;
+
+    expect(result.isError).toBe(true);
+    expect(text(result)).toContain("exec_write");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("doesn't list exec_write when the session is read-only", async () => {
+    const { client } = await connect(
+      serviceTokenProps({ mcpConfig: { mode: "exec", readonly: true } }),
+    );
+    const names = (await client.listTools()).tools.map((t) => t.name);
+    expect(names).toContain("exec_read");
+    expect(names).not.toContain("exec_write");
+  });
+});
+
+describe("v1 grants", () => {
+  it("keeps a read-only code-mode grant read-only in exec mode, with the Knock agent", async () => {
+    const { session } = buildKnockServer({
+      env,
+      props: {
+        tokenId: "token-1",
+        clientId: "client-1",
+        selectedGroups: ["code-mode-mapi", "knock-agent", "documentation"],
+        mapiAccessMode: "read",
+      },
+    });
+
+    expect(session.config).toMatchObject({ mode: "exec", readonly: true, source: "v1_grant" });
+    expect(session.selected.every((t) => t.annotations.readOnlyHint)).toBe(true);
+    expect([...session.handwritten].sort()).toEqual([
+      "get_knock_agent",
+      "search_documentation",
+      "start_knock_agent",
+    ]);
+  });
+});
