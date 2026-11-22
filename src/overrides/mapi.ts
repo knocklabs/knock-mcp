@@ -1,5 +1,5 @@
 import type { JsonSchema } from "../registry/types";
-import { loosen, loosenDefs, replaceRefUnions } from "./schema";
+import { loosen, loosenDefs, loosenPresentDefs, replaceRefUnions } from "./schema";
 import { HINTS, type Overrides } from "./types";
 
 const WORKFLOW_STEP =
@@ -21,18 +21,28 @@ const MESSAGE_TYPE_FIELD = {
     'A field: key, label, type (text, textarea, markdown, boolean, select, multi_select, number, color, image, url, button, json or list) and settings, which depend on the type. Call learn with topic "message-types" for every field type\'s schema.',
 };
 
+/** Conditions recur across workflows, steps, guides, goals and reusable requests. */
+const CONDITION_DEFS: Record<string, string> = {
+  Condition:
+    'A condition: variable, operator and argument, e.g. {"variable": "recipient.plan", "operator": "equal_to", "argument": "pro"}. Call learn with topic "conditions" for every operator.',
+  ConditionGroup:
+    'A condition group: {"all": [conditions]} when every condition must be met, or {"any": [conditions or {"all": [...]} groups]} when one must. Call learn with topic "conditions" for the condition shape and every operator.',
+};
+
 /**
- * Runs on every Management API tool before its own override. Message types
- * and partials repeat an inline union of 13 field types (~10K characters);
- * this swaps it for one loose field that names the message-types topic, so a
- * new endpoint that takes fields is trimmed too.
+ * Runs on every Management API tool before its own override, so new
+ * endpoints are trimmed too:
+ * - message types and partials repeat an inline union of 13 field types
+ *   (~10K characters), swapped for one loose field naming the message-types topic;
+ * - Condition and ConditionGroup are loosened to point at the conditions topic.
  */
 export function trimMapiSchema(schema: JsonSchema): JsonSchema {
-  return replaceRefUnions(
+  const fields = replaceRefUnions(
     schema,
     (name) => /^MessageType[A-Za-z]+Field$/.test(name),
     MESSAGE_TYPE_FIELD,
   );
+  return loosenPresentDefs(fields, CONDITION_DEFS);
 }
 
 /**

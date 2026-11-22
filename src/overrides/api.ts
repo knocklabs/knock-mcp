@@ -1,5 +1,5 @@
 import type { JsonSchema } from "../registry/types";
-import { loosenDefs, replaceDefs } from "./schema";
+import { loosenPresentDefs, replacePresentDefs } from "./schema";
 import { HINTS, type Overrides } from "./types";
 
 const CHANNEL_DATA =
@@ -12,6 +12,8 @@ const LOOSENED_DEFS: Record<string, string> = {
   InlineChannelDataRequest: CHANNEL_DATA,
   InlinePreferenceSetRequest: PREFERENCES,
   PreferenceSetRequest: PREFERENCES,
+  Condition:
+    'A condition: variable, operator and argument, e.g. {"variable": "recipient.plan", "operator": "equal_to", "argument": "pro"}. Call learn with topic "conditions" for every operator.',
 };
 
 const userId = { type: "string", description: "A user ID." };
@@ -111,19 +113,8 @@ const COMPACT_DEFS: Record<string, JsonSchema> = {
  * trimmed too.
  */
 export function trimApiSchema(schema: JsonSchema): JsonSchema {
-  const present = (s: JsonSchema, names: string[]) => {
-    const defs = (s.$defs ?? {}) as Record<string, unknown>;
-    return names.filter((name) => name in defs);
-  };
-  // Each step prunes defs nothing references any more, so look each set up after the last step.
-  const loosened = loosenDefs(
-    schema,
-    Object.fromEntries(
-      present(schema, Object.keys(LOOSENED_DEFS)).map((n) => [n, LOOSENED_DEFS[n]]),
-    ),
-  );
-  const compact = present(loosened, Object.keys(COMPACT_DEFS));
-  return replaceDefs(loosened, Object.fromEntries(compact.map((n) => [n, COMPACT_DEFS[n]])));
+  // Each step prunes defs nothing references any more, so the second sees what the first left.
+  return replacePresentDefs(loosenPresentDefs(schema, LOOSENED_DEFS), COMPACT_DEFS);
 }
 
 /**
