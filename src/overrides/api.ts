@@ -1,5 +1,6 @@
 import type { JsonSchema } from "../registry/types";
 import { loosenPresentDefs, replacePresentDefs } from "./schema";
+import { environmentLabel, idList, path, recipientLabel, text, type Preview } from "./previews";
 import { HINTS, type Overrides } from "./types";
 
 const CHANNEL_DATA =
@@ -117,6 +118,30 @@ export function trimApiSchema(schema: JsonSchema): JsonSchema {
   return replacePresentDefs(loosenPresentDefs(schema, LOOSENED_DEFS), COMPACT_DEFS);
 }
 
+/** Preview for deleting one user, object or tenant: checks it exists and names it. */
+function previewDelete(
+  segments: (args: Record<string, unknown>) => string[],
+  noun: (args: Record<string, unknown>) => string,
+): Preview {
+  return async (args, tools) => {
+    const record = await tools.read(
+      { api: "api", url: path(...segments(args)), environment: text(args.environment) },
+      `There's no ${noun(args)} in ${environmentLabel(args)}.`,
+    );
+    return `Permanently deletes the ${noun(args)}${recipientLabel(record)} and its data in ${environmentLabel(args)}. This can't be undone.`;
+  };
+}
+
+/** Preview for a bulk delete: how many, and the first IDs. */
+function previewBulkDelete(
+  idsArg: string,
+  noun: string,
+  where: (args: Record<string, unknown>) => string = () => "",
+): Preview {
+  return async (args) =>
+    `Permanently deletes ${idList(args[idsArg], noun)}${where(args)} and their data in ${environmentLabel(args)}. This can't be undone.`;
+}
+
 /**
  * Public API overrides, keyed by generated name.
  * Every write tool needs an entry with `annotations`: that entry is the
@@ -144,12 +169,51 @@ export const apiOverrides: Overrides = {
   bulk_set_objects: { annotations: HINTS.acts },
   set_tenant: { annotations: HINTS.overwrites },
   bulk_set_tenants: { annotations: HINTS.acts },
-  delete_user: { annotations: HINTS.overwrites, confirm: true },
-  delete_object: { annotations: HINTS.overwrites, confirm: true },
-  delete_tenant: { annotations: HINTS.overwrites, confirm: true },
-  bulk_delete_users: { annotations: HINTS.acts, confirm: true },
-  bulk_delete_objects: { annotations: HINTS.acts, confirm: true },
-  bulk_delete_tenants: { annotations: HINTS.acts, confirm: true },
+  delete_user: {
+    annotations: HINTS.overwrites,
+    confirm: {
+      preview: previewDelete(
+        (args) => ["v1", "users", String(args.user_id)],
+        (args) => `user "${args.user_id}"`,
+      ),
+    },
+  },
+  delete_object: {
+    annotations: HINTS.overwrites,
+    confirm: {
+      preview: previewDelete(
+        (args) => ["v1", "objects", String(args.collection), String(args.id)],
+        (args) => `object "${args.id}" in the "${args.collection}" collection`,
+      ),
+    },
+  },
+  delete_tenant: {
+    annotations: HINTS.overwrites,
+    confirm: {
+      preview: previewDelete(
+        (args) => ["v1", "tenants", String(args.id)],
+        (args) => `tenant "${args.id}"`,
+      ),
+    },
+  },
+  bulk_delete_users: {
+    annotations: HINTS.acts,
+    confirm: { preview: previewBulkDelete("user_ids", "user") },
+  },
+  bulk_delete_objects: {
+    annotations: HINTS.acts,
+    confirm: {
+      preview: previewBulkDelete(
+        "object_ids",
+        "object",
+        (args) => ` from the "${args.collection}" collection`,
+      ),
+    },
+  },
+  bulk_delete_tenants: {
+    annotations: HINTS.acts,
+    confirm: { preview: previewBulkDelete("tenant_ids", "tenant") },
+  },
 
   // Audiences and subscriptions.
   add_audience_members: { annotations: HINTS.creates },

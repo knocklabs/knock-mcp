@@ -4,7 +4,7 @@ import type { GeneratedTool } from "../../registry/types";
 
 const tool: GeneratedTool = {
   "name": "rebase_branch_prepare",
-  "specName": "rebase_branch_prepare",
+  "specName": "rebase_branch",
   "api": "mapi",
   "operationId": "rebaseBranch",
   "method": "PUT",

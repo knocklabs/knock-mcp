@@ -6,6 +6,7 @@ import { skills } from "../generated/skills";
 import { apiOverrides } from "../overrides/api";
 import { mapiOverrides } from "../overrides/mapi";
 import { TOOLSETS } from "../overrides/toolsets";
+import { previewFor } from "../http/previews";
 import { estimateTokens } from "../session-instructions";
 import {
   getRegistry,
@@ -35,7 +36,7 @@ function manifest(api: "mapi" | "api"): string {
   const title = api === "mapi" ? "Management API" : "Public API";
   const rows = tools.map((t) => {
     const notes = [
-      t.name !== t.specName ? `renamed from ${t.specName}` : "",
+      t.name !== t.specName && !t.prepares ? `renamed from ${t.specName}` : "",
       t.trimmed ? "schema trimmed" : "",
       t.execOnly ? "exec-only" : "",
       t.confirm ? `needs confirmation (${t.name}_prepare)` : "",
@@ -144,6 +145,27 @@ describe("registry", () => {
           expect(() => JSON.parse(text), `${skill.name}/${path}`).not.toThrow();
         expect(text.length, `${skill.name}/${path}`).toBeLessThanOrEqual(40_000);
       }
+    }
+  });
+
+  it("pairs every confirmed tool with a prepare tool whose preview is in its override", () => {
+    const confirmed = registry.tools.filter((t) => t.confirm).map((t) => t.name);
+    expect(confirmed.sort()).toEqual([
+      "bulk_delete_objects",
+      "bulk_delete_tenants",
+      "bulk_delete_users",
+      "commit_all_changes",
+      "delete_object",
+      "delete_tenant",
+      "delete_user",
+      "promote_all_commits",
+      "rebase_branch",
+      "send_broadcast",
+    ]);
+    for (const name of confirmed) {
+      const prepare = registry.byName.get(`${name}_prepare`);
+      expect(prepare?.prepares, name).toBe(name);
+      expect(prepare && typeof previewFor(prepare), name).toBe("function");
     }
   });
 

@@ -196,9 +196,10 @@ describe("applyOverrides", () => {
       ...write,
       inputSchema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] },
     };
-    const { tools } = applyOverrides(mapi({ delete_thing: { annotations: {}, confirm: true } }), [
-      withArg,
-    ]);
+    const { tools } = applyOverrides(
+      mapi({ delete_thing: { annotations: {}, confirm: { preview: async () => "Deletes it." } } }),
+      [withArg],
+    );
     const [target, prepare] = tools;
 
     expect(target).toMatchObject({ name: "delete_thing", confirm: true });
@@ -214,10 +215,12 @@ describe("applyOverrides", () => {
     expect(prepare.confirm).toBeUndefined();
 
     expect(() =>
-      applyOverrides(mapi({ delete_thing: { annotations: {}, confirm: true } }), [
-        withArg,
-        { ...base, name: "delete_thing_prepare", operationId: "other" },
-      ]),
+      applyOverrides(
+        mapi({
+          delete_thing: { annotations: {}, confirm: { preview: async () => "Deletes it." } },
+        }),
+        [withArg, { ...base, name: "delete_thing_prepare", operationId: "other" }],
+      ),
     ).toThrow(/used by both/);
   });
 });
