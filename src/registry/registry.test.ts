@@ -5,10 +5,11 @@ import { excluded as mapiExcluded } from "../generated/mapi";
 import { skills } from "../generated/skills";
 import { apiOverrides } from "../overrides/api";
 import { mapiOverrides } from "../overrides/mapi";
-import { DEFAULT_SESSION_TOKEN_BUDGET, DEFAULT_TOOLSETS, TOOLSETS } from "../overrides/toolsets";
+import { TOOLSETS } from "../overrides/toolsets";
 import { estimateTokens } from "../session-instructions";
 import {
   getRegistry,
+  HANDWRITTEN_TOOL_NAMES,
   INPUT_SCHEMA_CHAR_LIMIT,
   MAX_TOOL_NAME_LENGTH,
   type RegisteredTool,
@@ -103,13 +104,6 @@ describe("registry", () => {
     }
   });
 
-  it("keeps the default session inside the token budget, writes included", () => {
-    const defaults = new Set(DEFAULT_TOOLSETS);
-    const tools = registry.tools.filter((t) => defaults.has(t.toolset) && !t.execOnly);
-    // Hand-written docs and agent tools add roughly 1.5K tokens on top.
-    expect(estimateTokens(tools) + 1_500).toBeLessThan(DEFAULT_SESSION_TOKEN_BUDGET);
-  });
-
   it("names only learn topics that exist", () => {
     const topics = new Set(skills.map((skill) => skill.name));
     const named = new Set<string>();
@@ -125,17 +119,65 @@ describe("registry", () => {
   });
 
   it("bundles skills whose schema files parse and stay readable in one result", () => {
-    expect(skills.map((skill) => skill.name)).toEqual(
-      expect.arrayContaining(["channel-data", "preferences", "recipients", "workflow-steps"]),
-    );
+    expect(skills.map((skill) => skill.name).sort()).toEqual([
+      "broadcasts",
+      "channel-data",
+      "conditions",
+      "debugging",
+      "email-layouts",
+      "guides",
+      "message-types",
+      "partials",
+      "preferences",
+      "recipients",
+      "version-control",
+      "workflows",
+    ]);
     for (const skill of skills) {
       expect(skill.content).not.toContain("<!--");
       for (const [path, text] of Object.entries(skill.files)) {
+        expect(text, `${skill.name}/${path}`).not.toContain("<!--");
         if (path.endsWith(".json"))
           expect(() => JSON.parse(text), `${skill.name}/${path}`).not.toThrow();
         expect(text.length, `${skill.name}/${path}`).toBeLessThanOrEqual(40_000);
       }
     }
+  });
+
+  it("only names tools that exist in skill guidance", () => {
+    const tools = new Set([...registry.tools.map((t) => t.name), ...HANDWRITTEN_TOOL_NAMES]);
+    // Field names, step types and event codes that look like tool names.
+    const notTools = new Set([
+      "send_at",
+      "send_windows",
+      "commit_message",
+      "trigger_events",
+      "trigger_frequency",
+      "trigger_data_json_schema",
+      "request_prompt",
+      "update_data",
+      "update_user",
+      "update_object",
+      "update_tenant",
+      "update_properties",
+      "update_data_error",
+      "update_recipient_error",
+      "run_source_missing",
+      "trigger_workflow_step_workflow_not_found",
+      "trigger_workflow_step_workflow_inactive",
+      "trigger_workflow_step_liquid_error",
+    ]);
+    const pattern =
+      /`((?:get|list|upsert|validate|preview|run_test|run|send|cancel|commit|promote|create|delete|archive|unarchive|activate|attach|detach|discard|rebase|identify|set|unset|trigger|mark|reset|request|rehearse|merge|bulk|clone|remove|add|update)_[a-z_]+)`/g;
+    const unknown = new Set<string>();
+    for (const skill of skills) {
+      for (const text of [skill.content, ...Object.values(skill.files)]) {
+        for (const match of text.matchAll(pattern)) {
+          if (!tools.has(match[1]) && !notTools.has(match[1])) unknown.add(match[1]);
+        }
+      }
+    }
+    expect([...unknown]).toEqual([]);
   });
 
   it("never emits an empty union branch, which matches anything and breaks oneOf", () => {

@@ -3,10 +3,10 @@ import { loosen, loosenDefs, loosenPresentDefs, replaceRefUnions } from "./schem
 import { HINTS, type Overrides } from "./types";
 
 const WORKFLOW_STEP =
-  "A workflow step object; its fields depend on the step type. Call learn with topic \"workflow-steps\" for each type's schema, start from an existing workflow's steps (get_workflow), and check changes with validate_workflow before saving. For multi-step edits, prefer start_agent_session.";
+  "A workflow step object; its fields depend on the step type. Call learn with topic \"workflows\" for each type's schema, start from an existing workflow's steps (get_workflow), and check changes with validate_workflow before saving. For multi-step edits, prefer start_agent_session.";
 
 const BROADCAST_STEP =
-  "A broadcast step object (channel, branch, delay or random cohort step); its fields depend on the step type. Call learn with topic \"workflow-steps\" for each type's schema, start from an existing broadcast's steps (get_broadcast), and check changes with validate_broadcast before saving.";
+  "A broadcast step object (channel, branch, delay or random cohort step); its fields depend on the step type. Call learn with topic \"workflows\" for each type's schema, start from an existing broadcast's steps (get_broadcast), and check changes with validate_broadcast before saving.";
 
 const trimWorkflowSteps = (schema: Parameters<typeof loosenDefs>[0]) =>
   loosenDefs(schema, { WorkflowStep: WORKFLOW_STEP });
@@ -57,12 +57,17 @@ export const mapiOverrides: Overrides = {
   // Heavy schemas: trimmed for tools mode; exec mode serves the full schema.
   upsert_workflow: {
     description:
-      "Create or update a workflow. Steps are passed as plain objects here: call learn with topic \"workflow-steps\" for each step type's schema, start from an existing workflow's steps (get_workflow), and run validate_workflow first. For multi-step edits prefer start_agent_session.",
+      'Create or update a workflow. Steps are passed as plain objects here: call learn with topic "workflows" for each step type\'s schema, triggers and testing, start from an existing workflow\'s steps (get_workflow), and run validate_workflow first. Saving creates a draft; only set commit when the user asks (learn topic "version-control"). For multi-step edits prefer start_agent_session.',
     annotations: HINTS.overwrites,
     inputSchema: trimWorkflowSteps,
   },
   validate_workflow: { inputSchema: trimWorkflowSteps },
-  upsert_broadcast: { annotations: HINTS.overwrites, inputSchema: trimBroadcastSteps },
+  upsert_broadcast: {
+    description:
+      'Updates a broadcast of a given key, or creates a new one if it does not yet exist. This saves a draft and sends nothing; send it with send_broadcast. Without target_audience_key the broadcast goes to every user in the environment. Call learn with topic "broadcasts" for the lifecycle, allowed step types and templates.',
+    annotations: HINTS.overwrites,
+    inputSchema: trimBroadcastSteps,
+  },
   validate_broadcast: { inputSchema: trimBroadcastSteps },
   preview_template: {
     inputSchema: (schema) =>
@@ -91,16 +96,28 @@ export const mapiOverrides: Overrides = {
 
   // Sends, runs, promotes, commits, discards.
   cancel_broadcast: { annotations: HINTS.acts },
-  commit_all_changes: { annotations: HINTS.acts },
+  commit_all_changes: {
+    description:
+      'Commit all changes across all resources in the given environment. Without resource_type (and resource_id) it commits every uncommitted change in the environment, including other people\'s, so scope it and ask the user first. When writes are limited to development, this endpoint accepts the development environment. Learn topic "version-control" covers what to commit and in what order.',
+    annotations: HINTS.acts,
+  },
   discard_partial_changes: { annotations: HINTS.acts },
   discard_workflow_changes: { annotations: HINTS.acts },
-  promote_all_commits: { annotations: HINTS.acts },
+  promote_all_commits: {
+    description:
+      'Promote all changes across all resources to the target environment from its preceding environment, unless scoped with resource_type and resource_id. Promoting to production changes what users get, so confirm with the user first. With to_environment "development" and a branch, this merges the branch. Learn topic "version-control".',
+    annotations: HINTS.acts,
+  },
   promote_one_commit: { annotations: HINTS.acts },
   rebase_branch: { annotations: HINTS.acts },
   rehearse_source: { annotations: HINTS.acts },
   reset_preference_center: { annotations: HINTS.acts },
   run_warehouse_sync: { annotations: HINTS.acts },
-  send_broadcast: { annotations: HINTS.acts },
+  send_broadcast: {
+    description:
+      "Sends a broadcast immediately or schedules it to send at a future time (send_at, ISO 8601 UTC, at least 60 seconds ahead). It messages the broadcast's whole audience, or every user when it has no target_audience_key, and can't be undone, so confirm with the user first. Only a draft can be sent; cancel_broadcast returns a scheduled one to draft.",
+    annotations: HINTS.acts,
+  },
 
   // Archive and delete.
   archive_asset: { annotations: HINTS.overwrites },
@@ -142,12 +159,24 @@ export const mapiOverrides: Overrides = {
   update_webhook: { annotations: HINTS.overwrites },
   upsert_audience: { annotations: HINTS.overwrites },
   upsert_channel_group: { annotations: HINTS.overwrites },
-  upsert_email_layout: { annotations: HINTS.overwrites },
+  upsert_email_layout: {
+    description:
+      'Updates an email layout, or creates a new one if it does not yet exist. html_layout and text_layout must both contain {{ content }}, where each email\'s body goes. The write targets the environment in the request; when writes are limited to development, it accepts development unless force is set. Call learn with topic "email-layouts".',
+    annotations: HINTS.overwrites,
+  },
   upsert_environment_defaults: { annotations: HINTS.overwrites },
   upsert_goal: { annotations: HINTS.overwrites },
-  upsert_guide: { annotations: HINTS.overwrites },
+  upsert_guide: {
+    description:
+      'Updates a guide of a given key, or creates a new one if it does not yet exist. A guide reaches users only once committed and active (activate_guide). The write targets the environment in the request; when writes are limited to development, it accepts development unless force is set. Call learn with topic "guides" for steps, values, targeting and showing guides from workflows.',
+    annotations: HINTS.overwrites,
+  },
   upsert_message_type: { annotations: HINTS.overwrites },
-  upsert_partial: { annotations: HINTS.overwrites },
+  upsert_partial: {
+    description:
+      'Updates a partial of a given key, or creates a new one if it does not yet exist. Partials render in their own scope: they only see the arguments passed to them and vars, not data or recipient. The write targets the environment in the request; when writes are limited to development, it accepts development unless force is set. Call learn with topic "partials".',
+    annotations: HINTS.overwrites,
+  },
   upsert_preference_category: { annotations: HINTS.overwrites },
   upsert_preference_center: { annotations: HINTS.overwrites },
   upsert_reusable_request: { annotations: HINTS.overwrites },

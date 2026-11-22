@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "GET",
   "path": "/v1/workflow_recipient_runs/{id}",
   "title": "Get a workflow recipient run",
-  "description": "Returns a single workflow recipient run with its associated events.",
+  "description": "Returns a single workflow recipient run with its associated events. Learn topic \"debugging\" explains the error events and step_skipped reasons.",
   "toolset": "workflow_runs",
   "annotations": {
     "readOnlyHint": true,

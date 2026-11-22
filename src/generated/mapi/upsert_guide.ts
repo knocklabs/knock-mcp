@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "PUT",
   "path": "/v1/guides/{guide_key}",
   "title": "Upsert a guide",
-  "description": "Updates a guide of a given key, or creates a new one if it does not yet exist.\n\nThe write targets the environment in the request. Accounts that allow writes in\nevery environment can create and update in that environment. Pass force to\nwrite outside the request's origin environment. When writes are limited to\ndevelopment, this endpoint accepts the development environment unless force\nis set.",
+  "description": "Updates a guide of a given key, or creates a new one if it does not yet exist. A guide reaches users only once committed and active (activate_guide). The write targets the environment in the request; when writes are limited to development, it accepts development unless force is set. Call learn with topic \"guides\" for steps, values, targeting and showing guides from workflows.",
   "toolset": "guides",
   "annotations": {
     "readOnlyHint": false,

@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "PUT",
   "path": "/v1/broadcasts/{broadcast_key}/send",
   "title": "Send a broadcast",
-  "description": "Sends a broadcast immediately or schedules it to send at a future time.",
+  "description": "Sends a broadcast immediately or schedules it to send at a future time (send_at, ISO 8601 UTC, at least 60 seconds ahead). It messages the broadcast's whole audience, or every user when it has no target_audience_key, and can't be undone, so confirm with the user first. Only a draft can be sent; cancel_broadcast returns a scheduled one to draft.",
   "toolset": "broadcasts",
   "annotations": {
     "readOnlyHint": false,

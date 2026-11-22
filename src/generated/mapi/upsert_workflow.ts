@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "PUT",
   "path": "/v1/workflows/{workflow_key}",
   "title": "Upsert a workflow",
-  "description": "Create or update a workflow. Steps are passed as plain objects here: call learn with topic \"workflow-steps\" for each step type's schema, start from an existing workflow's steps (get_workflow), and run validate_workflow first. For multi-step edits prefer start_agent_session.",
+  "description": "Create or update a workflow. Steps are passed as plain objects here: call learn with topic \"workflows\" for each step type's schema, triggers and testing, start from an existing workflow's steps (get_workflow), and run validate_workflow first. Saving creates a draft; only set commit when the user asks (learn topic \"version-control\"). For multi-step edits prefer start_agent_session.",
   "toolset": "workflows",
   "annotations": {
     "readOnlyHint": false,
@@ -352,7 +352,7 @@ const tool: GeneratedTool = {
       "WorkflowStep": {
         "type": "object",
         "additionalProperties": true,
-        "description": "A workflow step object; its fields depend on the step type. Call learn with topic \"workflow-steps\" for each type's schema, start from an existing workflow's steps (get_workflow), and check changes with validate_workflow before saving. For multi-step edits, prefer start_agent_session."
+        "description": "A workflow step object; its fields depend on the step type. Call learn with topic \"workflows\" for each type's schema, start from an existing workflow's steps (get_workflow), and check changes with validate_workflow before saving. For multi-step edits, prefer start_agent_session."
       },
       "WorkflowTriggerEvents": {
         "description": "A trigger event that can automatically trigger a workflow. Can be an audience trigger or a source event trigger.",

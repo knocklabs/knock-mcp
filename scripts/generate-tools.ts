@@ -649,11 +649,15 @@ const SKILL_NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
  * JSON block. `<!-- schema-files: mapi WorkflowStep -->` writes one file per
  * variant of a union and lists them. `| stub Name=topic ...` (or
  * `Name=topic/file.md`) swaps a nested component for a pointer to another
- * learn topic or file, to keep a file small. Directives work in SKILL.md and
- * in a skill's other .md files.
+ * learn topic or file, to keep a file small. On schema-files, `| only Name ...`
+ * (before any stub list) keeps just the named variants. Directives work in
+ * SKILL.md and in a skill's other .md files. INCLUDE runs first.
  */
 const DIRECTIVE =
-  /<!--\s*(schema|schema-files):\s*(api|mapi)\s+([A-Za-z0-9_]+)(?:\s*\|\s*stub\s+([^>]*?))?\s*-->/g;
+  /<!--\s*(schema|schema-files):\s*(api|mapi)\s+([A-Za-z0-9_]+)(?:\s*\|\s*only\s+([^|>]*?))?(?:\s*\|\s*stub\s+([^>]*?))?\s*-->/g;
+
+/** `<!-- include: workflows/email.md -->` inlines another skill's source file, so two topics can share one. */
+const INCLUDE = /<!--\s*include:\s*([a-z0-9-]+\/[A-Za-z0-9._-]+)\s*-->/g;
 
 /** `topic` or `topic/file`: where a stubbed component is described. */
 function stubSchema(target: string): JsonObject {
@@ -731,40 +735,66 @@ export function buildSkills(
 
     const files: Record<string, string> = {};
     const expand = (text: string, at: string): string =>
-      text.replace(
-        DIRECTIVE,
-        (_, kind: string, api: ApiId, component: string, stubList?: string) => {
-          const stubs: Record<string, string> = {};
-          for (const token of (stubList ?? "").split(/\s+/).filter(Boolean)) {
-            const [stubName, target] = token.split("=");
-            if (!stubName || !target)
-              throw new Error(`${at}: stub "${token}" must be Name=topic or Name=topic/file`);
-            const [topic, file] = target.split("/");
-            stubs[stubName] = target;
-            stubTargets.push({ topic, file, where: at });
-          }
-          const reader = readers[api];
-          if (kind === "schema") {
-            return `\`\`\`json\n${JSON.stringify(componentSchema(reader, component, stubs))}\n\`\`\``;
-          }
-          const union = reader.resolvePointer(`${COMPONENT_PREFIX}${component}`);
-          const variants = isObject(union) ? (union.anyOf ?? union.oneOf) : undefined;
-          if (!Array.isArray(variants)) throw new Error(`${at}: ${component} is not a union`);
-          return variants
-            .map((variant) => {
-              const ref = isObject(variant) && typeof variant.$ref === "string" ? variant.$ref : "";
-              const variantName = ref.slice(COMPONENT_PREFIX.length);
-              if (!ref.startsWith(COMPONENT_PREFIX))
-                throw new Error(`${at}: ${component} has an inline variant`);
-              const schema = componentSchema(reader, variantName, stubs);
-              files[`${variantName}.json`] = `${JSON.stringify(schema)}\n`;
-              const description =
-                typeof schema.description === "string" ? firstSentence(schema.description) : "";
-              return `- \`${variantName}.json\`${description ? `: ${description}` : ""}`;
-            })
-            .join("\n");
-        },
-      );
+      text
+        .replace(INCLUDE, (_, path: string) => {
+          const source = join(dir, path);
+          if (!existsSync(source))
+            throw new Error(`${at}: include points at skills/${path}, which doesn't exist`);
+          return readFileSync(source, "utf8");
+        })
+        .replace(
+          DIRECTIVE,
+          (
+            _,
+            kind: string,
+            api: ApiId,
+            component: string,
+            onlyList: string | undefined,
+            stubList?: string,
+          ) => {
+            const only = new Set((onlyList ?? "").split(/\s+/).filter(Boolean));
+            const stubs: Record<string, string> = {};
+            for (const token of (stubList ?? "").split(/\s+/).filter(Boolean)) {
+              const [stubName, target] = token.split("=");
+              if (!stubName || !target)
+                throw new Error(`${at}: stub "${token}" must be Name=topic or Name=topic/file`);
+              const [topic, file] = target.split("/");
+              stubs[stubName] = target;
+              stubTargets.push({ topic, file, where: at });
+            }
+            const reader = readers[api];
+            if (kind === "schema") {
+              return `\`\`\`json\n${JSON.stringify(componentSchema(reader, component, stubs))}\n\`\`\``;
+            }
+            const union = reader.resolvePointer(`${COMPONENT_PREFIX}${component}`);
+            const variants = isObject(union) ? (union.anyOf ?? union.oneOf) : undefined;
+            if (!Array.isArray(variants)) throw new Error(`${at}: ${component} is not a union`);
+            const names = variants.map((variant) =>
+              isObject(variant) && typeof variant.$ref === "string"
+                ? variant.$ref.slice(COMPONENT_PREFIX.length)
+                : "",
+            );
+            for (const name of only) {
+              if (!names.includes(name))
+                throw new Error(`${at}: only lists ${name}, which isn't a variant of ${component}`);
+            }
+            return variants
+              .filter((_, index) => !only.size || only.has(names[index]))
+              .map((variant) => {
+                const ref =
+                  isObject(variant) && typeof variant.$ref === "string" ? variant.$ref : "";
+                const variantName = ref.slice(COMPONENT_PREFIX.length);
+                if (!ref.startsWith(COMPONENT_PREFIX))
+                  throw new Error(`${at}: ${component} has an inline variant`);
+                const schema = componentSchema(reader, variantName, stubs);
+                files[`${variantName}.json`] = `${JSON.stringify(schema)}\n`;
+                const description =
+                  typeof schema.description === "string" ? firstSentence(schema.description) : "";
+                return `- \`${variantName}.json\`${description ? `: ${description}` : ""}`;
+              })
+              .join("\n");
+          },
+        );
 
     for (const file of readdirSync(join(dir, name)).sort()) {
       if (file === "SKILL.md") continue;

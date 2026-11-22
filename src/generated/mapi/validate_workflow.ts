@@ -336,7 +336,7 @@ const tool: GeneratedTool = {
       "WorkflowStep": {
         "type": "object",
         "additionalProperties": true,
-        "description": "A workflow step object; its fields depend on the step type. Call learn with topic \"workflow-steps\" for each type's schema, start from an existing workflow's steps (get_workflow), and check changes with validate_workflow before saving. For multi-step edits, prefer start_agent_session."
+        "description": "A workflow step object; its fields depend on the step type. Call learn with topic \"workflows\" for each type's schema, start from an existing workflow's steps (get_workflow), and check changes with validate_workflow before saving. For multi-step edits, prefer start_agent_session."
       },
       "WorkflowTriggerEvents": {
         "description": "A trigger event that can automatically trigger a workflow. Can be an audience trigger or a source event trigger.",

@@ -1,6 +1,6 @@
 # Email steps
 
-An email step is a channel step: `"type": "channel"` with `"channel_type": "email"`. It needs a `ref` that's unique in the workflow, and either `channel_key` (from `list_channels`) or `channel_group_key` (from `list_channel_groups`), not both. Channel keys differ between accounts, so don't copy them from examples.
+An email step is a channel step: `"type": "channel"` with `"channel_type": "email"`. It needs a `ref` that's unique in its workflow or broadcast, and either `channel_key` (from `list_channels`) or `channel_group_key` (from `list_channel_groups`), not both. Channel keys differ between accounts, so don't copy them from examples.
 
 ```json
 {
@@ -44,7 +44,7 @@ Sender and tracking settings come from the channel. Override them for one step o
 4. Every button has `variant` `solid` or `outline`.
 5. `subject` is set.
 
-Then run `validate_workflow`. After saving, `preview_workflow_template` renders the step with sample `recipient`, `actor` and `data`.
+Check the step with `validate_workflow` (or `validate_broadcast`) before saving. In a workflow, `preview_workflow_template` then renders it with sample `recipient`, `actor` and `data`; `run_test_workflow` or `run_test_broadcast` sends a real test.
 
 ## EmailTemplate
 

@@ -26,7 +26,7 @@ A chat step is a channel step: `"type": "channel"` with `"channel_type": "chat"`
 
 `channel_overrides` (a sibling of `template`) takes `link_tracking`, `link_tracking_uses_short_links` (Slack, Discord and Microsoft Teams) and `email_based_user_id_resolution`, which finds the recipient's chat user by email.
 
-Run `validate_workflow` before saving, and `preview_workflow_template` after.
+Check the step with `validate_workflow` (or `validate_broadcast`) before saving. In a workflow, `preview_workflow_template` then renders it with sample `recipient`, `actor` and `data`; `run_test_workflow` or `run_test_broadcast` sends a real test.
 
 ## ChatTemplate
 

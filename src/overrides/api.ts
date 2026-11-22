@@ -192,6 +192,12 @@ export const apiOverrides: Overrides = {
   mark_user_guide_as_seen: { annotations: HINTS.reversible },
   mark_user_guide_as_unarchived: { annotations: HINTS.reversible },
 
+  // Read tools with guidance.
+  get_workflow_recipient_run: {
+    description:
+      'Returns a single workflow recipient run with its associated events. Learn topic "debugging" explains the error events and step_skipped reasons.',
+  },
+
   // Returns a signed URL; changes nothing.
   generate_preference_center_signed_url: { annotations: HINTS.reads },
 };

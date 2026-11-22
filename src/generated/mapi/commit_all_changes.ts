@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "PUT",
   "path": "/v1/commits",
   "title": "Commit all changes",
-  "description": "Commit all changes across all resources in the given environment. When writes\nare limited to development, this endpoint accepts the development environment.",
+  "description": "Commit all changes across all resources in the given environment. Without resource_type (and resource_id) it commits every uncommitted change in the environment, including other people's, so scope it and ask the user first. When writes are limited to development, this endpoint accepts the development environment. Learn topic \"version-control\" covers what to commit and in what order.",
   "toolset": "version_control",
   "annotations": {
     "readOnlyHint": false,

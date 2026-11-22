@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "PUT",
   "path": "/v1/broadcasts/{broadcast_key}",
   "title": "Upsert a broadcast",
-  "description": "Updates a broadcast of a given key, or creates a new one if it does not yet exist.",
+  "description": "Updates a broadcast of a given key, or creates a new one if it does not yet exist. This saves a draft and sends nothing; send it with send_broadcast. Without target_audience_key the broadcast goes to every user in the environment. Call learn with topic \"broadcasts\" for the lifecycle, allowed step types and templates.",
   "toolset": "broadcasts",
   "annotations": {
     "readOnlyHint": false,
@@ -87,7 +87,7 @@ const tool: GeneratedTool = {
             "items": {
               "type": "object",
               "additionalProperties": true,
-              "description": "A broadcast step object (channel, branch, delay or random cohort step); its fields depend on the step type. Call learn with topic \"workflow-steps\" for each type's schema, start from an existing broadcast's steps (get_broadcast), and check changes with validate_broadcast before saving."
+              "description": "A broadcast step object (channel, branch, delay or random cohort step); its fields depend on the step type. Call learn with topic \"workflows\" for each type's schema, start from an existing broadcast's steps (get_broadcast), and check changes with validate_broadcast before saving."
             },
             "type": "array"
           },
