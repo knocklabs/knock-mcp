@@ -37,7 +37,7 @@ const tool: GeneratedTool = {
         "description": "When used with a single resource_type and resource_id, creates a new version with identical content and commits it if there are no unpublished changes."
       },
       "resource_type": {
-        "oneOf": [
+        "anyOf": [
           {
             "enum": [
               "audience",

@@ -35,7 +35,7 @@ const tool: GeneratedTool = {
       },
       "data": {
         "description": "Channel data for a given channel type.",
-        "oneOf": [
+        "anyOf": [
           {
             "$ref": "#/$defs/PushChannelDataTokensOnly"
           },
@@ -159,7 +159,7 @@ const tool: GeneratedTool = {
             "description": "List of Discord channel connections.",
             "items": {
               "description": "Discord channel connection, either a channel connection or an incoming webhook connection.",
-              "oneOf": [
+              "anyOf": [
                 {
                   "$ref": "#/$defs/DiscordChannelConnection"
                 },
@@ -212,7 +212,7 @@ const tool: GeneratedTool = {
           "connections": {
             "description": "List of Microsoft Teams connections.",
             "items": {
-              "oneOf": [
+              "anyOf": [
                 {
                   "$ref": "#/$defs/MsTeamsTokenConnection"
                 },
@@ -393,7 +393,7 @@ const tool: GeneratedTool = {
             "description": "List of Slack channel connections.",
             "items": {
               "description": "A Slack connection, either an access token or an incoming webhook",
-              "oneOf": [
+              "anyOf": [
                 {
                   "$ref": "#/$defs/SlackTokenConnection"
                 },

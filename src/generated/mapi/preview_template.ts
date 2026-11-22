@@ -26,12 +26,7 @@ const tool: GeneratedTool = {
             "$ref": "#/$defs/RecipientReference"
           },
           {
-            "anyOf": [
-              {},
-              {
-                "type": "null"
-              }
-            ]
+            "type": "null"
           }
         ],
         "description": "The actor to reference in the preview."
@@ -735,12 +730,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/EmailVisualBlocks"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "The visual blocks that make up the email template. **Required** if `html_body` is not provided. Only one of `html_body` or `visual_blocks` should be set.",
@@ -864,7 +854,7 @@ const tool: GeneratedTool = {
       },
       "RecipientReference": {
         "description": "A recipient reference, used when referencing a recipient by either their ID (for a user), or by a reference for an object.",
-        "oneOf": [
+        "anyOf": [
           {
             "description": "A user ID.",
             "type": "string"
@@ -916,12 +906,7 @@ const tool: GeneratedTool = {
                 "type": "object"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "The settings for the SMS template. Can be omitted.",

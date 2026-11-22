@@ -100,7 +100,7 @@ const tool: GeneratedTool = {
       },
       "RecipientReference": {
         "description": "A reference to a recipient, either a user identifier (string) or an object reference (ID, collection).",
-        "oneOf": [
+        "anyOf": [
           {
             "description": "The ID of the user which is used as the reference for the recipient.",
             "type": "string"

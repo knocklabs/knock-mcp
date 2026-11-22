@@ -146,12 +146,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/ConditionGroup"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "Conditions that must be met before the request runs.",
@@ -218,7 +213,7 @@ const tool: GeneratedTool = {
           },
           "headers": {
             "description": "The headers of the request. Can be a template string or a list of key-value pairs.",
-            "oneOf": [
+            "anyOf": [
               {
                 "description": "A template string that should resolve to a JSON object representing the headers.",
                 "type": "string"
@@ -260,7 +255,7 @@ const tool: GeneratedTool = {
           },
           "query_params": {
             "description": "The query params of the request. Can be a template string or a list of key-value pairs.",
-            "oneOf": [
+            "anyOf": [
               {
                 "description": "A template string that should resolve to a JSON object representing the query params.",
                 "type": "string"

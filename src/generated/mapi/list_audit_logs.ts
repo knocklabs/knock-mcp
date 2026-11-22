@@ -25,7 +25,7 @@ const tool: GeneratedTool = {
         "description": "The environment slug. When omitted, the list is account-wide and does not use the account's default environment. When set, limits entries to that environment or branch and omits account-level entries.\n"
       },
       "action": {
-        "oneOf": [
+        "anyOf": [
           {
             "type": "string"
           },
@@ -39,7 +39,7 @@ const tool: GeneratedTool = {
         "description": "Filter by action. Accepts one action or an array of actions, matched exactly."
       },
       "actor_id": {
-        "oneOf": [
+        "anyOf": [
           {
             "format": "uuid",
             "type": "string"
@@ -55,7 +55,7 @@ const tool: GeneratedTool = {
         "description": "Filter by the id of the user who performed the action. Accepts one id or an array of ids."
       },
       "resource_type": {
-        "oneOf": [
+        "anyOf": [
           {
             "enum": [
               "account",

@@ -222,12 +222,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/ConditionGroup"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "Read-only. Workflow-derived audience eligibility as a condition group. Each applicable workflow (recorded plus currently referencing) that references this guide via trigger guide step contributes an audience-membership condition; multiple workflows are combined with OR. Omitted when there are no workflow-derived audience conditions.",
@@ -264,12 +259,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/ConditionGroup"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A conditions object that describes one or more conditions to be met for the guide to be shown to an audience member.",

@@ -217,6 +217,25 @@ describe("tools mode", () => {
     expect(calls.filter((c) => c.url.startsWith("https://api.knock.test"))).toHaveLength(0);
   });
 
+  it("accepts a nullable oneOf field such as trigger_workflow's actor", async () => {
+    respond = (call) =>
+      call.url.includes("/exchange")
+        ? Response.json({ api_key: "sk" })
+        : Response.json({ workflow_run_id: "run-1" });
+    const { client } = await connect(
+      serviceTokenProps({ mcpConfig: { toolsets: [], tools: ["trigger_workflow"] } }),
+    );
+
+    for (const actor of ["user-1", { id: "project-1", collection: "projects" }, null]) {
+      const result = (await client.callTool({
+        name: "trigger_workflow",
+        arguments: { key: "welcome", recipients: ["user-2"], actor },
+      })) as CallToolResult;
+      expect(result.isError, `${JSON.stringify(actor)}: ${text(result)}`).toBeUndefined();
+    }
+    expect(JSON.parse(calls.at(-1)?.body ?? "{}")).toMatchObject({ actor: null });
+  });
+
   it("encodes array query params the way the Knock SDKs do", async () => {
     respond = (call) =>
       call.url.includes("/exchange")

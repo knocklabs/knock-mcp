@@ -34,12 +34,7 @@ const tool: GeneratedTool = {
             "$ref": "#/$defs/RecipientReference"
           },
           {
-            "anyOf": [
-              {},
-              {
-                "type": "null"
-              }
-            ]
+            "type": "null"
           }
         ],
         "description": "The actor to reference in the the workflow run.",
@@ -77,7 +72,7 @@ const tool: GeneratedTool = {
     "$defs": {
       "RecipientReference": {
         "description": "A recipient reference, used when referencing a recipient by either their ID (for a user), or by a reference for an object.",
-        "oneOf": [
+        "anyOf": [
           {
             "description": "A user ID.",
             "type": "string"

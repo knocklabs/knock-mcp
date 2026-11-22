@@ -29,7 +29,7 @@ const tool: GeneratedTool = {
         "description": "The slug of the branch to promote all changes from."
       },
       "resource_type": {
-        "oneOf": [
+        "anyOf": [
           {
             "enum": [
               "audience",

@@ -33,7 +33,7 @@ const tool: GeneratedTool = {
         "description": "Whether to show commits in the given environment that have not been promoted to the subsequent environment (false) or commits which have been promoted (true)."
       },
       "resource_type": {
-        "oneOf": [
+        "anyOf": [
           {
             "enum": [
               "audience",
