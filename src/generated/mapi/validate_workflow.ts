@@ -887,12 +887,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/EmailVisualBlocks"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "The visual blocks that make up the email template. **Required** if `html_body` is not provided. Only one of `html_body` or `visual_blocks` should be set.",
@@ -1132,7 +1127,7 @@ const tool: GeneratedTool = {
           },
           "headers": {
             "description": "The headers of the request. Can be a template string or a list of key-value pairs.",
-            "oneOf": [
+            "anyOf": [
               {
                 "description": "A template string that should resolve to a JSON object representing the headers.",
                 "type": "string"
@@ -1174,7 +1169,7 @@ const tool: GeneratedTool = {
           },
           "query_params": {
             "description": "The query params of the request. Can be a template string or a list of key-value pairs.",
-            "oneOf": [
+            "anyOf": [
               {
                 "description": "A template string that should resolve to a JSON object representing the query params.",
                 "type": "string"
@@ -1297,12 +1292,7 @@ const tool: GeneratedTool = {
                 "type": "object"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "The settings for the SMS template. Can be omitted.",
@@ -1483,12 +1473,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/ConditionGroup"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A conditions object that describes one or more conditions to be met in order for the step to be executed.",
@@ -1672,12 +1657,7 @@ const tool: GeneratedTool = {
                     "$ref": "#/$defs/Duration"
                   },
                   {
-                    "anyOf": [
-                      {},
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "type": "null"
                   }
                 ],
                 "description": "The window of time to collect events in the batch. Must be 90 days or less.",
@@ -1689,12 +1669,7 @@ const tool: GeneratedTool = {
                     "$ref": "#/$defs/Duration"
                   },
                   {
-                    "anyOf": [
-                      {},
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "type": "null"
                   }
                 ],
                 "description": "A duration object that describes the maximum duration a batch window can be extended to from opening when using a [sliding batch window](https://docs.knock.app/designing-workflows/batch-function#using-a-sliding-batch-window). Must be 90 days or less.",
@@ -1756,12 +1731,7 @@ const tool: GeneratedTool = {
                       "$ref": "#/$defs/ConditionGroup"
                     },
                     {
-                      "anyOf": [
-                        {},
-                        {
-                          "type": "null"
-                        }
-                      ]
+                      "type": "null"
                     }
                   ],
                   "description": "A set of conditions to be evaluated for this branch.",
@@ -1840,12 +1810,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/ChatChannelSettings"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A map of channel overrides for the channel step.",
@@ -1864,12 +1829,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/ConditionGroup"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A set of conditions to be evaluated for this channel step.",
@@ -1930,12 +1890,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/ConditionGroup"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A set of conditions to be evaluated for this delay step.",
@@ -1968,12 +1923,7 @@ const tool: GeneratedTool = {
                     "$ref": "#/$defs/Duration"
                   },
                   {
-                    "anyOf": [
-                      {},
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "type": "null"
                   }
                 ],
                 "description": "A duration object that describes how long to wait before proceeding to the next step. Must be 365 days or less.",
@@ -2046,12 +1996,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/EmailChannelSettings"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A map of channel overrides for the channel step.",
@@ -2070,12 +2015,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/ConditionGroup"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A set of conditions to be evaluated for this channel step.",
@@ -2136,12 +2076,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/ConditionGroup"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A conditions object that describes one or more conditions to be met in order for the step to be executed.",
@@ -2206,12 +2141,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/InAppFeedChannelSettings"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A map of channel overrides for the channel step.",
@@ -2230,12 +2160,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/ConditionGroup"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A set of conditions to be evaluated for this channel step.",
@@ -2317,12 +2242,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/ConditionGroup"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A set of conditions to be evaluated for this channel step.",
@@ -2401,12 +2321,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/PushChannelSettings"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A map of channel overrides for the channel step.",
@@ -2425,12 +2340,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/ConditionGroup"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A set of conditions to be evaluated for this channel step.",
@@ -2576,12 +2486,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/ConditionGroup"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A conditions object that describes one or more conditions to be met for the workflow to be executed. (optional).",
@@ -2677,12 +2582,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/SmsChannelSettings"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A map of channel overrides for the channel step.",
@@ -2701,12 +2601,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/ConditionGroup"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A set of conditions to be evaluated for this channel step.",
@@ -2833,12 +2728,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/ConditionGroup"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A conditions object that describes one or more conditions to be met in order for the step to be executed.",
@@ -2885,12 +2775,7 @@ const tool: GeneratedTool = {
                     "$ref": "#/$defs/Duration"
                   },
                   {
-                    "anyOf": [
-                      {},
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "type": "null"
                   }
                 ],
                 "description": "The duration of the throttle window.",
@@ -2926,7 +2811,7 @@ const tool: GeneratedTool = {
       },
       "WorkflowTriggerEvents": {
         "description": "A trigger event that can automatically trigger a workflow. Can be an audience trigger or a source event trigger.",
-        "oneOf": [
+        "anyOf": [
           {
             "$ref": "#/$defs/AudienceTrigger"
           },
@@ -2945,12 +2830,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/ConditionGroup"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A set of conditions to be evaluated for this trigger workflow step.",
@@ -3028,12 +2908,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/ConditionGroup"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A conditions object that describes one or more conditions to be met in order for the step to be executed.",
@@ -3094,12 +2969,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/ConditionGroup"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A conditions object that describes one or more conditions to be met in order for the step to be executed.",
@@ -3165,12 +3035,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/ConditionGroup"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A conditions object that describes one or more conditions to be met in order for the step to be executed.",
@@ -3247,12 +3112,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/ConditionGroup"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A conditions object that describes one or more conditions to be met in order for the step to be executed.",
@@ -3470,12 +3330,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/ConditionGroup"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A conditions object that describes one or more conditions to be met in order for the step to be executed.",
@@ -3501,7 +3356,7 @@ const tool: GeneratedTool = {
           },
           "settings": {
             "description": "The settings for the wait for event step. When `event.event_type` is `message` or `workflow`, `match_conditions` is required.",
-            "oneOf": [
+            "anyOf": [
               {
                 "description": "Settings for waiting on an integration source event.",
                 "properties": {
@@ -3514,12 +3369,7 @@ const tool: GeneratedTool = {
                         "$ref": "#/$defs/Duration"
                       },
                       {
-                        "anyOf": [
-                          {},
-                          {
-                            "type": "null"
-                          }
-                        ]
+                        "type": "null"
                       }
                     ],
                     "description": "A duration object that describes how long to wait for a matching event before timing out.",
@@ -3582,12 +3432,7 @@ const tool: GeneratedTool = {
                         "$ref": "#/$defs/Duration"
                       },
                       {
-                        "anyOf": [
-                          {},
-                          {
-                            "type": "null"
-                          }
-                        ]
+                        "type": "null"
                       }
                     ],
                     "description": "A duration object that describes how long to wait for a matching event before timing out.",
@@ -3652,12 +3497,7 @@ const tool: GeneratedTool = {
                         "$ref": "#/$defs/Duration"
                       },
                       {
-                        "anyOf": [
-                          {},
-                          {
-                            "type": "null"
-                          }
-                        ]
+                        "type": "null"
                       }
                     ],
                     "description": "A duration object that describes how long to wait for a matching event before timing out.",
@@ -3722,12 +3562,7 @@ const tool: GeneratedTool = {
                         "$ref": "#/$defs/Duration"
                       },
                       {
-                        "anyOf": [
-                          {},
-                          {
-                            "type": "null"
-                          }
-                        ]
+                        "type": "null"
                       }
                     ],
                     "description": "A duration object that describes how long to wait for a matching event before timing out.",
@@ -3790,12 +3625,7 @@ const tool: GeneratedTool = {
                         "$ref": "#/$defs/Duration"
                       },
                       {
-                        "anyOf": [
-                          {},
-                          {
-                            "type": "null"
-                          }
-                        ]
+                        "type": "null"
                       }
                     ],
                     "description": "A duration object that describes how long to wait for a matching event before timing out.",
@@ -3923,12 +3753,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/ConditionGroup"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "A set of conditions to be evaluated for this channel step.",

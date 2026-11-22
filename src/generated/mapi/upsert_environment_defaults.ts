@@ -51,7 +51,7 @@ const tool: GeneratedTool = {
           },
           "commercial_subscribed": {
             "description": "Whether the recipient is subscribed to commercial messages, as a boolean or a settings object.",
-            "oneOf": [
+            "anyOf": [
               {
                 "type": "boolean"
               },

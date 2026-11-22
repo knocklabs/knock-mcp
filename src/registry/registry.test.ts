@@ -119,6 +119,26 @@ describe("registry", () => {
     expect(upsert?.inputSchema).not.toBe(upsert?.fullInputSchema);
     expect(JSON.stringify(upsert?.fullInputSchema).length).toBeGreaterThan(INPUT_SCHEMA_CHAR_LIMIT);
   });
+
+  it("never emits an empty union branch, which matches anything and breaks oneOf", () => {
+    const found: string[] = [];
+    const walk = (node: unknown, where: string): void => {
+      if (Array.isArray(node)) return node.forEach((item) => walk(item, where));
+      if (!node || typeof node !== "object") return;
+      for (const key of ["anyOf", "oneOf"]) {
+        const branches = (node as Record<string, unknown>)[key];
+        if (
+          Array.isArray(branches) &&
+          branches.some((b) => b && typeof b === "object" && !Object.keys(b).length)
+        ) {
+          found.push(where);
+        }
+      }
+      Object.values(node).forEach((value) => walk(value, where));
+    };
+    for (const tool of registry.tools) walk(tool.fullInputSchema, tool.name);
+    expect([...new Set(found)]).toEqual([]);
+  });
 });
 
 describe("buildRegistry", () => {

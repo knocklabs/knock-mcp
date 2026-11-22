@@ -186,8 +186,15 @@ function isObject(value: Json | undefined): value is JsonObject {
 
 /**
  * Converts an OpenAPI 3.0 request schema into slim JSON Schema: refs point at
- * `$defs`, `nullable` becomes a null type, and read-only properties, examples
- * and titles are dropped. `refs` collects the component names it reaches.
+ * `$defs`, `nullable` becomes a null type, `oneOf` becomes `anyOf`, and
+ * read-only properties, examples and titles are dropped. `refs` collects the
+ * component names it reaches.
+ *
+ * The spec uses `oneOf` for unions the API tells apart by which fields are
+ * present, so branches overlap: `{id, collection}` matches both
+ * InlineIdentifyUserRequest and InlineIdentifyObjectRequest, and strict
+ * `oneOf` rejects it. `anyOf` accepts what the API accepts; the API still
+ * validates the request.
  */
 function slimSchema(schema: Json, refs: Set<string>): Json {
   if (Array.isArray(schema)) return schema.map((item) => slimSchema(item, refs));
@@ -211,7 +218,7 @@ function slimSchema(schema: Json, refs: Set<string>): Json {
     } else if (SCHEMA_KEYWORDS.has(key)) {
       out[key] = typeof value === "boolean" ? value : slimSchema(value, refs);
     } else if (SCHEMA_ARRAY_KEYWORDS.has(key) && Array.isArray(value)) {
-      out[key] = value.map((item) => slimSchema(item, refs));
+      out[key === "oneOf" ? "anyOf" : key] = value.map((item) => slimSchema(item, refs));
     } else {
       out[key] = value;
     }
@@ -227,7 +234,17 @@ function slimSchema(schema: Json, refs: Set<string>): Json {
   return out;
 }
 
+/** Keywords that describe a schema without constraining which values it accepts. */
+const ANNOTATION_KEYWORDS = new Set(["description", "default", "deprecated", "$comment"]);
+
 function makeNullable(schema: JsonObject): JsonObject {
+  // A bare `{nullable: true}` is OpenAPI 3.0's way to write "or null", e.g.
+  // `oneOf: [{$ref: X}, {nullable: true}]`. Wrapping it as `anyOf: [{}, null]`
+  // would accept anything, and under oneOf it matches alongside every other
+  // branch, so valid values fail with "matches more than one subschema".
+  if (Object.keys(schema).every((key) => ANNOTATION_KEYWORDS.has(key))) {
+    return { ...schema, type: "null" };
+  }
   if (typeof schema.type === "string") {
     const nullable: JsonObject = { ...schema, type: [schema.type, "null"] };
     if (Array.isArray(schema.enum) && !schema.enum.includes(null))

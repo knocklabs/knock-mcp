@@ -109,7 +109,7 @@ const tool: GeneratedTool = {
       },
       "AudienceRequest": {
         "description": "An audience object with attributes to create or update an audience. Use `type: static` for audiences with explicitly managed members, or `type: dynamic` for audiences with segment-based membership.",
-        "oneOf": [
+        "anyOf": [
           {
             "$ref": "#/$defs/StaticAudienceRequest"
           },

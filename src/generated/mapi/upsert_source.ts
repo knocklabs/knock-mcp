@@ -153,7 +153,7 @@ const tool: GeneratedTool = {
                       "anyOf": [
                         {
                           "description": "The preprocess script to configure for this source environment.",
-                          "oneOf": [
+                          "anyOf": [
                             {
                               "$ref": "#/$defs/SourcePreprocessScript"
                             }

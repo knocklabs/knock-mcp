@@ -203,7 +203,7 @@ const tool: GeneratedTool = {
             "description": "List of Discord channel connections.",
             "items": {
               "description": "Discord channel connection, either a channel connection or an incoming webhook connection.",
-              "oneOf": [
+              "anyOf": [
                 {
                   "$ref": "#/$defs/DiscordChannelConnection"
                 },
@@ -253,7 +253,7 @@ const tool: GeneratedTool = {
       "InlineChannelDataRequest": {
         "additionalProperties": {
           "description": "Channel data for a given channel type.",
-          "oneOf": [
+          "anyOf": [
             {
               "$ref": "#/$defs/PushChannelDataTokensOnly"
             },
@@ -289,17 +289,12 @@ const tool: GeneratedTool = {
         "properties": {
           "channel_data": {
             "description": "An optional set of [channel data](/managing-recipients/setting-channel-data) for the object. This is a list of `ChannelData` objects.",
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/$defs/InlineChannelDataRequest"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ]
           },
@@ -328,17 +323,12 @@ const tool: GeneratedTool = {
           },
           "preferences": {
             "description": "An optional set of [preferences](/concepts/preferences) for the object.",
-            "oneOf": [
+            "anyOf": [
               {
                 "$ref": "#/$defs/InlinePreferenceSetRequest"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ]
           }
@@ -456,7 +446,7 @@ const tool: GeneratedTool = {
           "connections": {
             "description": "List of Microsoft Teams connections.",
             "items": {
-              "oneOf": [
+              "anyOf": [
                 {
                   "$ref": "#/$defs/MsTeamsTokenConnection"
                 },
@@ -577,7 +567,7 @@ const tool: GeneratedTool = {
       "PreferenceSetChannels": {
         "additionalProperties": {
           "description": "Whether the specific channel (by channel_id) is enabled for the preference set, or a settings object with conditions.",
-          "oneOf": [
+          "anyOf": [
             {
               "type": "boolean"
             },
@@ -610,7 +600,7 @@ const tool: GeneratedTool = {
         "properties": {
           "chat": {
             "description": "Whether the channel type is enabled for the preference set.",
-            "oneOf": [
+            "anyOf": [
               {
                 "type": "boolean"
               },
@@ -621,7 +611,7 @@ const tool: GeneratedTool = {
           },
           "email": {
             "description": "Whether the channel type is enabled for the preference set.",
-            "oneOf": [
+            "anyOf": [
               {
                 "type": "boolean"
               },
@@ -632,7 +622,7 @@ const tool: GeneratedTool = {
           },
           "http": {
             "description": "Whether the channel type is enabled for the preference set.",
-            "oneOf": [
+            "anyOf": [
               {
                 "type": "boolean"
               },
@@ -643,7 +633,7 @@ const tool: GeneratedTool = {
           },
           "in_app_feed": {
             "description": "Whether the channel type is enabled for the preference set.",
-            "oneOf": [
+            "anyOf": [
               {
                 "type": "boolean"
               },
@@ -654,7 +644,7 @@ const tool: GeneratedTool = {
           },
           "push": {
             "description": "Whether the channel type is enabled for the preference set.",
-            "oneOf": [
+            "anyOf": [
               {
                 "type": "boolean"
               },
@@ -665,7 +655,7 @@ const tool: GeneratedTool = {
           },
           "sms": {
             "description": "Whether the channel type is enabled for the preference set.",
-            "oneOf": [
+            "anyOf": [
               {
                 "type": "boolean"
               },
@@ -730,12 +720,7 @@ const tool: GeneratedTool = {
                 "type": "object"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "An object where the key is the category and the values are the preference settings for that category."
@@ -746,12 +731,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/PreferenceSetChannelTypes"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "An object where the key is the channel type and the values are the preference settings for that channel type."
@@ -762,12 +742,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/PreferenceSetChannels"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "An object where the key is the channel ID and the values are the preference settings for that channel ID."
@@ -781,12 +756,7 @@ const tool: GeneratedTool = {
                 "$ref": "#/$defs/PreferenceSetCommercialSubscribedSetting"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "Whether the recipient is subscribed to commercial communications. When false, the recipient will not receive commercial workflow notifications. Can also be set to a settings object with conditions that are evaluated at notification send time."
@@ -801,12 +771,7 @@ const tool: GeneratedTool = {
                 "type": "object"
               },
               {
-                "anyOf": [
-                  {},
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "null"
               }
             ],
             "description": "An object where the key is the workflow key and the values are the preference settings for that workflow."
@@ -816,7 +781,7 @@ const tool: GeneratedTool = {
       },
       "PreferenceSetWorkflowCategorySetting": {
         "description": "Workflow or category preferences within a preference set",
-        "oneOf": [
+        "anyOf": [
           {
             "type": "boolean"
           },
@@ -829,12 +794,7 @@ const tool: GeneratedTool = {
                     "$ref": "#/$defs/PreferenceSetChannelTypes"
                   },
                   {
-                    "anyOf": [
-                      {},
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "type": "null"
                   }
                 ],
                 "description": "An object where the key is the channel type and the values are the preference settings for that channel type."
@@ -845,12 +805,7 @@ const tool: GeneratedTool = {
                     "$ref": "#/$defs/PreferenceSetChannels"
                   },
                   {
-                    "anyOf": [
-                      {},
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "type": "null"
                   }
                 ],
                 "description": "An object where the key is the channel ID and the values are the preference settings for that channel ID."
@@ -929,7 +884,7 @@ const tool: GeneratedTool = {
       },
       "RecipientRequest": {
         "description": "Specifies a recipient in a request. This can either be a user identifier (string), an inline user request (object), or an inline object request, which is determined by the presence of a `collection` property.",
-        "oneOf": [
+        "anyOf": [
           {
             "description": "The ID of the user which is used as the reference for the recipient.",
             "type": "string"
@@ -949,7 +904,7 @@ const tool: GeneratedTool = {
             "description": "List of Slack channel connections.",
             "items": {
               "description": "A Slack connection, either an access token or an incoming webhook",
-              "oneOf": [
+              "anyOf": [
                 {
                   "$ref": "#/$defs/SlackTokenConnection"
                 },
