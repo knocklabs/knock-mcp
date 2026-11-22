@@ -265,5 +265,30 @@ describe("buildSkills", () => {
         }),
       ),
     ).toThrow(/unknown learn topic "nope"/);
+    expect(() =>
+      buildSkills(
+        readers,
+        skillsDir({
+          "a/SKILL.md":
+            "---\nname: a\ndescription: x\n---\n<!-- schema: api Step | stub DelayStep=a/missing.md -->",
+        }),
+      ),
+    ).toThrow(/"a\/missing.md", which that topic doesn't have/);
+  });
+
+  it("expands directives in supporting .md files, and stubs can point at a file", () => {
+    const dir = skillsDir({
+      "steps/SKILL.md":
+        "---\nname: steps\ndescription: Steps.\n---\n<!-- schema-files: mapi Step | stub Step=steps DelayStep=steps/delay.md -->\n",
+      "steps/delay.md": "# Delay\n\n<!-- schema: mapi DelayStep -->\n",
+    });
+    const [steps] = buildSkills(readers, dir);
+
+    expect(steps.files["delay.md"]).toContain('"duration":{"type":"string"}');
+    expect(steps.files["delay.md"]).not.toContain("<!--");
+    const branch = JSON.parse(steps.files["BranchStep.json"]);
+    expect(branch.$defs.Step.description).toBe('Described by the learn topic "steps".');
+    const delay = JSON.parse(steps.files["DelayStep.json"]);
+    expect(delay.description).toBe("A delay step. More detail.");
   });
 });
