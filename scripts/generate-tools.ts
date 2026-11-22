@@ -647,17 +647,23 @@ const SKILL_NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /**
  * `<!-- schema: api PreferenceSetRequest -->` embeds a slimmed component as a
  * JSON block. `<!-- schema-files: mapi WorkflowStep -->` writes one file per
- * variant of a union and lists them. `| stub Name=topic ...` swaps a nested
- * component for a pointer to another learn topic, to keep a file small.
+ * variant of a union and lists them. `| stub Name=topic ...` (or
+ * `Name=topic/file.md`) swaps a nested component for a pointer to another
+ * learn topic or file, to keep a file small. Directives work in SKILL.md and
+ * in a skill's other .md files.
  */
 const DIRECTIVE =
   /<!--\s*(schema|schema-files):\s*(api|mapi)\s+([A-Za-z0-9_]+)(?:\s*\|\s*stub\s+([^>]*?))?\s*-->/g;
 
-function stubSchema(topic: string): JsonObject {
+/** `topic` or `topic/file`: where a stubbed component is described. */
+function stubSchema(target: string): JsonObject {
+  const [topic, file] = target.split("/");
   return {
     type: "object",
     additionalProperties: true,
-    description: `Described by the learn topic "${topic}".`,
+    description: file
+      ? `Described by the learn topic "${topic}", file "${file}".`
+      : `Described by the learn topic "${topic}".`,
   };
 }
 
@@ -711,7 +717,7 @@ export function buildSkills(
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort();
-  const stubTopics: { topic: string; where: string }[] = [];
+  const stubTargets: { topic: string; file?: string; where: string }[] = [];
 
   const skills = names.map((name): GeneratedSkill => {
     const where = `skills/${name}`;
@@ -724,42 +730,48 @@ export function buildSkills(
       throw new Error(`${where}: description is required and at most 1024 characters`);
 
     const files: Record<string, string> = {};
-    for (const file of readdirSync(join(dir, name)).sort()) {
-      if (file !== "SKILL.md") files[file] = readFileSync(join(dir, name, file), "utf8");
-    }
+    const expand = (text: string, at: string): string =>
+      text.replace(
+        DIRECTIVE,
+        (_, kind: string, api: ApiId, component: string, stubList?: string) => {
+          const stubs: Record<string, string> = {};
+          for (const token of (stubList ?? "").split(/\s+/).filter(Boolean)) {
+            const [stubName, target] = token.split("=");
+            if (!stubName || !target)
+              throw new Error(`${at}: stub "${token}" must be Name=topic or Name=topic/file`);
+            const [topic, file] = target.split("/");
+            stubs[stubName] = target;
+            stubTargets.push({ topic, file, where: at });
+          }
+          const reader = readers[api];
+          if (kind === "schema") {
+            return `\`\`\`json\n${JSON.stringify(componentSchema(reader, component, stubs))}\n\`\`\``;
+          }
+          const union = reader.resolvePointer(`${COMPONENT_PREFIX}${component}`);
+          const variants = isObject(union) ? (union.anyOf ?? union.oneOf) : undefined;
+          if (!Array.isArray(variants)) throw new Error(`${at}: ${component} is not a union`);
+          return variants
+            .map((variant) => {
+              const ref = isObject(variant) && typeof variant.$ref === "string" ? variant.$ref : "";
+              const variantName = ref.slice(COMPONENT_PREFIX.length);
+              if (!ref.startsWith(COMPONENT_PREFIX))
+                throw new Error(`${at}: ${component} has an inline variant`);
+              const schema = componentSchema(reader, variantName, stubs);
+              files[`${variantName}.json`] = `${JSON.stringify(schema)}\n`;
+              const description =
+                typeof schema.description === "string" ? firstSentence(schema.description) : "";
+              return `- \`${variantName}.json\`${description ? `: ${description}` : ""}`;
+            })
+            .join("\n");
+        },
+      );
 
-    const content = raw.replace(
-      DIRECTIVE,
-      (_, kind: string, api: ApiId, component: string, stubList?: string) => {
-        const stubs: Record<string, string> = {};
-        for (const token of (stubList ?? "").split(/\s+/).filter(Boolean)) {
-          const [stubName, topic] = token.split("=");
-          if (!stubName || !topic) throw new Error(`${where}: stub "${token}" must be Name=topic`);
-          stubs[stubName] = topic;
-          stubTopics.push({ topic, where });
-        }
-        const reader = readers[api];
-        if (kind === "schema") {
-          return `\`\`\`json\n${JSON.stringify(componentSchema(reader, component, stubs))}\n\`\`\``;
-        }
-        const union = reader.resolvePointer(`${COMPONENT_PREFIX}${component}`);
-        const variants = isObject(union) ? (union.anyOf ?? union.oneOf) : undefined;
-        if (!Array.isArray(variants)) throw new Error(`${where}: ${component} is not a union`);
-        return variants
-          .map((variant) => {
-            const ref = isObject(variant) && typeof variant.$ref === "string" ? variant.$ref : "";
-            const variantName = ref.slice(COMPONENT_PREFIX.length);
-            if (!ref.startsWith(COMPONENT_PREFIX))
-              throw new Error(`${where}: ${component} has an inline variant`);
-            const schema = componentSchema(reader, variantName, stubs);
-            files[`${variantName}.json`] = `${JSON.stringify(schema)}\n`;
-            const description =
-              typeof schema.description === "string" ? firstSentence(schema.description) : "";
-            return `- \`${variantName}.json\`${description ? `: ${description}` : ""}`;
-          })
-          .join("\n");
-      },
-    );
+    for (const file of readdirSync(join(dir, name)).sort()) {
+      if (file === "SKILL.md") continue;
+      const text = readFileSync(join(dir, name, file), "utf8");
+      files[file] = file.endsWith(".md") ? expand(text, `${where}/${file}`) : text;
+    }
+    const content = expand(raw, `${where}/SKILL.md`);
 
     for (const [path, text] of [["SKILL.md", content], ...Object.entries(files)]) {
       if (text.length > MAX_SKILL_FILE_CHARS) {
@@ -771,10 +783,12 @@ export function buildSkills(
     return { name, description: fields.description, content, files };
   });
 
-  const known = new Set(names);
-  for (const { topic, where } of stubTopics) {
-    if (!known.has(topic))
-      throw new Error(`${where}: stub points at unknown learn topic "${topic}"`);
+  const byName = new Map(skills.map((skill) => [skill.name, skill]));
+  for (const { topic, file, where } of stubTargets) {
+    const skill = byName.get(topic);
+    if (!skill) throw new Error(`${where}: stub points at unknown learn topic "${topic}"`);
+    if (file && !(file in skill.files))
+      throw new Error(`${where}: stub points at "${topic}/${file}", which that topic doesn't have`);
   }
   return skills;
 }

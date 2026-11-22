@@ -1,0 +1,34 @@
+# SMS steps
+
+An SMS step is a channel step: `"type": "channel"` with `"channel_type": "sms"`, a unique `ref`, and either `channel_key` (from `list_channels`) or `channel_group_key`, not both.
+
+```json
+{
+  "type": "channel",
+  "ref": "send-sms",
+  "channel_type": "sms",
+  "channel_key": "<key from list_channels>",
+  "template": {
+    "text_body": "{{ recipient.name | default: \"Hi\" }}, your order {{ data.order_id }} has shipped."
+  }
+}
+```
+
+## Template
+
+- `text_body` is required and is the whole message. It supports Liquid; see `liquid.md`.
+- Messages go to the recipient's `phone_number`, which must be in E.164 format. Set it with `identify_user`.
+
+## Channel overrides
+
+`channel_overrides` (a sibling of `template`) takes `link_tracking`.
+
+Run `validate_workflow` before saving, and `preview_workflow_template` after to see the rendered text.
+
+## SmsTemplate
+
+<!-- schema: mapi SmsTemplate -->
+
+## SmsChannelSettings (channel_overrides)
+
+<!-- schema: mapi SmsChannelSettings -->
