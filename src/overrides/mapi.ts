@@ -1,5 +1,6 @@
 import type { JsonSchema } from "../registry/types";
 import { loosen, loosenDefs, loosenPresentDefs, replaceRefUnions } from "./schema";
+import { environmentLabel, mapiQuery, path, PreviewError, text } from "./previews";
 import { HINTS, type Overrides } from "./types";
 
 const WORKFLOW_STEP =
@@ -100,7 +101,17 @@ export const mapiOverrides: Overrides = {
     description:
       'Commit all changes across all resources in the given environment. Without resource_type (and resource_id) it commits every uncommitted change in the environment, including other people\'s, so scope it and ask the user first. When writes are limited to development, this endpoint accepts the development environment. Learn topic "version-control" covers what to commit and in what order.',
     annotations: HINTS.acts,
-    confirm: true,
+    confirm: {
+      async preview(args) {
+        const type = args.resource_type;
+        const types = Array.isArray(type) ? type.join(", ") : text(type);
+        const scope = types
+          ? `uncommitted changes to ${types}${text(args.resource_id) ? ` "${args.resource_id}"` : ""}`
+          : "EVERY uncommitted change, across all resources and including other people's work,";
+        const where = text(args.branch) ? `the branch "${args.branch}"` : environmentLabel(args);
+        return `Commits ${scope} in ${where}, publishing them there.`;
+      },
+    },
   },
   discard_partial_changes: { annotations: HINTS.acts },
   discard_workflow_changes: { annotations: HINTS.acts },
@@ -108,10 +119,76 @@ export const mapiOverrides: Overrides = {
     description:
       'Promote all changes across all resources to the target environment from its preceding environment, unless scoped with resource_type and resource_id. Promoting to production changes what users get, so confirm with the user first. With to_environment "development" and a branch, this merges the branch. Learn topic "version-control".',
     annotations: HINTS.acts,
-    confirm: true,
+    confirm: {
+      // Lists the commits that would move: from the previous environment, or from the branch being merged.
+      async preview(args, tools) {
+        const target = String(args.to_environment);
+        const filters: Record<string, string> = { promoted: "false", limit: "50" };
+        if (typeof args.resource_type === "string") filters.resource_type = args.resource_type;
+        if (text(args.resource_id)) filters.resource_id = String(args.resource_id);
+
+        let source: string;
+        let query: URLSearchParams;
+        if (target === "development") {
+          const branch = text(args.branch);
+          if (!branch)
+            throw new PreviewError("Promoting to development merges a branch: pass branch.");
+          source = `the branch "${branch}"`;
+          query = new URLSearchParams({ ...filters, environment: "development", branch });
+        } else {
+          const environments = await tools.read(
+            { api: "mapi", url: "/v1/environments" },
+            "Couldn't list the account's environments.",
+          );
+          const sorted = ((environments.entries ?? []) as { slug?: string; order?: number }[])
+            .filter((e) => typeof e.order === "number")
+            .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+          const index = sorted.findIndex((e) => e.slug === target);
+          if (index < 0) throw new PreviewError(`There's no environment "${target}".`);
+          if (index === 0)
+            throw new PreviewError(
+              `"${target}" is the first environment; nothing promotes into it.`,
+            );
+          const previous = String(sorted[index - 1].slug);
+          source = `the ${previous} environment`;
+          query = new URLSearchParams({ ...filters, environment: previous });
+        }
+
+        const commits = await tools.read(
+          { api: "mapi", url: `/v1/commits?${query}` },
+          "Couldn't list the commits waiting to be promoted.",
+        );
+        const entries = (commits.entries ?? []) as {
+          commit_message?: string;
+          resource?: { type?: string; identifier?: string };
+        }[];
+        if (!entries.length) {
+          return `Promotes commits from ${source} to ${target}, but none are waiting to be promoted.`;
+        }
+        const more = (commits.page_info as { after?: string } | undefined)?.after
+          ? " (at least; showing the first 50)"
+          : "";
+        const list = entries
+          .slice(0, 15)
+          .map(
+            (c) =>
+              `- ${c.resource?.type ?? "resource"} ${c.resource?.identifier ?? ""}${c.commit_message ? `: ${c.commit_message}` : ""}`,
+          )
+          .join("\n");
+        const effect = target === "production" ? ", changing what users get" : "";
+        return `Promotes ${entries.length} commit${entries.length === 1 ? "" : "s"}${more} from ${source} to ${target}${effect}:\n${list}${entries.length > 15 ? "\n- …" : ""}`;
+      },
+    },
   },
   promote_one_commit: { annotations: HINTS.acts },
-  rebase_branch: { annotations: HINTS.acts, confirm: true },
+  rebase_branch: {
+    annotations: HINTS.acts,
+    confirm: {
+      async preview(args) {
+        return `Rebases the branch "${args.branch_slug}" onto development, bringing in development's new and updated resources while keeping the branch's own commits.`;
+      },
+    },
+  },
   rehearse_source: { annotations: HINTS.acts },
   reset_preference_center: { annotations: HINTS.acts },
   run_warehouse_sync: { annotations: HINTS.acts },
@@ -119,7 +196,30 @@ export const mapiOverrides: Overrides = {
     description:
       "Sends a broadcast immediately or schedules it to send at a future time (send_at, ISO 8601 UTC, at least 60 seconds ahead). It messages the broadcast's whole audience, or every user when it has no target_audience_key, and can't be undone, so confirm with the user first. Only a draft can be sent; cancel_broadcast returns a scheduled one to draft.",
     annotations: HINTS.acts,
-    confirm: true,
+    confirm: {
+      // Names the audience, and warns loudly when there isn't one: then it reaches every user.
+      async preview(args, tools) {
+        const key = String(args.broadcast_key);
+        const broadcast = await tools.read(
+          { api: "mapi", url: `${path("v1", "broadcasts", key)}${mapiQuery(args)}` },
+          `There's no broadcast "${key}" in ${environmentLabel(args)}.`,
+        );
+        const audience = text(broadcast.target_audience_key);
+        const lines = [
+          `Sends the broadcast "${text(broadcast.name) ?? key}" ${text(args.send_at) ? `at ${args.send_at}` : "now"} to ${
+            audience
+              ? `members of the audience "${audience}"`
+              : "EVERY user in the environment (it has no target audience)"
+          }, in ${environmentLabel(args)}. Sending can't be undone.`,
+        ];
+        if (broadcast.status && broadcast.status !== "draft") {
+          lines.push(
+            `Its status is ${broadcast.status}; only a draft can be sent, so this will fail.`,
+          );
+        }
+        return lines.join("\n");
+      },
+    },
   },
 
   // Archive and delete.

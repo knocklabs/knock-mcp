@@ -4,7 +4,7 @@ import type { GeneratedTool } from "../../registry/types";
 
 const tool: GeneratedTool = {
   "name": "commit_all_changes_prepare",
-  "specName": "commit_all_changes_prepare",
+  "specName": "commit_all_changes",
   "api": "mapi",
   "operationId": "commitAllChanges",
   "method": "PUT",

@@ -4,7 +4,7 @@ import type { GeneratedTool } from "../../registry/types";
 
 const tool: GeneratedTool = {
   "name": "send_broadcast_prepare",
-  "specName": "send_broadcast_prepare",
+  "specName": "send_broadcast",
   "api": "mapi",
   "operationId": "sendBroadcast",
   "method": "PUT",

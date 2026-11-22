@@ -607,7 +607,8 @@ function withConfirmation(
   const prepare: GeneratedTool = {
     ...tool,
     name: prepareName,
-    specName: prepareName,
+    // Keyed like its tool, so the runtime finds the override's preview.
+    specName: tool.specName,
     title: `Prepare: ${tool.title}`,
     description: `Step 1 of 2 for ${tool.name}. Checks the arguments, looks up what the action will affect, and returns a preview and a confirmation_token. Changes nothing. Show the preview to the user; only if they confirm, call ${tool.name} with the same arguments and the token.`,
     annotations: {

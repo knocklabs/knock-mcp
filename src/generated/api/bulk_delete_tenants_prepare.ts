@@ -4,7 +4,7 @@ import type { GeneratedTool } from "../../registry/types";
 
 const tool: GeneratedTool = {
   "name": "bulk_delete_tenants_prepare",
-  "specName": "bulk_delete_tenants_prepare",
+  "specName": "bulk_delete_tenants",
   "api": "api",
   "operationId": "bulkDeleteTenants",
   "method": "POST",
