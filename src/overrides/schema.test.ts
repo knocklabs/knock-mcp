@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { loosen, loosenDefs, pruneDefs } from "./schema";
+import { loosen, loosenDefs, pruneDefs, replaceRefUnions } from "./schema";
 
 const schema = {
   type: "object",
@@ -50,5 +50,45 @@ describe("schema helpers", () => {
       "#/$defs/WorkflowStep",
     );
     expect(() => loosen(schema, "/properties/nope/items", "x")).toThrow(/nothing at/);
+  });
+});
+
+describe("replaceRefUnions", () => {
+  it("replaces unions of matching refs anywhere, prunes their defs, and leaves other unions alone", () => {
+    const input = {
+      type: "object",
+      properties: {
+        request: { $ref: "#/$defs/Request" },
+        other: { anyOf: [{ $ref: "#/$defs/TextField" }, { type: "null" }] },
+      },
+      $defs: {
+        Request: {
+          type: "object",
+          properties: {
+            fields: {
+              type: "array",
+              items: { anyOf: [{ $ref: "#/$defs/TextField" }, { $ref: "#/$defs/NumberField" }] },
+            },
+          },
+        },
+        TextField: { type: "object", properties: { key: { type: "string" } } },
+        NumberField: { type: "object", properties: { key: { type: "string" } } },
+      },
+    };
+    const out = replaceRefUnions(input, (name) => name.endsWith("Field"), {
+      type: "object",
+      description: "A field.",
+    });
+    const defs = out.$defs as Record<string, any>;
+
+    expect(defs.Request.properties.fields.items).toEqual({
+      type: "object",
+      description: "A field.",
+    });
+    // A union with a non-matching branch stays, so TextField is still referenced.
+    expect(Object.keys(defs).sort()).toEqual(["Request", "TextField"]);
+    expect(
+      (input.$defs.Request.properties.fields.items as { anyOf: unknown[] }).anyOf,
+    ).toHaveLength(2);
   });
 });

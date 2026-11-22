@@ -1,4 +1,5 @@
-import { loosen, loosenDefs } from "./schema";
+import type { JsonSchema } from "../registry/types";
+import { loosen, loosenDefs, replaceRefUnions } from "./schema";
 import { HINTS, type Overrides } from "./types";
 
 const WORKFLOW_STEP =
@@ -12,6 +13,27 @@ const trimWorkflowSteps = (schema: Parameters<typeof loosenDefs>[0]) =>
 
 const trimBroadcastSteps = (schema: Parameters<typeof loosen>[0]) =>
   loosen(schema, "/properties/broadcast/properties/steps/items", BROADCAST_STEP);
+
+const MESSAGE_TYPE_FIELD = {
+  type: "object",
+  additionalProperties: true,
+  description:
+    'A field: key, label, type (text, textarea, markdown, boolean, select, multi_select, number, color, image, url, button, json or list) and settings, which depend on the type. Call learn with topic "message-types" for every field type\'s schema.',
+};
+
+/**
+ * Runs on every Management API tool before its own override. Message types
+ * and partials repeat an inline union of 13 field types (~10K characters);
+ * this swaps it for one loose field that names the message-types topic, so a
+ * new endpoint that takes fields is trimmed too.
+ */
+export function trimMapiSchema(schema: JsonSchema): JsonSchema {
+  return replaceRefUnions(
+    schema,
+    (name) => /^MessageType[A-Za-z]+Field$/.test(name),
+    MESSAGE_TYPE_FIELD,
+  );
+}
 
 /**
  * Management API overrides, keyed by generated name.

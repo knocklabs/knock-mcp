@@ -120,3 +120,38 @@ function followRef(node: SchemaNode, all: SchemaNode): SchemaNode {
   }
   return current;
 }
+
+/**
+ * Replaces every `anyOf`/`oneOf` whose branches are all `$ref`s to defs that
+ * `matches` accepts (anywhere, including inside `$defs`) with `replacement`,
+ * then prunes the defs left unreferenced. Use it for inline unions the spec
+ * repeats across endpoints without naming them.
+ */
+export function replaceRefUnions(
+  schema: JsonSchema,
+  matches: (defName: string) => boolean,
+  replacement: JsonSchema,
+): JsonSchema {
+  const isMatchingUnion = (node: SchemaNode): boolean =>
+    ["anyOf", "oneOf"].some((key) => {
+      const branches = node[key];
+      return (
+        Array.isArray(branches) &&
+        branches.length > 0 &&
+        branches.every(
+          (branch) =>
+            isNode(branch) &&
+            typeof branch.$ref === "string" &&
+            branch.$ref.startsWith("#/$defs/") &&
+            matches(branch.$ref.slice("#/$defs/".length)),
+        )
+      );
+    });
+  const visit = (node: unknown): unknown => {
+    if (Array.isArray(node)) return node.map(visit);
+    if (!isNode(node)) return node;
+    if (isMatchingUnion(node)) return clone(replacement);
+    return Object.fromEntries(Object.entries(node).map(([key, value]) => [key, visit(value)]));
+  };
+  return pruneDefs(visit(clone(schema)) as JsonSchema);
+}
