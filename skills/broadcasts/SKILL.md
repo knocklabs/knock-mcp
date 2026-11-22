@@ -14,7 +14,7 @@ A broadcast is a one-off send: it runs its steps once for every member of its au
 - `cancel_broadcast` returns a scheduled broadcast to draft.
 - `status` is `draft`, `scheduled` or `sent`. Only a draft can be sent, and a sent broadcast can't be sent again.
 
-Sending messages a whole audience and can't be undone, so confirm with the user before `send_broadcast`, and say who it will reach. Schedule with `send_at` rather than by setting `scheduled_at` in the body.
+Sending messages a whole audience and can't be undone, so it needs confirmation: call `send_broadcast_prepare` first. It looks up the broadcast and returns who it will reach and a `confirmation_token`. Show that to the user, and only if they confirm, call `send_broadcast` with the same arguments and the token. Schedule with `send_at` rather than by setting `scheduled_at` in the body.
 
 ## Building and editing
 

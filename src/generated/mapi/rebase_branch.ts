@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "PUT",
   "path": "/v1/branches/{branch_slug}/rebase",
   "title": "Rebase a branch",
-  "description": "Rebases a branch onto the development environment, bringing in new and updated resources while preserving commits made on the branch.",
+  "description": "Rebases a branch onto the development environment, bringing in new and updated resources while preserving commits made on the branch.\n\nNeeds confirmation: call rebase_branch_prepare first, show the user what it returns, and only call this tool once they confirm, with the same arguments plus the confirmation_token it gave.",
   "toolset": "version_control",
   "annotations": {
     "readOnlyHint": false,
@@ -28,11 +28,16 @@ const tool: GeneratedTool = {
       "environment": {
         "type": "string",
         "description": "The environment slug. When omitted, the account's default environment is used."
+      },
+      "confirmation_token": {
+        "type": "string",
+        "description": "The token from rebase_branch_prepare, after the user confirms. It works once, for these exact arguments, for 15 minutes."
       }
     },
     "additionalProperties": false,
     "required": [
-      "branch_slug"
+      "branch_slug",
+      "confirmation_token"
     ]
   },
   "args": {
@@ -47,7 +52,8 @@ const tool: GeneratedTool = {
     "environment": false
   },
   "trimmed": false,
-  "execOnly": false
+  "execOnly": false,
+  "confirm": true
 };
 
 export default tool;

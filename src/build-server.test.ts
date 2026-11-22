@@ -434,6 +434,130 @@ describe("exec mode", () => {
   });
 });
 
+describe("confirmation", () => {
+  const tokenFrom = (result: unknown) => /"confirmation_token": "([^"]+)"/.exec(text(result))?.[1];
+
+  it("previews a broadcast send, then sends only with that token, once", async () => {
+    respond = (call) =>
+      call.method === "GET"
+        ? Response.json({
+            key: "sale",
+            name: "Spring sale",
+            status: "draft",
+            target_audience_key: null,
+          })
+        : Response.json({ status: "sent" });
+    const { client } = await connect(
+      serviceTokenProps({ mcpConfig: { toolsets: ["broadcasts"] } }),
+    );
+    const names = (await client.listTools()).tools.map((t) => t.name);
+    expect(names).toEqual(expect.arrayContaining(["send_broadcast", "send_broadcast_prepare"]));
+
+    const unconfirmed = (await client.callTool({
+      name: "send_broadcast",
+      arguments: { broadcast_key: "sale", confirmation_token: "made-up" },
+    })) as CallToolResult;
+    expect(unconfirmed.isError).toBe(true);
+    expect(calls).toHaveLength(0);
+
+    const preview = await client.callTool({
+      name: "send_broadcast_prepare",
+      arguments: { broadcast_key: "sale" },
+    });
+    expect(text(preview)).toContain('Sends the broadcast "Spring sale" now to EVERY user');
+    expect(calls.map((c) => c.method)).toEqual(["GET"]);
+    const token = tokenFrom(preview);
+    expect(token).toBeTruthy();
+
+    const changed = (await client.callTool({
+      name: "send_broadcast",
+      arguments: { broadcast_key: "other", confirmation_token: token },
+    })) as CallToolResult;
+    expect(text(changed)).toContain("arguments differ");
+
+    const sent = (await client.callTool({
+      name: "send_broadcast",
+      arguments: { broadcast_key: "sale", confirmation_token: token },
+    })) as CallToolResult;
+    expect(sent.isError).toBeUndefined();
+    expect(calls.at(-1)).toMatchObject({
+      method: "PUT",
+      url: "https://control.knock.test/v1/broadcasts/sale/send",
+    });
+
+    const again = (await client.callTool({
+      name: "send_broadcast",
+      arguments: { broadcast_key: "sale", confirmation_token: token },
+    })) as CallToolResult;
+    expect(text(again)).toContain("already used or expired");
+  });
+
+  it("stops at the prepare step when the record doesn't exist", async () => {
+    respond = (call) =>
+      call.url.includes("/exchange")
+        ? Response.json({ api_key: "sk" })
+        : Response.json({ message: "not found" }, { status: 404 });
+    const { client } = await connect(
+      serviceTokenProps({ mcpConfig: { toolsets: ["recipients"] } }),
+    );
+
+    const preview = (await client.callTool({
+      name: "delete_user_prepare",
+      arguments: { user_id: "ghost" },
+    })) as CallToolResult;
+    expect(preview.isError).toBe(true);
+    expect(text(preview)).toContain('There\'s no user "ghost"');
+    expect(calls.filter((c) => c.method === "DELETE")).toHaveLength(0);
+  });
+
+  it("lists the commits a promotion would move", async () => {
+    respond = (call) => {
+      if (call.url.includes("/v1/environments"))
+        return Response.json({
+          entries: [
+            { slug: "production", order: 2 },
+            { slug: "development", order: 0 },
+            { slug: "staging", order: 1 },
+          ],
+        });
+      return Response.json({
+        entries: [
+          {
+            commit_message: "New welcome copy",
+            resource: { type: "workflow", identifier: "welcome" },
+          },
+        ],
+        page_info: { after: null },
+      });
+    };
+    const { client } = await connect(serviceTokenProps());
+
+    const preview = await client.callTool({
+      name: "promote_all_commits_prepare",
+      arguments: { to_environment: "production" },
+    });
+    expect(text(preview)).toContain("Promotes 1 commit from the staging environment to production");
+    expect(text(preview)).toContain("- workflow welcome: New welcome copy");
+    expect(calls.at(-1)?.url).toContain("environment=staging");
+  });
+
+  it("requires the token through exec_write too, and hides both tools when read-only", async () => {
+    const exec = await connect(serviceTokenProps({ mcpConfig: { mode: "exec" } }));
+    const result = (await exec.client.callTool({
+      name: "exec_write",
+      arguments: { command: "call", tool: "rebase_branch", args: { branch_slug: "my-branch" } },
+    })) as CallToolResult;
+    expect(result.isError).toBe(true);
+    expect(text(result)).toContain("rebase_branch_prepare");
+    expect(calls).toHaveLength(0);
+
+    const readonly = await connect(serviceTokenProps({ mcpConfig: { readonly: true } }));
+    const names = (await readonly.client.listTools()).tools.map((t) => t.name);
+    expect(names).not.toContain("commit_all_changes");
+    expect(names).not.toContain("commit_all_changes_prepare");
+  });
+});
+
 describe("learn", () => {
   it("lists topics, and serves a topic and its files", async () => {
     const { client, instructions } = await connect(serviceTokenProps());

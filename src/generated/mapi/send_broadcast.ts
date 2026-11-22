@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "PUT",
   "path": "/v1/broadcasts/{broadcast_key}/send",
   "title": "Send a broadcast",
-  "description": "Sends a broadcast immediately or schedules it to send at a future time (send_at, ISO 8601 UTC, at least 60 seconds ahead). It messages the broadcast's whole audience, or every user when it has no target_audience_key, and can't be undone, so confirm with the user first. Only a draft can be sent; cancel_broadcast returns a scheduled one to draft.",
+  "description": "Sends a broadcast immediately or schedules it to send at a future time (send_at, ISO 8601 UTC, at least 60 seconds ahead). It messages the broadcast's whole audience, or every user when it has no target_audience_key, and can't be undone, so confirm with the user first. Only a draft can be sent; cancel_broadcast returns a scheduled one to draft.\n\nNeeds confirmation: call send_broadcast_prepare first, show the user what it returns, and only call this tool once they confirm, with the same arguments plus the confirmation_token it gave.",
   "toolset": "broadcasts",
   "annotations": {
     "readOnlyHint": false,
@@ -37,11 +37,16 @@ const tool: GeneratedTool = {
       "branch": {
         "type": "string",
         "description": "The slug of a branch to use. When `environment` is omitted, the branch is resolved from Development after the account default is injected. When `environment` is supplied, it must be `\"development\"`."
+      },
+      "confirmation_token": {
+        "type": "string",
+        "description": "The token from send_broadcast_prepare, after the user confirms. It works once, for these exact arguments, for 15 minutes."
       }
     },
     "additionalProperties": false,
     "required": [
-      "broadcast_key"
+      "broadcast_key",
+      "confirmation_token"
     ]
   },
   "args": {
@@ -59,7 +64,8 @@ const tool: GeneratedTool = {
     "environment": false
   },
   "trimmed": false,
-  "execOnly": false
+  "execOnly": false,
+  "confirm": true
 };
 
 export default tool;

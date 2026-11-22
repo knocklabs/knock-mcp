@@ -144,12 +144,12 @@ export const apiOverrides: Overrides = {
   bulk_set_objects: { annotations: HINTS.acts },
   set_tenant: { annotations: HINTS.overwrites },
   bulk_set_tenants: { annotations: HINTS.acts },
-  delete_user: { annotations: HINTS.overwrites },
-  delete_object: { annotations: HINTS.overwrites },
-  delete_tenant: { annotations: HINTS.overwrites },
-  bulk_delete_users: { annotations: HINTS.acts },
-  bulk_delete_objects: { annotations: HINTS.acts },
-  bulk_delete_tenants: { annotations: HINTS.acts },
+  delete_user: { annotations: HINTS.overwrites, confirm: true },
+  delete_object: { annotations: HINTS.overwrites, confirm: true },
+  delete_tenant: { annotations: HINTS.overwrites, confirm: true },
+  bulk_delete_users: { annotations: HINTS.acts, confirm: true },
+  bulk_delete_objects: { annotations: HINTS.acts, confirm: true },
+  bulk_delete_tenants: { annotations: HINTS.acts, confirm: true },
 
   // Audiences and subscriptions.
   add_audience_members: { annotations: HINTS.creates },

@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "POST",
   "path": "/v1/objects/{collection}/bulk/delete",
   "title": "Bulk delete objects",
-  "description": "Bulk deletes objects from the specified collection.",
+  "description": "Bulk deletes objects from the specified collection.\n\nNeeds confirmation: call bulk_delete_objects_prepare first, show the user what it returns, and only call this tool once they confirm, with the same arguments plus the confirmation_token it gave.",
   "toolset": "recipients",
   "annotations": {
     "readOnlyHint": false,
@@ -35,12 +35,17 @@ const tool: GeneratedTool = {
       "environment": {
         "type": "string",
         "description": "Knock environment slug to run against, e.g. development or production. Omit to use the account's default environment."
+      },
+      "confirmation_token": {
+        "type": "string",
+        "description": "The token from bulk_delete_objects_prepare, after the user confirms. It works once, for these exact arguments, for 15 minutes."
       }
     },
     "additionalProperties": false,
     "required": [
       "collection",
-      "object_ids"
+      "object_ids",
+      "confirmation_token"
     ]
   },
   "args": {
@@ -55,7 +60,8 @@ const tool: GeneratedTool = {
     "environment": true
   },
   "trimmed": false,
-  "execOnly": false
+  "execOnly": false,
+  "confirm": true
 };
 
 export default tool;

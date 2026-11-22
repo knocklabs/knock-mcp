@@ -22,7 +22,7 @@ To commit:
 - `commit: true` (with `commit_message`) on the `upsert_*` call commits that one resource as it saves.
 - `commit_all_changes` commits uncommitted changes in an environment. Scope it with `resource_type` (one or several) and `resource_id`; **without them it commits every change in the environment**, including other people's.
 
-Always ask before committing or promoting, say exactly what will be published, and confirm it afterwards with `list_commits`. To throw away uncommitted changes, `discard_workflow_changes` and `discard_partial_changes` return a resource to its last commit.
+Always ask before committing or promoting, say exactly what will be published, and confirm it afterwards with `list_commits`. `commit_all_changes`, `promote_all_commits` and `rebase_branch` enforce this: each needs a `confirmation_token` from its `_prepare` tool (`commit_all_changes_prepare` and so on), which describes the change (for a promotion, the commits that will move) for you to show the user first. `commit: true` on a single `upsert_*` doesn't need one, but still ask. To throw away uncommitted changes, `discard_workflow_changes` and `discard_partial_changes` return a resource to its last commit.
 
 ### Order matters
 

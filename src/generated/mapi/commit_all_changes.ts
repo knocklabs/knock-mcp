@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "PUT",
   "path": "/v1/commits",
   "title": "Commit all changes",
-  "description": "Commit all changes across all resources in the given environment. Without resource_type (and resource_id) it commits every uncommitted change in the environment, including other people's, so scope it and ask the user first. When writes are limited to development, this endpoint accepts the development environment. Learn topic \"version-control\" covers what to commit and in what order.",
+  "description": "Commit all changes across all resources in the given environment. Without resource_type (and resource_id) it commits every uncommitted change in the environment, including other people's, so scope it and ask the user first. When writes are limited to development, this endpoint accepts the development environment. Learn topic \"version-control\" covers what to commit and in what order.\n\nNeeds confirmation: call commit_all_changes_prepare first, show the user what it returns, and only call this tool once they confirm, with the same arguments plus the confirmation_token it gave.",
   "toolset": "version_control",
   "annotations": {
     "readOnlyHint": false,
@@ -74,9 +74,16 @@ const tool: GeneratedTool = {
       "resource_id": {
         "type": "string",
         "description": "Filter changes to commit by resource identifier. Must be used together with resource_type."
+      },
+      "confirmation_token": {
+        "type": "string",
+        "description": "The token from commit_all_changes_prepare, after the user confirms. It works once, for these exact arguments, for 15 minutes."
       }
     },
-    "additionalProperties": false
+    "additionalProperties": false,
+    "required": [
+      "confirmation_token"
+    ]
   },
   "args": {
     "path": [],
@@ -93,7 +100,8 @@ const tool: GeneratedTool = {
     "environment": false
   },
   "trimmed": false,
-  "execOnly": false
+  "execOnly": false,
+  "confirm": true
 };
 
 export default tool;

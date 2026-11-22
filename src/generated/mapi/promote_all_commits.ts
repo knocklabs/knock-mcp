@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "PUT",
   "path": "/v1/commits/promote",
   "title": "Promote all changes",
-  "description": "Promote all changes across all resources to the target environment from its preceding environment, unless scoped with resource_type and resource_id. Promoting to production changes what users get, so confirm with the user first. With to_environment \"development\" and a branch, this merges the branch. Learn topic \"version-control\".",
+  "description": "Promote all changes across all resources to the target environment from its preceding environment, unless scoped with resource_type and resource_id. Promoting to production changes what users get, so confirm with the user first. With to_environment \"development\" and a branch, this merges the branch. Learn topic \"version-control\".\n\nNeeds confirmation: call promote_all_commits_prepare first, show the user what it returns, and only call this tool once they confirm, with the same arguments plus the confirmation_token it gave.",
   "toolset": "version_control",
   "annotations": {
     "readOnlyHint": false,
@@ -66,11 +66,16 @@ const tool: GeneratedTool = {
       "resource_id": {
         "type": "string",
         "description": "Filter commits to promote by resource identifier. Must be used together with resource_type."
+      },
+      "confirmation_token": {
+        "type": "string",
+        "description": "The token from promote_all_commits_prepare, after the user confirms. It works once, for these exact arguments, for 15 minutes."
       }
     },
     "additionalProperties": false,
     "required": [
-      "to_environment"
+      "to_environment",
+      "confirmation_token"
     ]
   },
   "args": {
@@ -86,7 +91,8 @@ const tool: GeneratedTool = {
     "environment": false
   },
   "trimmed": false,
-  "execOnly": false
+  "execOnly": false,
+  "confirm": true
 };
 
 export default tool;

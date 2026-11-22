@@ -56,6 +56,8 @@ The MCP URL decides which tools a connection sees. With no parameters you get th
 | `readonly` | `true` or `false` | `false` |
 | `mode` | `tools` (one tool per endpoint) or `exec` (`exec_read` / `exec_write`, which find and call tools on demand) | `tools` |
 
+Irreversible or wide-reaching actions need confirmation, as in PostHog's server: `send_broadcast`, `commit_all_changes`, `promote_all_commits`, `rebase_branch`, and deleting users, objects and tenants (single and bulk). Each has a read-only `<name>_prepare` tool that looks up what will be affected and returns a preview and a one-time `confirmation_token` (bound to the tool and its exact arguments, valid for 15 minutes in that session); the tool itself only runs with that token. Clients can allow the prepare step freely and still ask before the action.
+
 Each parameter also works as a header (`X-Knock-Toolsets`, `X-Knock-Tools`, `X-Knock-Exclude-Tools`, `X-Knock-Readonly`, `X-Knock-Mode`); the query string wins when both are set. Changing them means editing the URL and reconnecting.
 
 ```

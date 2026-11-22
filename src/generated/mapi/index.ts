@@ -16,6 +16,7 @@ import attach_goal from "./attach_goal";
 import cancel_broadcast from "./cancel_broadcast";
 import clone_goal from "./clone_goal";
 import commit_all_changes from "./commit_all_changes";
+import commit_all_changes_prepare from "./commit_all_changes_prepare";
 import create_asset from "./create_asset";
 import create_branch from "./create_branch";
 import create_webhook from "./create_webhook";
@@ -91,8 +92,10 @@ import preview_partial from "./preview_partial";
 import preview_template from "./preview_template";
 import preview_workflow_template from "./preview_workflow_template";
 import promote_all_commits from "./promote_all_commits";
+import promote_all_commits_prepare from "./promote_all_commits_prepare";
 import promote_one_commit from "./promote_one_commit";
 import rebase_branch from "./rebase_branch";
+import rebase_branch_prepare from "./rebase_branch_prepare";
 import rehearse_source from "./rehearse_source";
 import remove_member from "./remove_member";
 import request_asset_upload from "./request_asset_upload";
@@ -101,6 +104,7 @@ import run_test_broadcast from "./run_test_broadcast";
 import run_test_workflow from "./run_test_workflow";
 import run_warehouse_sync from "./run_warehouse_sync";
 import send_broadcast from "./send_broadcast";
+import send_broadcast_prepare from "./send_broadcast_prepare";
 import unarchive_guide from "./unarchive_guide";
 import unarchive_partial from "./unarchive_partial";
 import unarchive_reusable_request from "./unarchive_reusable_request";
@@ -154,6 +158,7 @@ export const tools: GeneratedTool[] = [
   cancel_broadcast,
   clone_goal,
   commit_all_changes,
+  commit_all_changes_prepare,
   create_asset,
   create_branch,
   create_webhook,
@@ -229,8 +234,10 @@ export const tools: GeneratedTool[] = [
   preview_template,
   preview_workflow_template,
   promote_all_commits,
+  promote_all_commits_prepare,
   promote_one_commit,
   rebase_branch,
+  rebase_branch_prepare,
   rehearse_source,
   remove_member,
   request_asset_upload,
@@ -239,6 +246,7 @@ export const tools: GeneratedTool[] = [
   run_test_workflow,
   run_warehouse_sync,
   send_broadcast,
+  send_broadcast_prepare,
   unarchive_guide,
   unarchive_partial,
   unarchive_reusable_request,

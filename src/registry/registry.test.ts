@@ -38,8 +38,11 @@ function manifest(api: "mapi" | "api"): string {
       t.name !== t.specName ? `renamed from ${t.specName}` : "",
       t.trimmed ? "schema trimmed" : "",
       t.execOnly ? "exec-only" : "",
+      t.confirm ? `needs confirmation (${t.name}_prepare)` : "",
+      t.prepares ? `prepares ${t.prepares}` : "",
     ].filter(Boolean);
-    return `| \`${t.name}\` | ${t.method} \`${t.path}\` | ${t.toolset} | ${hints(t)} | ${estimateTokens([t]).toLocaleString("en-US")} | ${notes.join("; ")} |`;
+    const endpoint = `${t.method} \`${t.path}\``;
+    return `| \`${t.name}\` | ${t.prepares ? `preview of ${endpoint}` : endpoint} | ${t.toolset} | ${hints(t)} | ${estimateTokens([t]).toLocaleString("en-US")} | ${notes.join("; ")} |`;
   });
 
   return [
