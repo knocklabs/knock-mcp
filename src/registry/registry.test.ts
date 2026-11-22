@@ -139,6 +139,28 @@ describe("registry", () => {
     for (const tool of registry.tools) walk(tool.fullInputSchema, tool.name);
     expect([...new Set(found)]).toEqual([]);
   });
+
+  it("advertises compact recipient and tenant defs, except where setting the record is the point", () => {
+    const defsOf = (name: string) =>
+      Object.keys((registry.byName.get(name)?.inputSchema.$defs ?? {}) as object);
+    const full = ["TenantRequest", "InlineIdentifyUserRequest", "InlineIdentifyObjectRequest"];
+
+    for (const tool of registry.tools.filter((t) => t.api === "api")) {
+      const uses = ["RecipientReference", "RecipientRequest", "InlineTenantRequest"].filter((n) =>
+        defsOf(tool.name).includes(n),
+      );
+      if (!uses.length || tool.name === "bulk_set_tenants") continue;
+      expect(
+        defsOf(tool.name).filter((n) => full.includes(n)),
+        tool.name,
+      ).toEqual([]);
+    }
+    expect(defsOf("bulk_set_tenants")).toContain("TenantRequest");
+    // Exec mode still serves the full generated schema.
+    expect(
+      Object.keys(registry.byName.get("trigger_workflow")?.fullInputSchema.$defs as object),
+    ).toContain("TenantRequest");
+  });
 });
 
 describe("buildRegistry", () => {

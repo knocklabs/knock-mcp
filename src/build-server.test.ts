@@ -236,6 +236,36 @@ describe("tools mode", () => {
     expect(JSON.parse(calls.at(-1)?.body ?? "{}")).toMatchObject({ actor: null });
   });
 
+  it("accepts inline recipients and tenants through the compact schemas", async () => {
+    respond = (call) =>
+      call.url.includes("/exchange")
+        ? Response.json({ api_key: "sk" })
+        : Response.json({ workflow_run_id: "run-1" });
+    const { client } = await connect(
+      serviceTokenProps({ mcpConfig: { toolsets: [], tools: ["trigger_workflow"] } }),
+    );
+
+    const args = {
+      key: "welcome",
+      recipients: [
+        "user-1",
+        { id: "user-2", email: "user-2@example.com", name: "User Two" },
+        { id: "project-1", collection: "projects", name: "Project" },
+      ],
+      tenant: { id: "acme", name: "Acme", plan: "enterprise" },
+    };
+    const result = (await client.callTool({
+      name: "trigger_workflow",
+      arguments: args,
+    })) as CallToolResult;
+
+    expect(result.isError, text(result)).toBeUndefined();
+    expect(JSON.parse(calls.at(-1)?.body ?? "{}")).toMatchObject({
+      recipients: args.recipients,
+      tenant: args.tenant,
+    });
+  });
+
   it("encodes array query params the way the Knock SDKs do", async () => {
     respond = (call) =>
       call.url.includes("/exchange")
