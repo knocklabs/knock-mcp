@@ -38,24 +38,39 @@ Add to your Claude Desktop config (`~/Library/Application Support/Claude/claude_
 }
 ```
 
-On first connection, your browser will open to authorize and select which capabilities to grant.
+On first connection, your browser will open to sign in to Knock and approve the client.
 
 ## Capabilities
 
-When connecting, you choose exactly which tool groups to enable. **By default**, **Management API (code mode)**, **Knock agent**, **Debug**, and **Documentation** are on. **Manage data** and the deprecated classic per-resource tools remain opt-in.
+Each Knock API endpoint is its own tool, generated from the [Management API](https://control.knock.app/v1/openapi) and [public API](https://api.knock.app/v1/openapi) OpenAPI specs, with read-only, destructive and idempotent hints so clients can decide what to confirm. Hand-written tools add documentation search and Knock's hosted agent.
 
-| Group | Description |
-|---|---|
-| **Management API (code mode)** | `search_mapi`, `execute_mapi_read` (GET), and `execute_mapi_write` (POST/PUT/PATCH/DELETE when Manage is enabled) — explore the [OpenAPI spec](https://control.knock.app/v1/openapi) and call the Knock Management API from sandboxed JavaScript ([Code Mode](https://blog.cloudflare.com/code-mode-mcp/)). On connect, choose **Read only** or **Read & write**. A future **public API** variant will use the `search_api` / `execute_api_read` / `execute_api_write` prefix. |
-| **Manage resources** | Create and manage notification workflows, channels, templates, email layouts, partials, and other configuration (classic toolkit) |
-| **Commits** | Commit and promote changes across environments |
-| **Debug** | Inspect environments and view sent message logs |
-| **Manage data** | Manage users, tenants, and object data |
-| **Documentation** | Search Knock documentation and guides |
+The MCP URL decides which tools a connection sees. With no parameters you get the core toolsets (`workflows`, `commits`, `docs`, `agent`) with writes on.
+
+| Parameter | Values | Default |
+|---|---|---|
+| `toolsets` | Toolset keys, comma-separated, or `all` | `workflows,commits,docs,agent` |
+| `tools` | Tool names, added on top of `toolsets` | none |
+| `exclude_tools` | Tool names, removed last | none |
+| `readonly` | `true` or `false` | `false` |
+| `mode` | `tools` (one tool per endpoint) or `exec` (`exec_read` / `exec_write`, which find and call tools on demand) | `tools` |
+
+Each parameter also works as a header (`X-Knock-Toolsets`, `X-Knock-Tools`, `X-Knock-Exclude-Tools`, `X-Knock-Readonly`, `X-Knock-Mode`); the query string wins when both are set. Changing them means editing the URL and reconnecting.
+
+```
+https://mcp.knock.app/mcp                                          # core set
+https://mcp.knock.app/mcp?toolsets=workflows,commits&readonly=true
+https://mcp.knock.app/mcp?toolsets=all&mode=exec                   # everything, through exec
+```
+
+Toolsets: Management API `workflows`, `broadcasts`, `guides`, `templates`, `commits`, `channels`, `data_sources`, `preference_center`, `account`; public API `users`, `objects`, `tenants`, `messages`, `workflow_runs`, `schedules`, `audience_members`, `guide_engagement`, `providers`, `bulk_operations`; hand-written `docs` and `agent`. Every generated tool is listed in [docs/tools-mapi.md](docs/tools-mapi.md) and [docs/tools-api.md](docs/tools-api.md).
+
+Public API tools take an optional `environment` argument. The server exchanges your session for that environment's secret key and never shows the key to the model.
+
+Connections authorized before v2 keep the tools they chose on the old consent screen until their URL sets a parameter; code-mode selections map to exec mode.
 
 ## Authentication
 
-Interactive clients should use **OAuth 2.1 + PKCE** via Knock's AuthKit. When you first connect, you'll be directed to authorize the connection and select which capabilities to grant. The MCP server exchanges tokens with Knock's API on your behalf.
+Interactive clients should use **OAuth 2.1 + PKCE** via Knock's AuthKit. When you first connect, you'll be directed to sign in and approve the client. The MCP server exchanges tokens with Knock's API on your behalf.
 
 ### Service token (CI / headless)
 
@@ -76,7 +91,7 @@ This is token passthrough: the same Management API token authenticates the MCP s
 }
 ```
 
-Service-token sessions skip the consent screen and enable **all** MCP tool groups (Management API code mode with read/write, the Knock agent, resource management, commits, debug, data management, and documentation). Least privilege comes from the token's Management API scopes, not MCP checkboxes. OAuth consent still uses the default subset unless the user explicitly selects more.
+Service-token sessions use the same URL parameters and defaults as OAuth sessions; set them in the URL or as headers. Least privilege comes from the token's Management API scopes.
 
 ## Self-Hosting & Local Development
 
@@ -122,14 +137,15 @@ cp .dev.vars.example .dev.vars
 | Variable | Description |
 |---|---|
 | `KNOCK_AUTH_URL` | Your Knock AuthKit domain (e.g. `https://your-app.authkit.app`) |
-| `KNOCK_CONTROL_URL` | Management API control plane (e.g. `https://control.knock.app`) — used for Code Mode OpenAPI fetch and `execute_mapi_read` / `execute_mapi_write` |
+| `KNOCK_DASHBOARD_URL` | Knock dashboard URL (e.g. `https://dashboard.knock.app`) |
+| `KNOCK_CONTROL_URL` | Management API control plane (e.g. `https://control.knock.app`) — Management API tools and API key exchange |
+| `KNOCK_API_URL` | Public API (e.g. `https://api.knock.app`) — public API tools |
+| `COOKIE_ENCRYPTION_KEY` | Random 32-byte hex string — generate with `openssl rand -hex 32` |
 | `DEV_ORIGIN` | Set to `http://localhost:8788` for local dev only |
 | `POSTHOG_PROJECT_TOKEN` | PostHog project token (`phc_…`) for MCP analytics; leave unset to disable analytics |
 | `POSTHOG_HOST` | PostHog ingestion host; defaults to `https://us.i.posthog.com` (use `https://eu.i.posthog.com` for EU projects) |
 | `SENTRY_DSN` | Sentry DSN for error reporting; leave blank to disable |
 | `INFRA_ENV` | Tag attached to Sentry events (`development`, `staging`, `production`) |
-
-**Dynamic Worker loader (Code Mode):** this Worker declares a [`worker_loaders`](https://developers.cloudflare.com/workers/runtime-apis/bindings/worker-loader/) binding named `LOADER` in [`wrangler.jsonc`](wrangler.jsonc) for [`@cloudflare/codemode`](https://github.com/cloudflare/agents/tree/main/packages/codemode). Use a current `compatibility_date` and a recent `wrangler` / Workers runtime.
 
 Production URLs are set in [`wrangler.jsonc`](wrangler.jsonc) under `vars`. Override them
 for other deployment environments as needed.
@@ -243,19 +259,19 @@ wrangler secret put KNOCK_OAUTH_CLIENT_SECRET --env dev
 ```
 MCP Client (e.g. Cursor, Claude Desktop)
     │
-    │  OAuth 2.1 + PKCE with Knock AuthKit (signin.knock.app)
-    ▼  AuthKit access token as a bearer
-Cloudflare Worker (this repo) — resource server
-    │  ├─ /mcp                                      — MCP endpoint (stateless)
-    │  ├─ /.well-known/oauth-protected-resource     — points clients at AuthKit
-    │       search_mapi / execute_mapi_read / execute_mapi_write  — Code Mode
-    │       optional classic toolkit tools
+    ▼ OAuth 2.1 + PKCE
+Cloudflare Worker (this repo)
+    │  ├─ /mcp          — MCP endpoint (Durable Object)
+    │  ├─ /authorize    — OAuth client approval
+    │  └─ /callback     — Token exchange with Knock AuthKit
+    │       one generated tool per endpoint (tools mode) or exec_read / exec_write (exec mode)
+    │       search_documentation, start_knock_agent, get_knock_agent
     │
     ▼
 Knock Management API (control.knock.app) and other Knock APIs
 ```
 
-The worker is deployed on Cloudflare Workers and serves MCP 2026-07-28 and the 2025-era protocols from one stateless endpoint: each request builds its own server, and nothing is kept between requests. The `KnockMCP` Durable Object that used to hold sessions is empty, and stays only so a rollback works. It is an OAuth resource server only: MCP clients register, sign in and consent with AuthKit directly, and the worker swaps each AuthKit token for a short-lived Control token (RFC 8693 token exchange). **Code Mode** uses [`@cloudflare/codemode`](https://github.com/cloudflare/agents/tree/main/packages/codemode) with a [Worker Loader](https://developers.cloudflare.com/workers/runtime-apis/bindings/worker-loader/) so LLM-generated code runs in an isolated sub-worker; `mapi.request()` on the host applies that Control token to the Management API.
+The worker is deployed on Cloudflare Workers with Durable Objects for stateful MCP sessions. It acts as both the OAuth authorization server (to MCP clients) and an OAuth client (to Knock's AuthKit). Dynamic client registration means the worker registers itself with AuthKit at runtime — no static client IDs or pre-registered redirect URIs needed. Tools are generated from committed OpenAPI snapshots in [`openapi/`](openapi) by `npm run generate` (`npm run generate -- --refresh` fetches fresh specs first) into `src/generated/`. Hand-tuned changes (renames, descriptions, hints, toolsets, schema trims) live in [`src/overrides/`](src/overrides) and are merged at runtime by [`src/registry`](src/registry/index.ts). Write tools only ship once an override reviews their hints.
 
 ## License
 

@@ -4,11 +4,6 @@
   "main": "src/index.ts",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "compatibility_date": "2025-02-01",
-  "worker_loaders": [
-    {
-      "binding": "LOADER"
-    }
-  ],
   "migrations": [
     {
       "new_sqlite_classes": ["KnockMCP"],
@@ -46,9 +41,7 @@
     "KNOCK_AUTH_URL": "https://signin.knock.app",
     "INFRA_ENV": "production",
     "KNOCK_CONTROL_URL": "https://control.knock.app",
-    "KNOCK_EU1_CONTROL_URL": "https://control.eu.knock.app",
-    "KNOCK_SERVED_SITES": "us1",
-    "MCP_ORIGIN": "https://mcp.knock.app",
+    "KNOCK_API_URL": "https://api.knock.app",
     "POSTHOG_HOST": "https://us.i.posthog.com"
   },
   "observability": {

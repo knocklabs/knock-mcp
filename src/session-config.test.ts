@@ -1,0 +1,172 @@
+import { describe, expect, it } from "vitest";
+
+import { DEFAULT_TOOLSETS, TOOLSETS } from "./overrides/toolsets";
+import {
+  parseUrlConfig,
+  resolveSessionConfig,
+  selectTools,
+  type SessionConfig,
+} from "./session-config";
+
+const request = (query: string, headers: Record<string, string> = {}) =>
+  new Request(`https://mcp.knock.app/mcp${query}`, { headers });
+
+describe("parseUrlConfig", () => {
+  it("returns nothing for a bare URL", () => {
+    expect(parseUrlConfig(request(""))).toEqual({});
+  });
+
+  it("reads every parameter from the query string", () => {
+    expect(
+      parseUrlConfig(
+        request(
+          "?toolsets=workflows,%20commits&tools=get_user&exclude_tools=delete_branch&readonly=true&mode=exec",
+        ),
+      ),
+    ).toEqual({
+      toolsets: ["workflows", "commits"],
+      tools: ["get_user"],
+      excludeTools: ["delete_branch"],
+      readonly: true,
+      mode: "exec",
+    });
+  });
+
+  it("reads headers, with the query string winning on conflict", () => {
+    expect(
+      parseUrlConfig(
+        request("?mode=tools", {
+          "X-Knock-Toolsets": "users",
+          "X-Knock-Mode": "exec",
+          "X-Knock-Readonly": "0",
+        }),
+      ),
+    ).toEqual({ toolsets: ["users"], mode: "tools", readonly: false });
+  });
+
+  it("treats a bare readonly flag as true and reports values it can't parse", () => {
+    expect(parseUrlConfig(request("?readonly"))).toEqual({ readonly: true });
+    expect(parseUrlConfig(request("?readonly=maybe&mode=fast"))).toEqual({
+      invalid: ["readonly=maybe", "mode=fast"],
+    });
+  });
+});
+
+describe("resolveSessionConfig", () => {
+  it("defaults to the core toolsets in tools mode with writes on", () => {
+    expect(resolveSessionConfig({})).toMatchObject({
+      toolsets: DEFAULT_TOOLSETS,
+      readonly: false,
+      mode: "tools",
+      source: "default",
+      warnings: [],
+    });
+  });
+
+  it("expands all and drops unknown toolsets with a warning", () => {
+    const all = resolveSessionConfig({ mcpConfig: { toolsets: ["all"] } });
+    expect(all.toolsets).toHaveLength(TOOLSETS.length);
+
+    const unknown = resolveSessionConfig({ mcpConfig: { toolsets: ["workflows", "nope"] } });
+    expect(unknown.toolsets).toEqual(["workflows"]);
+    expect(unknown.warnings).toEqual(["Ignored unknown toolsets: nope"]);
+  });
+
+  it("passes invalid values through as warnings", () => {
+    expect(resolveSessionConfig({ mcpConfig: { invalid: ["mode=fast"] } }).warnings).toEqual([
+      "Ignored mode=fast: not a valid value",
+    ]);
+  });
+
+  it("maps a v1 code-mode grant onto exec mode when the URL sets nothing", () => {
+    const config = resolveSessionConfig({
+      selectedGroups: ["code-mode-mapi", "knock-agent", "debug", "documentation"],
+      mapiAccessMode: "read",
+    });
+    expect(config).toMatchObject({
+      mode: "exec",
+      readonly: true,
+      source: "v1_grant",
+      keepEvenIfReadonly: ["start_knock_agent", "get_knock_agent"],
+    });
+    expect(config.toolsets).toEqual(
+      expect.arrayContaining(["workflows", "account", "agent", "messages", "docs"]),
+    );
+    expect(config.toolsets).not.toContain("users");
+  });
+
+  it("treats v1 code mode without an access mode as read and write", () => {
+    expect(resolveSessionConfig({ selectedGroups: ["code-mode-mapi"] })).toMatchObject({
+      readonly: false,
+      mode: "exec",
+    });
+  });
+
+  it("maps v1 toolkit groups onto tools mode", () => {
+    expect(
+      resolveSessionConfig({ selectedGroups: ["manage-data", "documentation"] }),
+    ).toMatchObject({
+      toolsets: ["users", "objects", "tenants", "docs"],
+      readonly: false,
+      mode: "tools",
+    });
+  });
+
+  it("lets any URL parameter replace a v1 selection", () => {
+    expect(
+      resolveSessionConfig({ selectedGroups: ["code-mode-mapi"], mcpConfig: { readonly: true } }),
+    ).toMatchObject({ source: "url", toolsets: DEFAULT_TOOLSETS, mode: "tools", readonly: true });
+  });
+
+  it("ignores stale tool groups on service-token sessions", () => {
+    expect(
+      resolveSessionConfig({ authKind: "service_token", selectedGroups: ["code-mode-mapi"] })
+        .source,
+    ).toBe("default");
+  });
+});
+
+describe("selectTools", () => {
+  const tools = [
+    { name: "list_workflows", toolset: "workflows", annotations: { readOnlyHint: true } },
+    { name: "upsert_workflow", toolset: "workflows", annotations: { readOnlyHint: false } },
+    { name: "get_user", toolset: "users", annotations: { readOnlyHint: true } },
+    { name: "start_knock_agent", toolset: "agent", annotations: { readOnlyHint: false } },
+  ];
+  const config = (overrides: Partial<SessionConfig>): SessionConfig => ({
+    toolsets: ["workflows"],
+    tools: [],
+    excludeTools: [],
+    readonly: false,
+    mode: "tools",
+    keepEvenIfReadonly: [],
+    source: "url",
+    warnings: [],
+    ...overrides,
+  });
+  const names = (c: SessionConfig) => selectTools(tools, c).tools.map((t) => t.name);
+
+  it("selects toolsets plus named tools, minus exclusions", () => {
+    expect(names(config({ tools: ["get_user"], excludeTools: ["upsert_workflow"] }))).toEqual([
+      "list_workflows",
+      "get_user",
+    ]);
+  });
+
+  it("hides write tools under readonly, even when named, unless kept", () => {
+    expect(names(config({ readonly: true, tools: ["upsert_workflow"] }))).toEqual([
+      "list_workflows",
+    ]);
+    expect(
+      names(
+        config({ readonly: true, toolsets: ["agent"], keepEvenIfReadonly: ["start_knock_agent"] }),
+      ),
+    ).toEqual(["start_knock_agent"]);
+  });
+
+  it("warns about unknown tool names", () => {
+    expect(
+      selectTools(tools, config({ tools: ["nope"], excludeTools: ["gone"] })).warnings,
+    ).toEqual(["Ignored unknown tools: nope", "Ignored unknown exclude_tools: gone"]);
+  });
+});

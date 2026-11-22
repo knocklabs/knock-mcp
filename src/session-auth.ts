@@ -1,8 +1,7 @@
 import * as Sentry from "@sentry/cloudflare";
 
-import { getControlCredential, type ControlCredentialEnv } from "./control-credential";
-import type { KnockSiteId } from "./knock-sites";
-import type { KnockClientApplicationInfo, MapiAccessMode, Props } from "./types";
+import { getOrRefreshKnockToken } from "./token-store";
+import type { KnockClientApplicationInfo, Props } from "./types";
 
 export const MISSING_SESSION_CREDENTIALS =
   "MCP session missing Knock credentials; please re-authenticate.";
@@ -39,28 +38,21 @@ export function requireSessionAuth(props: SessionCredentialFields | null | undef
   return auth;
 }
 
-/** Build MCP session props for a verified AuthKit access token. */
+/** Build MCP session props after AuthKit sign-in. Tool settings come from the MCP URL, not the grant. */
 export function buildOauthProps(input: {
   subjectToken: string;
   clientId: string;
   site: KnockSiteId;
   userId?: string;
   email?: string;
-  selectedGroups: string[];
-  mapiAccessMode?: MapiAccessMode;
-  readOnlyTools?: boolean;
   clientApplication?: KnockClientApplicationInfo;
 }): Props {
   return {
     authKind: "oauth",
     subjectToken: input.subjectToken,
     clientId: input.clientId,
-    site: input.site,
-    selectedGroups: input.selectedGroups,
     ...(input.userId !== undefined ? { userId: input.userId } : {}),
     ...(input.email !== undefined ? { email: input.email } : {}),
-    ...(input.mapiAccessMode !== undefined ? { mapiAccessMode: input.mapiAccessMode } : {}),
-    ...(input.readOnlyTools ? { readOnlyTools: true } : {}),
     ...(input.clientApplication ? { clientApplication: input.clientApplication } : {}),
   };
 }

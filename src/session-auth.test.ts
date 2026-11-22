@@ -64,20 +64,16 @@ describe("requireSessionAuth", () => {
 });
 
 describe("buildOauthProps", () => {
-  it("omits optional consent fields when they are unset", () => {
+  it("stores identity and tokens only, with no tool selection", () => {
     expect(
       buildOauthProps({
         subjectToken: "authkit-jwt",
         clientId: "client-1",
-        site: "eu1",
-        selectedGroups: ["documentation"],
       }),
     ).toEqual({
       authKind: "oauth",
       subjectToken: "authkit-jwt",
       clientId: "client-1",
-      site: "eu1",
-      selectedGroups: ["documentation"],
     });
   });
 });
