@@ -19,13 +19,17 @@ export interface ToolOverride {
   toolset?: string;
   exclude?: boolean;
   /**
-   * Trims what tools mode advertises. Exec mode still serves the full
-   * generated schema, and the API validates the full request either way.
+   * Trims the advertised schema, applied by the generator. Point anything you
+   * loosen at a `learn` topic (skills/) or a tool that shows the real shape;
+   * the API still validates the full request.
    */
-  inputSchema?: (generated: JsonSchema) => JsonSchema;
+  inputSchema?: SchemaTrim;
 }
 
 export type Overrides = Record<string, ToolOverride>;
+
+/** Rewrites a tool's input schema. */
+export type SchemaTrim = (schema: JsonSchema) => JsonSchema;
 
 /** Annotation presets for reviewed write tools. */
 export const HINTS = {

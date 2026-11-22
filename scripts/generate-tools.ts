@@ -6,15 +6,28 @@
  *
  * Output is data only: src/generated/<api>/<tool>.ts plus an index per API.
  * Hand-tuned behaviour (names, descriptions, hints, toolsets, schema trims)
- * lives in src/overrides/ and is merged at runtime by src/registry.ts.
+ * lives in src/overrides/ and is applied here, so each generated file is the
+ * tool exactly as clients see it.
  *
  * Generation never touches the network unless --refresh is passed, so the
  * output is deterministic and spec changes show up as reviewable diffs.
- * Runs directly on Node 26 (type stripping): keep this file self-contained.
+ * Runs on Node 26 type stripping, with scripts/resolve-ts.mjs resolving the
+ * extensionless imports in src/ (see the generate script in package.json).
  */
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { apiOverrides, trimApiSchema } from "../src/overrides/api";
+import { mapiOverrides } from "../src/overrides/mapi";
+import { TOOLSET_KEYS, toolsetForTag } from "../src/overrides/toolsets";
+import type { Overrides, SchemaTrim } from "../src/overrides/types";
+import {
+  HANDWRITTEN_TOOL_NAMES,
+  INPUT_SCHEMA_CHAR_LIMIT,
+  assertToolName,
+} from "../src/registry/rules";
+import type { GeneratedSkill, GeneratedTool, HttpMethod, JsonSchema } from "../src/registry/types";
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 type JsonObject = { [key: string]: Json };
@@ -30,6 +43,10 @@ interface ApiConfig {
   hiddenQueryParams: string[];
   /** Adds an optional `environment` argument used to pick the API key (public API). */
   environmentArgument: boolean;
+  /** Per-tool overrides from src/overrides/, keyed by spec name. */
+  overrides: Overrides;
+  /** Runs on every tool's schema before its own `inputSchema` override. */
+  trimAll?: SchemaTrim;
 }
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -49,6 +66,7 @@ const APIS: ApiConfig[] = [
     },
     hiddenQueryParams: ["annotate", "hide_uncommitted_changes"],
     environmentArgument: false,
+    overrides: mapiOverrides,
   },
   {
     id: "api",
@@ -60,12 +78,12 @@ const APIS: ApiConfig[] = [
     },
     hiddenQueryParams: [],
     environmentArgument: true,
+    overrides: apiOverrides,
+    trimAll: trimApiSchema,
   },
 ];
 
 const METHODS = ["get", "put", "post", "delete", "patch"] as const;
-const MAX_NAME_LENGTH = 55;
-const NAME_PATTERN = /^[a-zA-Z0-9_-]+$/;
 
 /** Schema keywords dropped from request schemas: they cost tokens and don't constrain input. */
 const DROPPED_KEYWORDS = new Set([
@@ -140,7 +158,7 @@ export function deriveAnnotations(method: string, path: string, name: string): A
   return hints(false, true, false);
 }
 
-class SpecReader {
+export class SpecReader {
   readonly spec: JsonObject;
 
   constructor(spec: JsonObject) {
@@ -350,7 +368,8 @@ interface ArgMap {
   environment: boolean;
 }
 
-interface GeneratedTool {
+/** A tool as the spec describes it, before overrides. */
+export interface SpecTool {
   name: string;
   api: ApiId;
   operationId: string;
@@ -384,7 +403,7 @@ function buildTool(
   method: string,
   pathItem: JsonObject,
   operation: JsonObject,
-): GeneratedTool {
+): SpecTool {
   const operationId = operation.operationId as string;
   const name = toSnakeCase(operationId);
   const refs = new Set<string>();
@@ -481,12 +500,20 @@ function buildTool(
 }
 
 /** Slims every component schema the tool reaches, following refs transitively. */
-function collectDefs(reader: SpecReader, refs: Set<string>): JsonObject {
+function collectDefs(
+  reader: SpecReader,
+  refs: Set<string>,
+  stubs: Record<string, JsonObject> = {},
+): JsonObject {
   const defs: JsonObject = {};
   const queue = [...refs];
   while (queue.length) {
     const name = queue.shift() as string;
     if (name in defs) continue;
+    if (name in stubs) {
+      defs[name] = stubs[name];
+      continue;
+    }
     const nested = new Set<string>();
     defs[name] = slimSchema(reader.resolvePointer(`${COMPONENT_PREFIX}${name}`), nested);
     for (const ref of nested) if (!(ref in defs)) queue.push(ref);
@@ -494,12 +521,16 @@ function collectDefs(reader: SpecReader, refs: Set<string>): JsonObject {
   return Object.fromEntries(Object.entries(defs).sort(([a], [b]) => a.localeCompare(b)));
 }
 
-function generateApi(api: ApiConfig): { tools: GeneratedTool[]; excluded: Excluded[] } {
-  const spec = JSON.parse(
-    readFileSync(join(ROOT, "openapi", `${api.id}.json`), "utf8"),
-  ) as JsonObject;
-  const reader = new SpecReader(spec);
-  const tools: GeneratedTool[] = [];
+export function readSpec(id: ApiId): SpecReader {
+  return new SpecReader(
+    JSON.parse(readFileSync(join(ROOT, "openapi", `${id}.json`), "utf8")) as JsonObject,
+  );
+}
+
+function readSpecTools(api: ApiConfig): { tools: SpecTool[]; excluded: Excluded[] } {
+  const reader = readSpec(api.id);
+  const spec = reader.spec;
+  const tools: SpecTool[] = [];
   const excluded: Excluded[] = [];
   const paths = isObject(spec.paths) ? spec.paths : {};
 
@@ -531,24 +562,229 @@ function generateApi(api: ApiConfig): { tools: GeneratedTool[]; excluded: Exclud
   return { tools, excluded };
 }
 
-function assertNames(all: GeneratedTool[]): void {
-  const seen = new Map<string, string>();
-  for (const tool of all) {
-    if (tool.name.length > MAX_NAME_LENGTH)
-      throw new Error(`Tool name ${tool.name} is over ${MAX_NAME_LENGTH} characters`);
-    if (!NAME_PATTERN.test(tool.name))
-      throw new Error(`Tool name ${tool.name} has characters outside [a-zA-Z0-9_-]`);
-    const existing = seen.get(tool.name);
-    if (existing)
+/**
+ * Merges each spec tool with its override and returns the tools clients see.
+ * Throws on anything a reviewer must fix: an override for a tool the spec no
+ * longer generates, a bad or duplicate name, or an unknown toolset. Write
+ * tools without a reviewed override (and excluded ones) are left out.
+ * `owners` tracks names across APIs and starts with the reserved hand-written names.
+ */
+export function applyOverrides(
+  api: Pick<ApiConfig, "id" | "overrides" | "trimAll">,
+  specTools: SpecTool[],
+  owners: Map<string, string> = new Map(
+    HANDWRITTEN_TOOL_NAMES.map((n) => [n, "hand-written tools"]),
+  ),
+): { tools: GeneratedTool[]; excluded: Excluded[] } {
+  const specNames = new Set(specTools.map((t) => t.name));
+  for (const key of Object.keys(api.overrides)) {
+    if (!specNames.has(key)) {
       throw new Error(
-        `Tool name ${tool.name} is generated by both ${existing} and ${tool.api}.${tool.operationId}`,
+        `src/overrides/${api.id}.ts overrides ${key}, which the ${api.id} spec no longer generates`,
       );
-    seen.set(tool.name, `${tool.api}.${tool.operationId}`);
+    }
   }
+
+  const tools: GeneratedTool[] = [];
+  const excluded: Excluded[] = [];
+  for (const spec of specTools) {
+    const override = api.overrides[spec.name] ?? {};
+    const record = { operationId: spec.operationId, method: spec.method, path: spec.path };
+    if (override.exclude) {
+      excluded.push({ ...record, reason: "Excluded by override" });
+      continue;
+    }
+    if (!spec.annotations.readOnlyHint && !override.annotations) {
+      excluded.push({ ...record, reason: "Write tool without a reviewed override" });
+      continue;
+    }
+
+    const name = override.name ?? spec.name;
+    assertToolName(name, `${api.id}.${spec.operationId}`);
+    const owner = owners.get(name);
+    if (owner)
+      throw new Error(
+        `Tool name ${name} is used by both ${owner} and ${api.id}.${spec.operationId}`,
+      );
+    owners.set(name, `${api.id}.${spec.operationId}`);
+
+    const toolset = override.toolset ?? toolsetForTag(api.id, spec.tag);
+    if (!TOOLSET_KEYS.has(toolset)) throw new Error(`${name}: unknown toolset ${toolset}`);
+
+    const generated = spec.inputSchema as JsonSchema;
+    const trimmedAll = api.trimAll ? api.trimAll(generated) : generated;
+    const inputSchema = override.inputSchema ? override.inputSchema(trimmedAll) : trimmedAll;
+    const schemaText = JSON.stringify(inputSchema);
+
+    tools.push({
+      name,
+      specName: spec.name,
+      api: api.id,
+      operationId: spec.operationId,
+      method: spec.method as HttpMethod,
+      path: spec.path,
+      title: spec.title,
+      description: override.description ?? spec.description,
+      toolset,
+      annotations: { ...spec.annotations, ...override.annotations },
+      inputSchema,
+      args: spec.args,
+      trimmed: schemaText !== JSON.stringify(generated),
+      execOnly: schemaText.length >= INPUT_SCHEMA_CHAR_LIMIT,
+    });
+  }
+  tools.sort((a, b) => a.name.localeCompare(b.name));
+  excluded.sort((a, b) => a.operationId.localeCompare(b.operationId));
+  return { tools, excluded };
+}
+
+/** Skill files the learn tool returns whole, so keep each one readable in a single result. */
+// Embedded schemas are compact JSON: the model reads it as well as indented JSON, for fewer tokens.
+const MAX_SKILL_FILE_CHARS = 40_000;
+const SKILL_NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/**
+ * `<!-- schema: api PreferenceSetRequest -->` embeds a slimmed component as a
+ * JSON block. `<!-- schema-files: mapi WorkflowStep -->` writes one file per
+ * variant of a union and lists them. `| stub Name=topic ...` swaps a nested
+ * component for a pointer to another learn topic, to keep a file small.
+ */
+const DIRECTIVE =
+  /<!--\s*(schema|schema-files):\s*(api|mapi)\s+([A-Za-z0-9_]+)(?:\s*\|\s*stub\s+([^>]*?))?\s*-->/g;
+
+function stubSchema(topic: string): JsonObject {
+  return {
+    type: "object",
+    additionalProperties: true,
+    description: `Described by the learn topic "${topic}".`,
+  };
+}
+
+/** A component as a standalone schema: slimmed, with the components it reaches in $defs. */
+export function componentSchema(
+  reader: SpecReader,
+  name: string,
+  stubs: Record<string, string> = {},
+): JsonObject {
+  const refs = new Set<string>();
+  const root = slimSchema(reader.resolvePointer(`${COMPONENT_PREFIX}${name}`), refs) as JsonObject;
+  const stubSchemas = Object.fromEntries(
+    Object.entries(stubs).map(([component, topic]) => [component, stubSchema(topic)]),
+  );
+  const defs = collectDefs(reader, refs, stubSchemas);
+  return Object.keys(defs).length ? { ...root, $defs: defs } : root;
+}
+
+function firstSentence(text: string): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  const end = flat.search(/\.(\s|$)/);
+  return end === -1 ? flat : flat.slice(0, end + 1);
+}
+
+function parseFrontmatter(
+  text: string,
+  where: string,
+): { fields: Record<string, string>; body: string } {
+  const match = /^---\n([\s\S]*?)\n---\n?/.exec(text);
+  if (!match) throw new Error(`${where}: SKILL.md must start with --- frontmatter`);
+  const fields: Record<string, string> = {};
+  for (const line of match[1].split("\n")) {
+    const pair = /^([a-z-]+):\s*(.*)$/.exec(line);
+    if (pair) fields[pair[1]] = pair[2].trim().replace(/^["']|["']$/g, "");
+  }
+  return { fields, body: text.slice(match[0].length) };
+}
+
+/**
+ * Bundles skills/<name>/ into Agent Skills the learn tool serves: SKILL.md
+ * (frontmatter name and description) plus any other files, with schema
+ * directives expanded from the committed specs so embedded shapes stay in
+ * sync with the API.
+ */
+export function buildSkills(
+  readers: Record<ApiId, SpecReader>,
+  dir: string = join(ROOT, "skills"),
+): GeneratedSkill[] {
+  if (!existsSync(dir)) return [];
+  const names = readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+  const stubTopics: { topic: string; where: string }[] = [];
+
+  const skills = names.map((name): GeneratedSkill => {
+    const where = `skills/${name}`;
+    const raw = readFileSync(join(dir, name, "SKILL.md"), "utf8");
+    const { fields } = parseFrontmatter(raw, where);
+    if (fields.name !== name) throw new Error(`${where}: frontmatter name must be "${name}"`);
+    if (!SKILL_NAME_PATTERN.test(name))
+      throw new Error(`${where}: name must be lowercase words joined by hyphens`);
+    if (!fields.description || fields.description.length > 1024)
+      throw new Error(`${where}: description is required and at most 1024 characters`);
+
+    const files: Record<string, string> = {};
+    for (const file of readdirSync(join(dir, name)).sort()) {
+      if (file !== "SKILL.md") files[file] = readFileSync(join(dir, name, file), "utf8");
+    }
+
+    const content = raw.replace(
+      DIRECTIVE,
+      (_, kind: string, api: ApiId, component: string, stubList?: string) => {
+        const stubs: Record<string, string> = {};
+        for (const token of (stubList ?? "").split(/\s+/).filter(Boolean)) {
+          const [stubName, topic] = token.split("=");
+          if (!stubName || !topic) throw new Error(`${where}: stub "${token}" must be Name=topic`);
+          stubs[stubName] = topic;
+          stubTopics.push({ topic, where });
+        }
+        const reader = readers[api];
+        if (kind === "schema") {
+          return `\`\`\`json\n${JSON.stringify(componentSchema(reader, component, stubs))}\n\`\`\``;
+        }
+        const union = reader.resolvePointer(`${COMPONENT_PREFIX}${component}`);
+        const variants = isObject(union) ? (union.anyOf ?? union.oneOf) : undefined;
+        if (!Array.isArray(variants)) throw new Error(`${where}: ${component} is not a union`);
+        return variants
+          .map((variant) => {
+            const ref = isObject(variant) && typeof variant.$ref === "string" ? variant.$ref : "";
+            const variantName = ref.slice(COMPONENT_PREFIX.length);
+            if (!ref.startsWith(COMPONENT_PREFIX))
+              throw new Error(`${where}: ${component} has an inline variant`);
+            const schema = componentSchema(reader, variantName, stubs);
+            files[`${variantName}.json`] = `${JSON.stringify(schema)}\n`;
+            const description =
+              typeof schema.description === "string" ? firstSentence(schema.description) : "";
+            return `- \`${variantName}.json\`${description ? `: ${description}` : ""}`;
+          })
+          .join("\n");
+      },
+    );
+
+    for (const [path, text] of [["SKILL.md", content], ...Object.entries(files)]) {
+      if (text.length > MAX_SKILL_FILE_CHARS) {
+        throw new Error(
+          `${where}/${path} is ${text.length} characters (limit ${MAX_SKILL_FILE_CHARS}); stub nested components or split it`,
+        );
+      }
+    }
+    return { name, description: fields.description, content, files };
+  });
+
+  const known = new Set(names);
+  for (const { topic, where } of stubTopics) {
+    if (!known.has(topic))
+      throw new Error(`${where}: stub points at unknown learn topic "${topic}"`);
+  }
+  return skills;
+}
+
+function writeSkills(skills: GeneratedSkill[]): void {
+  const body = `// Generated by scripts/generate-tools.ts from skills/ and openapi/. Do not edit.\n// Change the SKILL.md files in skills/ instead.\nimport type { GeneratedSkill } from "../registry/types";\n\nexport const skills: GeneratedSkill[] = ${JSON.stringify(skills, null, 2)};\n`;
+  writeFileSync(join(ROOT, "src", "generated", "skills.ts"), body);
 }
 
 const HEADER = (api: ApiId) =>
-  `// Generated by scripts/generate-tools.ts from openapi/${api}.json. Do not edit.\n// Change behaviour in src/overrides/ instead.\n`;
+  `// Generated by scripts/generate-tools.ts from openapi/${api}.json and src/overrides/${api}.ts. Do not edit.\n// Change behaviour in src/overrides/ instead.\n`;
 
 function writeApi(api: ApiId, tools: GeneratedTool[], excluded: Excluded[]): void {
   const dir = join(ROOT, "src", "generated", api);
@@ -580,12 +816,20 @@ async function refreshSpecs(): Promise<void> {
 async function main(): Promise<void> {
   if (process.argv.includes("--refresh")) await refreshSpecs();
 
-  const results = APIS.map((api) => ({ api: api.id, ...generateApi(api) }));
-  assertNames(results.flatMap((r) => r.tools));
-  for (const { api, tools, excluded } of results) {
-    writeApi(api, tools, excluded);
-    console.log(`${api}: ${tools.length} tools, ${excluded.length} excluded`);
+  const owners = new Map(HANDWRITTEN_TOOL_NAMES.map((n) => [n, "hand-written tools"]));
+  for (const api of APIS) {
+    const spec = readSpecTools(api);
+    const merged = applyOverrides(api, spec.tools, owners);
+    const excluded = [...spec.excluded, ...merged.excluded].sort((a, b) =>
+      a.operationId.localeCompare(b.operationId),
+    );
+    writeApi(api.id, merged.tools, excluded);
+    console.log(`${api.id}: ${merged.tools.length} tools, ${excluded.length} excluded`);
   }
+
+  const skills = buildSkills({ mapi: readSpec("mapi"), api: readSpec("api") });
+  writeSkills(skills);
+  console.log(`skills: ${skills.map((skill) => skill.name).join(", ") || "none"}`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

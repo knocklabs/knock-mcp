@@ -205,7 +205,7 @@ function schemaWithDefs(node: unknown, root: JsonSchema): JsonSchema {
 }
 
 function info(tool: RegisteredTool): unknown {
-  const schema = tool.fullInputSchema;
+  const schema = tool.inputSchema;
   const whole = JSON.stringify(schema).length <= EXEC_SCHEMA_CHAR_LIMIT;
   return {
     name: tool.name,
@@ -219,7 +219,7 @@ function info(tool: RegisteredTool): unknown {
 }
 
 function schemaOf(tool: RegisteredTool, field: string): unknown {
-  const root = tool.fullInputSchema;
+  const root = tool.inputSchema;
   const node = resolveField(root, field);
   if (node === undefined) return undefined;
   const withDefs = schemaWithDefs(node, root);
@@ -299,10 +299,7 @@ export function registerExecTools(server: McpServer, config: ExecToolsConfig): v
         );
       }
       Sentry.setTag("knock.exec_tool", tool.name);
-      // Validate against the full schema, since that's what info and schema served.
-      return executeTool(tool, input.args ?? {}, config.executor, {
-        schema: tool.fullInputSchema,
-      });
+      return executeTool(tool, input.args ?? {}, config.executor);
     };
 
   server.registerTool(

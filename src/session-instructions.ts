@@ -31,6 +31,8 @@ export function buildInstructions(input: {
   execOnlyHidden: RegisteredTool[];
   /** Exec mode only: whether exec_write is registered. */
   execWrite?: boolean;
+  /** Whether the learn tool is registered. */
+  learn?: boolean;
 }): string {
   const { config, warnings, listed, execOnlyHidden } = input;
   const listedTokens = config.mode === "tools" ? estimateTokens(listed) : 0;
@@ -42,6 +44,12 @@ export function buildInstructions(input: {
       : "This connection is in tools mode: each Knock API endpoint is its own tool.",
     `Toolsets: ${config.toolsets.join(", ") || "none"}.${config.readonly ? " Read-only: tools that change data are hidden." : ""}`,
   ];
+
+  if (input.learn) {
+    lines.push(
+      "Some tools trim large schemas (preferences, channel data, workflow steps, inline recipients) and name a learn topic for the full shape. Call learn with that topic before guessing.",
+    );
+  }
 
   if (config.source === "v1_grant") {
     lines.push(

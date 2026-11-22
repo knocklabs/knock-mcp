@@ -16,8 +16,8 @@
     "type-check": "npm run cf-typegen && tsc --noEmit",
     "test": "vitest run",
     "format": "prettier --write \"src/**/*.ts\" \"scripts/**/*.ts\" \"client/src/**/*.{ts,tsx}\"",
-    "generate": "node scripts/generate-tools.ts",
-    "generate:check": "node scripts/generate-tools.ts && git diff --exit-code -- src/generated"
+    "generate": "node --import ./scripts/resolve-ts.mjs scripts/generate-tools.ts",
+    "generate:check": "npm run -s generate && git diff --exit-code -- src/generated"
   },
   "dependencies": {
     "@cfworker/json-schema": "^4.1.6",

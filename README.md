@@ -42,7 +42,9 @@ On first connection, your browser will open to sign in to Knock and approve the 
 
 ## Capabilities
 
-Each Knock API endpoint is its own tool, generated from the [Management API](https://control.knock.app/v1/openapi) and [public API](https://api.knock.app/v1/openapi) OpenAPI specs, with read-only, destructive and idempotent hints so clients can decide what to confirm. Hand-written tools add documentation search and Knock's hosted agent.
+Each Knock API endpoint is its own tool, generated from the [Management API](https://control.knock.app/v1/openapi) and [public API](https://api.knock.app/v1/openapi) OpenAPI specs, with read-only, destructive and idempotent hints so clients can decide what to confirm. Hand-written tools add documentation search, Knock's hosted agent and `learn`.
+
+Large schemas are trimmed so they fit in clients' context: steps are plain objects, recipients and tenants take compact shapes, and channel data and preferences are loose. Each trimmed field names a `learn` topic, which returns guidance and the full schema for that area (`preferences`, `channel-data`, `workflow-steps`, `recipients`). Topics are [Agent Skills](https://modelcontextprotocol.io/extensions/skills/overview) in [`skills/`](skills), served through a tool because most clients don't support the MCP Skills extension yet.
 
 The MCP URL decides which tools a connection sees. With no parameters you get the core toolsets (`workflows`, `commits`, `docs`, `agent`) with writes on.
 
@@ -265,13 +267,13 @@ Cloudflare Worker (this repo)
     │  ├─ /authorize    — OAuth client approval
     │  └─ /callback     — Token exchange with Knock AuthKit
     │       one generated tool per endpoint (tools mode) or exec_read / exec_write (exec mode)
-    │       search_documentation, start_agent_session, get_agent_session
+    │       search_documentation, learn, start_agent_session, get_agent_session
     │
     ▼
 Knock Management API (control.knock.app) and other Knock APIs
 ```
 
-The worker is deployed on Cloudflare Workers with Durable Objects for stateful MCP sessions. It acts as both the OAuth authorization server (to MCP clients) and an OAuth client (to Knock's AuthKit). Dynamic client registration means the worker registers itself with AuthKit at runtime — no static client IDs or pre-registered redirect URIs needed. Tools are generated from committed OpenAPI snapshots in [`openapi/`](openapi) by `npm run generate` (`npm run generate -- --refresh` fetches fresh specs first) into `src/generated/`. Hand-tuned changes (renames, descriptions, hints, toolsets, schema trims) live in [`src/overrides/`](src/overrides) and are merged at runtime by [`src/registry`](src/registry/index.ts). Write tools only ship once an override reviews their hints.
+The worker is deployed on Cloudflare Workers with Durable Objects for stateful MCP sessions. It acts as both the OAuth authorization server (to MCP clients) and an OAuth client (to Knock's AuthKit). Dynamic client registration means the worker registers itself with AuthKit at runtime — no static client IDs or pre-registered redirect URIs needed. Tools are generated from committed OpenAPI snapshots in [`openapi/`](openapi) by `npm run generate` (`npm run generate -- --refresh` fetches fresh specs first) into `src/generated/`. Hand-tuned changes (renames, descriptions, hints, toolsets, schema trims) live in [`src/overrides/`](src/overrides) and are applied by the generator, so each file in `src/generated/` is a tool exactly as clients see it; `npm run generate:check` regenerates and fails if the committed files differ. Write tools only ship once an override reviews their hints. The generator also bundles [`skills/`](skills): a `SKILL.md` can embed spec schemas with `<!-- schema: api PreferenceSetRequest -->` or write one file per union variant with `<!-- schema-files: mapi WorkflowStep -->`, so embedded shapes stay in sync with the API.
 
 ## License
 

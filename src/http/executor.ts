@@ -19,7 +19,7 @@ export interface ExecutorContext {
 
 class ToolArgumentError extends Error {}
 
-// Keyed by schema object, so a tool's trimmed and full schemas (or two registries) never share one.
+// Keyed by schema object, so two registries with a same-named tool never share one.
 const validators = new WeakMap<JsonSchema, Validator>();
 
 function validatorFor(schema: JsonSchema): Validator {
@@ -47,16 +47,9 @@ function describeErrors(errors: OutputUnit[]): string {
   return lines.slice(0, 8).join("\n");
 }
 
-/**
- * Checks arguments against a tool's schema: the advertised one by default, or
- * the full one exec mode serves. The API still validates the request.
- */
-function validateArguments(
-  tool: RegisteredTool,
-  args: Record<string, unknown>,
-  schema: JsonSchema = tool.inputSchema,
-): void {
-  const result = validatorFor(schema).validate(args);
+/** Checks arguments against the tool's advertised schema. The API still validates the request. */
+function validateArguments(tool: RegisteredTool, args: Record<string, unknown>): void {
+  const result = validatorFor(tool.inputSchema).validate(args);
   if (!result.valid) {
     throw new ToolArgumentError(
       `Invalid arguments for ${tool.name}:\n${describeErrors(result.errors)}`,
@@ -101,7 +94,6 @@ export async function executeTool(
   tool: RegisteredTool,
   rawArgs: unknown,
   ctx: ExecutorContext,
-  options: { schema?: JsonSchema } = {},
 ): Promise<CallToolResult> {
   Sentry.setTag("knock.tool", tool.name);
   Sentry.setTag("knock.operation_id", `${tool.api}.${tool.operationId}`);
@@ -110,7 +102,7 @@ export async function executeTool(
   let url: URL;
   let body: string | undefined;
   try {
-    validateArguments(tool, args, options.schema);
+    validateArguments(tool, args);
     const base = tool.api === "mapi" ? ctx.controlBaseUrl : ctx.apiBaseUrl;
     url = new URL(`${base}${buildPath(tool, args)}`);
     for (const name of tool.args.query) appendQuery(url.searchParams, name, args[name]);
