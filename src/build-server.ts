@@ -30,10 +30,7 @@ export interface SessionTools {
 }
 
 /** Works out which tools a session gets from its props (URL settings or a v1 grant). */
-export function resolveSessionTools(
-  props: Props,
-  registry: Registry = getRegistry(),
-): SessionTools {
+function resolveSessionTools(props: Props, registry: Registry = getRegistry()): SessionTools {
   const config = resolveSessionConfig(props);
   const handwritten = HANDWRITTEN_TOOLS.map((tool) => ({ ...tool, generated: undefined }));
   const generated = registry.tools.map((tool) => ({ ...tool, generated: tool }));
@@ -51,7 +48,7 @@ export function resolveSessionTools(
   };
 }
 
-export function createExecutor(env: Env, props: Props): ExecutorContext {
+function createExecutor(env: Env, props: Props): ExecutorContext {
   const controlBaseUrl = getKnockControlBaseUrl(env);
   const clientHeaders = buildKnockMcpClientHeaders(props.clientApplication);
   const mapiHeaders = async () => ({

@@ -66,7 +66,7 @@ export interface RegistrySource {
   overrides: Overrides;
 }
 
-export function assertToolName(name: string, where: string): void {
+function assertToolName(name: string, where: string): void {
   if (name.length > MAX_TOOL_NAME_LENGTH) {
     throw new Error(`${where}: tool name ${name} is over ${MAX_TOOL_NAME_LENGTH} characters`);
   }

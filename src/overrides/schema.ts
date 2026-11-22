@@ -43,19 +43,6 @@ export function pruneDefs(schema: JsonSchema): JsonSchema {
   return out;
 }
 
-/** Removes top-level properties (they must be optional). */
-export function omit(schema: JsonSchema, ...names: string[]): JsonSchema {
-  const out = clone(schema);
-  const properties = isNode(out.properties) ? out.properties : {};
-  const required = Array.isArray(out.required) ? (out.required as string[]) : [];
-  for (const name of names) {
-    if (!(name in properties)) throw new Error(`omit: no property ${name}`);
-    if (required.includes(name)) throw new Error(`omit: ${name} is required`);
-    delete properties[name];
-  }
-  return pruneDefs(out);
-}
-
 function looseObject(description: string): SchemaNode {
   return { type: "object", additionalProperties: true, description };
 }

@@ -8,7 +8,7 @@ import { pruneDefs } from "../overrides/schema";
 import type { JsonSchema, RegisteredTool } from "../registry";
 
 /** Schemas up to this size come back whole from `info` / `schema`; larger ones are summarised. */
-export const EXEC_SCHEMA_CHAR_LIMIT = 48_000;
+const EXEC_SCHEMA_CHAR_LIMIT = 48_000;
 const SEARCH_LIMIT = 15;
 
 type Node = Record<string, unknown>;
@@ -35,7 +35,7 @@ function kind(tool: RegisteredTool): string {
 }
 
 /** Ranks tools by how many query words appear in their name, title, toolset and description. */
-export function searchTools(tools: RegisteredTool[], query: string): RegisteredTool[] {
+function searchTools(tools: RegisteredTool[], query: string): RegisteredTool[] {
   const words = query
     .toLowerCase()
     .split(/[^a-z0-9]+/)
@@ -169,7 +169,7 @@ function truncate(value: string): string {
  * Finds the subschema at a dot path (`workflow.steps`), stepping through refs,
  * arrays and unions. `$defs.<Name>` starts from a named definition.
  */
-export function resolveField(root: JsonSchema, path: string): unknown {
+function resolveField(root: JsonSchema, path: string): unknown {
   const segments = path.split(".").filter(Boolean);
   let node: unknown = root;
   if (segments[0] === "$defs") {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { loosen, loosenDefs, omit, pruneDefs } from "./schema";
+import { loosen, loosenDefs, pruneDefs } from "./schema";
 
 const schema = {
   type: "object",
@@ -28,14 +28,6 @@ describe("schema helpers", () => {
       "WorkflowStep",
       "DelayStep",
     ]);
-  });
-
-  it("omits optional properties and refuses required ones", () => {
-    const out = omit(schema, "annotate", "workflow");
-    expect(Object.keys(out.properties as object)).toEqual(["key"]);
-    expect(out.$defs).toBeUndefined();
-    expect(() => omit(schema, "key")).toThrow(/required/);
-    expect(() => omit(schema, "missing")).toThrow(/no property/);
   });
 
   it("loosens named defs and drops what they referenced", () => {
