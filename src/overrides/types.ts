@@ -19,6 +19,12 @@ export interface ToolOverride {
   toolset?: string;
   exclude?: boolean;
   /**
+   * Require confirmation, as PostHog does: the generator adds a read-only
+   * `<name>_prepare` tool that previews the action and issues a one-time
+   * token, and this tool then needs that `confirmation_token`.
+   */
+  confirm?: boolean;
+  /**
    * Trims the advertised schema, applied by the generator. Point anything you
    * loosen at a `learn` topic (skills/) or a tool that shows the real shape;
    * the API still validates the full request.

@@ -190,6 +190,36 @@ describe("applyOverrides", () => {
     };
     expect(applyOverrides(mapi({}), [{ ...base, inputSchema: big }]).tools[0].execOnly).toBe(true);
   });
+
+  it("splits a tool that needs confirmation into a read-only prepare tool and the tool itself", () => {
+    const withArg = {
+      ...write,
+      inputSchema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] },
+    };
+    const { tools } = applyOverrides(mapi({ delete_thing: { annotations: {}, confirm: true } }), [
+      withArg,
+    ]);
+    const [target, prepare] = tools;
+
+    expect(target).toMatchObject({ name: "delete_thing", confirm: true });
+    expect(target.inputSchema.required).toEqual(["id", "confirmation_token"]);
+    expect(target.description).toContain("call delete_thing_prepare first");
+
+    expect(prepare).toMatchObject({
+      name: "delete_thing_prepare",
+      prepares: "delete_thing",
+      annotations: { readOnlyHint: true, destructiveHint: false },
+      inputSchema: withArg.inputSchema,
+    });
+    expect(prepare.confirm).toBeUndefined();
+
+    expect(() =>
+      applyOverrides(mapi({ delete_thing: { annotations: {}, confirm: true } }), [
+        withArg,
+        { ...base, name: "delete_thing_prepare", operationId: "other" },
+      ]),
+    ).toThrow(/used by both/);
+  });
 });
 
 describe("buildSkills", () => {

@@ -3,6 +3,7 @@ import * as Sentry from "@sentry/cloudflare";
 
 import { registerKnockAgentTools } from "./agent/knock-agent-tools";
 import { ApiKeyCache } from "./http/api-keys";
+import { ConfirmationStore } from "./http/confirmations";
 import type { ExecutorContext } from "./http/executor";
 import { buildKnockMcpClientHeaders } from "./knock-client-user-agent";
 import { getKnockApiBaseUrl, getKnockControlBaseUrl } from "./knock-control-url";
@@ -34,10 +35,16 @@ export interface SessionTools {
 function resolveSessionTools(props: Props, registry: Registry = getRegistry()): SessionTools {
   const config = resolveSessionConfig(props);
   const handwritten = HANDWRITTEN_TOOLS.map((tool) => ({ ...tool, generated: undefined }));
-  const generated = registry.tools.map((tool) => ({ ...tool, generated: tool }));
+  // A <name>_prepare tool follows the tool it prepares, so settings select (or hide) them together.
+  const generated = registry.tools
+    .filter((tool) => !tool.prepares)
+    .map((tool) => ({ ...tool, generated: tool }));
   const { tools: chosen, warnings } = selectTools([...generated, ...handwritten], config);
 
-  const selected = chosen.flatMap((t) => (t.generated ? [t.generated] : []));
+  const targets = chosen.flatMap((t) => (t.generated ? [t.generated] : []));
+  const chosenNames = new Set(targets.map((t) => t.name));
+  const prepares = registry.tools.filter((t) => t.prepares && chosenNames.has(t.prepares));
+  const selected = [...targets, ...prepares].sort((a, b) => a.name.localeCompare(b.name));
   const exec = config.mode === "exec";
   return {
     config,
@@ -63,6 +70,7 @@ function createExecutor(env: Env, props: Props): ExecutorContext {
     mapiHeaders,
     clientHeaders,
     apiKeys: new ApiKeyCache({ controlBaseUrl, mapiHeaders }),
+    confirmations: new ConfirmationStore(),
   };
 }
 

@@ -100,6 +100,7 @@ export const mapiOverrides: Overrides = {
     description:
       'Commit all changes across all resources in the given environment. Without resource_type (and resource_id) it commits every uncommitted change in the environment, including other people\'s, so scope it and ask the user first. When writes are limited to development, this endpoint accepts the development environment. Learn topic "version-control" covers what to commit and in what order.',
     annotations: HINTS.acts,
+    confirm: true,
   },
   discard_partial_changes: { annotations: HINTS.acts },
   discard_workflow_changes: { annotations: HINTS.acts },
@@ -107,9 +108,10 @@ export const mapiOverrides: Overrides = {
     description:
       'Promote all changes across all resources to the target environment from its preceding environment, unless scoped with resource_type and resource_id. Promoting to production changes what users get, so confirm with the user first. With to_environment "development" and a branch, this merges the branch. Learn topic "version-control".',
     annotations: HINTS.acts,
+    confirm: true,
   },
   promote_one_commit: { annotations: HINTS.acts },
-  rebase_branch: { annotations: HINTS.acts },
+  rebase_branch: { annotations: HINTS.acts, confirm: true },
   rehearse_source: { annotations: HINTS.acts },
   reset_preference_center: { annotations: HINTS.acts },
   run_warehouse_sync: { annotations: HINTS.acts },
@@ -117,6 +119,7 @@ export const mapiOverrides: Overrides = {
     description:
       "Sends a broadcast immediately or schedules it to send at a future time (send_at, ISO 8601 UTC, at least 60 seconds ahead). It messages the broadcast's whole audience, or every user when it has no target_audience_key, and can't be undone, so confirm with the user first. Only a draft can be sent; cancel_broadcast returns a scheduled one to draft.",
     annotations: HINTS.acts,
+    confirm: true,
   },
 
   // Archive and delete.

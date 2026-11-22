@@ -16,9 +16,12 @@ import batch_mark_messages_as_unseen from "./batch_mark_messages_as_unseen";
 import bulk_add_subscriptions from "./bulk_add_subscriptions";
 import bulk_create_schedules from "./bulk_create_schedules";
 import bulk_delete_objects from "./bulk_delete_objects";
+import bulk_delete_objects_prepare from "./bulk_delete_objects_prepare";
 import bulk_delete_subscriptions from "./bulk_delete_subscriptions";
 import bulk_delete_tenants from "./bulk_delete_tenants";
+import bulk_delete_tenants_prepare from "./bulk_delete_tenants_prepare";
 import bulk_delete_users from "./bulk_delete_users";
+import bulk_delete_users_prepare from "./bulk_delete_users_prepare";
 import bulk_identify_users from "./bulk_identify_users";
 import bulk_set_objects from "./bulk_set_objects";
 import bulk_set_tenants from "./bulk_set_tenants";
@@ -28,11 +31,14 @@ import cancel_workflow from "./cancel_workflow";
 import create_schedules from "./create_schedules";
 import delete_object from "./delete_object";
 import delete_object_preference_set from "./delete_object_preference_set";
+import delete_object_prepare from "./delete_object_prepare";
 import delete_schedules from "./delete_schedules";
 import delete_subscriptions_for_object from "./delete_subscriptions_for_object";
 import delete_tenant from "./delete_tenant";
+import delete_tenant_prepare from "./delete_tenant_prepare";
 import delete_user from "./delete_user";
 import delete_user_preference_set from "./delete_user_preference_set";
+import delete_user_prepare from "./delete_user_prepare";
 import generate_preference_center_signed_url from "./generate_preference_center_signed_url";
 import get_bulk_operation from "./get_bulk_operation";
 import get_message from "./get_message";
@@ -114,9 +120,12 @@ export const tools: GeneratedTool[] = [
   bulk_add_subscriptions,
   bulk_create_schedules,
   bulk_delete_objects,
+  bulk_delete_objects_prepare,
   bulk_delete_subscriptions,
   bulk_delete_tenants,
+  bulk_delete_tenants_prepare,
   bulk_delete_users,
+  bulk_delete_users_prepare,
   bulk_identify_users,
   bulk_set_objects,
   bulk_set_tenants,
@@ -126,11 +135,14 @@ export const tools: GeneratedTool[] = [
   create_schedules,
   delete_object,
   delete_object_preference_set,
+  delete_object_prepare,
   delete_schedules,
   delete_subscriptions_for_object,
   delete_tenant,
+  delete_tenant_prepare,
   delete_user,
   delete_user_preference_set,
+  delete_user_prepare,
   generate_preference_center_signed_url,
   get_bulk_operation,
   get_message,

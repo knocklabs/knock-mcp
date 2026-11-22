@@ -17,7 +17,9 @@ They also accept objects that identify the recipient or tenant inline, but their
 - objects: `set_object` (or `bulk_set_objects`).
 - tenants: `set_tenant` (or `bulk_set_tenants`). It merges incoming properties with existing ones.
 
-Those tools show every field in their own schemas. The schemas below are the full inline shapes, for when you do need to identify inline.
+Those tools show every field in their own schemas.
+
+Deleting a user, object or tenant (`delete_user`, `bulk_delete_users` and the object and tenant equivalents) is permanent, so it needs confirmation: call the matching `_prepare` tool, which checks the record exists and describes what will go, show the user, and only then call the delete with its `confirmation_token`. The schemas below are the full inline shapes, for when you do need to identify inline.
 
 ## Inline user
 

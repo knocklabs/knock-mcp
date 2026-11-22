@@ -563,6 +563,64 @@ function readSpecTools(api: ApiConfig): { tools: SpecTool[]; excluded: Excluded[
   return { tools, excluded };
 }
 
+/** Minutes a confirmation token stays valid; the executor enforces it (src/http/confirmations.ts). */
+const CONFIRMATION_MINUTES = 15;
+
+/**
+ * Splits a tool that needs confirmation into a read-only `<name>_prepare`
+ * tool, which previews the action and returns a token, and the tool itself,
+ * which then requires `confirmation_token`. Clients can allow the prepare
+ * step freely and still ask before the action.
+ */
+function withConfirmation(
+  tool: GeneratedTool,
+  owners: Map<string, string>,
+  api: ApiId,
+): GeneratedTool[] {
+  const prepareName = `${tool.name}_prepare`;
+  assertToolName(prepareName, `${api}.${tool.operationId}`);
+  const owner = owners.get(prepareName);
+  if (owner)
+    throw new Error(
+      `Tool name ${prepareName} is used by both ${owner} and ${api}.${tool.operationId}`,
+    );
+  owners.set(prepareName, `${api}.${tool.operationId} (prepare)`);
+
+  const properties = (tool.inputSchema.properties ?? {}) as Record<string, unknown>;
+  const required = (tool.inputSchema.required ?? []) as string[];
+  const target: GeneratedTool = {
+    ...tool,
+    description: `${tool.description}\n\nNeeds confirmation: call ${prepareName} first, show the user what it returns, and only call this tool once they confirm, with the same arguments plus the confirmation_token it gave.`,
+    inputSchema: {
+      ...tool.inputSchema,
+      properties: {
+        ...properties,
+        confirmation_token: {
+          type: "string",
+          description: `The token from ${prepareName}, after the user confirms. It works once, for these exact arguments, for ${CONFIRMATION_MINUTES} minutes.`,
+        },
+      },
+      required: [...required, "confirmation_token"],
+    },
+    confirm: true,
+  };
+  const prepare: GeneratedTool = {
+    ...tool,
+    name: prepareName,
+    specName: prepareName,
+    title: `Prepare: ${tool.title}`,
+    description: `Step 1 of 2 for ${tool.name}. Checks the arguments, looks up what the action will affect, and returns a preview and a confirmation_token. Changes nothing. Show the preview to the user; only if they confirm, call ${tool.name} with the same arguments and the token.`,
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: true,
+    },
+    prepares: tool.name,
+  };
+  return [target, prepare];
+}
+
 /**
  * Merges each spec tool with its override and returns the tools clients see.
  * Throws on anything a reviewer must fix: an override for a tool the spec no
@@ -617,7 +675,7 @@ export function applyOverrides(
     const inputSchema = override.inputSchema ? override.inputSchema(trimmedAll) : trimmedAll;
     const schemaText = JSON.stringify(inputSchema);
 
-    tools.push({
+    const tool: GeneratedTool = {
       name,
       specName: spec.name,
       api: api.id,
@@ -632,7 +690,9 @@ export function applyOverrides(
       args: spec.args,
       trimmed: schemaText !== JSON.stringify(generated),
       execOnly: schemaText.length >= INPUT_SCHEMA_CHAR_LIMIT,
-    });
+    };
+    if (override.confirm) tools.push(...withConfirmation(tool, owners, api.id));
+    else tools.push(tool);
   }
   tools.sort((a, b) => a.name.localeCompare(b.name));
   excluded.sort((a, b) => a.operationId.localeCompare(b.operationId));

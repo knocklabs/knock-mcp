@@ -46,6 +46,10 @@ export interface GeneratedTool {
   trimmed: boolean;
   /** The schema is at or over INPUT_SCHEMA_CHAR_LIMIT, so tools mode doesn't list it. */
   execOnly: boolean;
+  /** Needs a `confirmation_token` from its `<name>_prepare` tool before it runs. */
+  confirm?: boolean;
+  /** Set on a `<name>_prepare` tool: the tool it previews and issues a confirmation token for. */
+  prepares?: string;
 }
 
 export interface ExcludedOperation {
