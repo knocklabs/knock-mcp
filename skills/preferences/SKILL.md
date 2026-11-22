@@ -24,4 +24,4 @@ A preference set controls which notifications a recipient receives. A recipient 
 
 ## PreferenceSetRequest
 
-<!-- schema: api PreferenceSetRequest -->
+<!-- schema: api PreferenceSetRequest | stub Condition=conditions -->

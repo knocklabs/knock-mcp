@@ -65,6 +65,33 @@ export function replaceDefs(
 }
 
 /**
+ * Like replaceDefs, but skips names the schema doesn't have. For API-wide
+ * trims, where most tools have none of them.
+ */
+export function replacePresentDefs(
+  schema: JsonSchema,
+  replacements: Record<string, JsonSchema>,
+): JsonSchema {
+  const all = defs(schema);
+  return replaceDefs(
+    schema,
+    Object.fromEntries(Object.entries(replacements).filter(([name]) => name in all)),
+  );
+}
+
+/** Like loosenDefs, but skips names the schema doesn't have. */
+export function loosenPresentDefs(
+  schema: JsonSchema,
+  replacements: Record<string, string>,
+): JsonSchema {
+  const all = defs(schema);
+  return loosenDefs(
+    schema,
+    Object.fromEntries(Object.entries(replacements).filter(([name]) => name in all)),
+  );
+}
+
+/**
  * Replaces named `$defs` with plain objects whose description points the
  * agent at the docs or the matching validate tool, then prunes what is left
  * unreferenced.

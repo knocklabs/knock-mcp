@@ -19,4 +19,4 @@ Broadcasts use a subset of these types: the channel steps, plus branch, delay an
 
 ## Step types
 
-<!-- schema-files: mapi WorkflowStep | stub WorkflowStep=workflow-steps -->
+<!-- schema-files: mapi WorkflowStep | stub WorkflowStep=workflow-steps Condition=conditions ConditionGroup=conditions -->

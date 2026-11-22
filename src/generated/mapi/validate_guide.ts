@@ -42,101 +42,10 @@ const tool: GeneratedTool = {
       "guide_key"
     ],
     "$defs": {
-      "Condition": {
-        "description": "A condition to be evaluated.",
-        "properties": {
-          "argument": {
-            "description": "The argument to be evaluated. Arguments can be either static values or dynamic properties. Static values will always be JSON decoded so will support strings, lists, objects, numbers, and booleans. Dynamic values should be path expressions.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "operator": {
-            "description": "The operator to use in the evaluation of the condition.",
-            "enum": [
-              "equal_to",
-              "not_equal_to",
-              "greater_than",
-              "less_than",
-              "greater_than_or_equal_to",
-              "less_than_or_equal_to",
-              "contains",
-              "not_contains",
-              "contains_all",
-              "not_contains_all",
-              "is_timestamp_before",
-              "is_timestamp_on_or_after",
-              "is_timestamp_between",
-              "is_between",
-              "empty",
-              "not_empty",
-              "exists",
-              "not_exists",
-              "is_timestamp",
-              "is_timestamp_before_now",
-              "is_timestamp_on_or_after_now",
-              "is_audience_member",
-              "is_not_audience_member"
-            ],
-            "type": "string"
-          },
-          "variable": {
-            "description": "The variable to be evaluated. Variables can be either static values or dynamic properties. Static values will always be JSON decoded so will support strings, lists, objects, numbers, and booleans. Dynamic values should be path expressions.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "variable",
-          "operator"
-        ],
-        "type": "object"
-      },
       "ConditionGroup": {
-        "anyOf": [
-          {
-            "$ref": "#/$defs/ConditionGroupAllMatch"
-          },
-          {
-            "$ref": "#/$defs/ConditionGroupAnyMatch"
-          }
-        ],
-        "description": "A group of conditions to be evaluated.",
-        "type": "object"
-      },
-      "ConditionGroupAllMatch": {
-        "description": "A group of conditions that must all be met.",
-        "properties": {
-          "all": {
-            "description": "A list of conditions.",
-            "items": {
-              "$ref": "#/$defs/Condition"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
-      },
-      "ConditionGroupAnyMatch": {
-        "description": "A group of conditions that any must be met. Can contain nested alls.",
-        "properties": {
-          "any": {
-            "description": "An array of conditions or nested condition groups to evaluate.",
-            "items": {
-              "anyOf": [
-                {
-                  "$ref": "#/$defs/Condition"
-                },
-                {
-                  "$ref": "#/$defs/ConditionGroupAllMatch"
-                }
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "type": "object"
+        "type": "object",
+        "additionalProperties": true,
+        "description": "A condition group: {\"all\": [conditions]} when every condition must be met, or {\"any\": [conditions or {\"all\": [...]} groups]} when one must. Call learn with topic \"conditions\" for the condition shape and every operator."
       },
       "GuideActivationUrlPattern": {
         "description": "A rule that controls when a guide should be shown based on the user's location in the application. At least one of `pathname` or `search` must be provided.",
@@ -311,7 +220,7 @@ const tool: GeneratedTool = {
     "bodyMode": "flat",
     "environment": false
   },
-  "trimmed": false,
+  "trimmed": true,
   "execOnly": false
 };
 
