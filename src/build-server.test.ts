@@ -1077,6 +1077,9 @@ describe("v1 tool names", () => {
     const result = await callText(client, "nonsense");
     expect(result.isError).toBe(true);
     expect(result.text).toBe("No tool named nonsense.");
+    for (const inherited of ["constructor", "toString", "__proto__"]) {
+      expect((await callText(client, inherited)).text).toBe(`No tool named ${inherited}.`);
+    }
   });
 });
 

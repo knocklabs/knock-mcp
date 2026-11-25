@@ -131,8 +131,8 @@ export function redirectMessage(
   session: RedirectSession,
   byName: Map<string, RegisteredTool>,
 ): string | undefined {
+  if (!Object.hasOwn(V1_TOOL_REDIRECTS, name)) return undefined;
   const redirect = V1_TOOL_REDIRECTS[name];
-  if (!redirect) return undefined;
   // v1's execute_mapi_* map to exec_read / exec_write; without split_writes both are `exec`.
   const to = sessionExecName(redirect.to, session) ?? redirect.to;
   const note = redirect.note ? `; ${redirect.note}` : "";
@@ -161,7 +161,7 @@ export function installRedirects(server: McpServer, message: (name: string) => s
 
   server.server.setRequestHandler("tools/call", async (request, extra) => {
     const name = request.params.name;
-    if (!(name in internals._registeredTools)) {
+    if (!Object.hasOwn(internals._registeredTools, name)) {
       const canonical = resolveName(name, Object.keys(internals._registeredTools));
       if (canonical)
         return inner({ ...request, params: { ...request.params, name: canonical } }, extra);
