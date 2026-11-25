@@ -133,15 +133,18 @@ export function registerKnockAgentTools(
       clear: clearBudget,
     } = createStartStreamBudgetController(DEFAULT_START_STREAM_BUDGET_MS, cancelSignal(ctx));
     try {
-      return await runKnockAgentTool(() =>
-        startAgentRun({
-          env,
-          props,
-          ...run,
-          onProgress: knockAgentProgressHandler(ctx),
-          signal: controller.signal,
-          getAbortReason,
-        }),
+      // Kept alive so that a cancelled call still gets to stop its run.
+      return await keepAlive(
+        runKnockAgentTool(() =>
+          startAgentRun({
+            env,
+            props,
+            ...run,
+            onProgress: knockAgentProgressHandler(ctx),
+            signal: controller.signal,
+            getAbortReason,
+          }),
+        ),
       );
     } finally {
       clearBudget();

@@ -135,12 +135,6 @@ function createExecutor(env: Env, props: Props, caches: IsolateCaches): Executor
   return executor;
 }
 
-/**
- * Builds the MCP server for one request: generated tools (tools mode) or
- * exec (or exec_read / exec_write with split_writes) in exec mode, plus the hand-written tools the
- * session's settings select. `instrument` runs last so analytics wraps the
- * final handlers.
- */
 /** What the analytics instrumentation can use from the session. */
 export interface InstrumentHooks {
   /** Sends a send_feedback report to Knock's feedback endpoint with the session's credentials. */
@@ -153,6 +147,12 @@ export interface Instrumented {
   collectsFeedback: boolean;
 }
 
+/**
+ * Builds the MCP server for one request: generated tools (tools mode) or
+ * exec (or exec_read / exec_write with split_writes) in exec mode, plus the hand-written tools the
+ * session's settings select. `instrument` runs last so analytics wraps the
+ * final handlers.
+ */
 export function buildKnockServer(input: {
   env: Env;
   props: Props;
