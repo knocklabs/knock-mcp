@@ -17,7 +17,7 @@ An in-app feed step is a channel step: `"type": "channel"` with `"channel_type":
 
 ## Template
 
-- `markdown_body` is required: the notification in Markdown, with Liquid; see `liquid.md`.
+- `markdown_body` is required: the notification in Markdown, with Liquid; see `references/liquid.md`.
 - `action_url` is where the notification goes when tapped.
 - `action_buttons` is a list of `{ "label": "...", "action": "..." }` for notifications with several actions; `action_url` can then be omitted.
 

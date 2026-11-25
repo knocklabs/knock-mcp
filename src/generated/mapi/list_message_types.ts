@@ -58,7 +58,13 @@ const tool: GeneratedTool = {
     "environment": false
   },
   "trimmed": false,
-  "execOnly": false
+  "execOnly": false,
+  "response": {
+    "omit": [
+      "entries.variants",
+      "entries.preview"
+    ]
+  }
 };
 
 export default tool;

@@ -46,7 +46,7 @@ To find which recipient properties exist for conditions, use `list_schemas` and 
 
 ## Showing a guide from a workflow or broadcast
 
-A workflow or broadcast can show a guide to the recipients who reach an in-app guide step (`"channel_type": "in_app_guide"` with `guide_key`; learn topic `workflows`, file `in-app-guide.md`). The guide must exist and be committed before the step can reference it, so create the guide, commit it with the user's go-ahead, then add the step.
+A workflow or broadcast can show a guide to the recipients who reach an in-app guide step (`"channel_type": "in_app_guide"` with `guide_key`; learn topic `workflows`, file `references/in-app-guide.md`). The guide must exist and be committed before the step can reference it, so create the guide, commit it with the user's go-ahead, then add the step.
 
 ## Checking what a user sees
 

@@ -3,6 +3,7 @@
  *
  *   npm run generate              # regenerate from the committed snapshots in openapi/
  *   npm run generate -- --refresh # fetch fresh specs first, then regenerate
+ *   npm run generate -- --check   # fail if src/generated differs from what would be generated
  *
  * Output is data only: src/generated/<api>/<tool>.ts plus an index per API.
  * Hand-tuned behaviour (names, descriptions, hints, toolsets, schema trims)
@@ -597,7 +598,7 @@ function withConfirmation(
         ...properties,
         confirmation_token: {
           type: "string",
-          description: `The token from ${prepareName}, after the user confirms. It works once, for these exact arguments, for ${CONFIRMATION_MINUTES} minutes.`,
+          description: `The token from ${prepareName}, after the user confirms. Use it once, with these exact arguments, within ${CONFIRMATION_MINUTES} minutes.`,
         },
       },
       required: [...required, "confirmation_token"],
@@ -691,6 +692,7 @@ export function applyOverrides(
       args: spec.args,
       trimmed: schemaText !== JSON.stringify(generated),
       execOnly: schemaText.length >= INPUT_SCHEMA_CHAR_LIMIT,
+      ...(override.response ? { response: override.response } : {}),
     };
     if (override.confirm) tools.push(...withConfirmation(tool, owners, api.id));
     else tools.push(tool);
@@ -708,21 +710,30 @@ const SKILL_NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /**
  * `<!-- schema: api PreferenceSetRequest -->` embeds a slimmed component as a
  * JSON block. `<!-- schema-files: mapi WorkflowStep -->` writes one file per
- * variant of a union and lists them. `| stub Name=topic ...` (or
- * `Name=topic/file.md`) swaps a nested component for a pointer to another
- * learn topic or file, to keep a file small. On schema-files, `| only Name ...`
+ * variant of a union into `references/` and lists them. `| stub Name=topic ...`
+ * (or `Name=topic/references/file.md`) swaps a nested component for a pointer
+ * to another learn topic or file, to keep a file small. On schema-files, `| only Name ...`
  * (before any stub list) keeps just the named variants. Directives work in
  * SKILL.md and in a skill's other .md files. INCLUDE runs first.
  */
 const DIRECTIVE =
   /<!--\s*(schema|schema-files):\s*(api|mapi)\s+([A-Za-z0-9_]+)(?:\s*\|\s*only\s+([^|>]*?))?(?:\s*\|\s*stub\s+([^>]*?))?\s*-->/g;
 
-/** `<!-- include: workflows/email.md -->` inlines another skill's source file, so two topics can share one. */
-const INCLUDE = /<!--\s*include:\s*([a-z0-9-]+\/[A-Za-z0-9._-]+)\s*-->/g;
+/** `<!-- include: workflows/references/email.md -->` inlines another skill's source file, so two topics can share one. */
+const INCLUDE = /<!--\s*include:\s*([a-z0-9-]+\/references\/[A-Za-z0-9_-][A-Za-z0-9._-]*)\s*-->/g;
 
-/** `topic` or `topic/file`: where a stubbed component is described. */
+/** A skill's supporting files live here, as in the Agent Skills layout; paths are relative to the skill. */
+const REFERENCES_DIR = "references";
+
+/** Splits a stub target, `topic` or `topic/references/file.md`, into the topic and the file path. */
+function splitStubTarget(target: string): { topic: string; file?: string } {
+  const [topic, ...rest] = target.split("/");
+  return { topic, file: rest.length ? rest.join("/") : undefined };
+}
+
+/** `topic` or `topic/references/file`: where a stubbed component is described. */
 function stubSchema(target: string): JsonObject {
-  const [topic, file] = target.split("/");
+  const { topic, file } = splitStubTarget(target);
   return {
     type: "object",
     additionalProperties: true,
@@ -818,8 +829,10 @@ export function buildSkills(
             for (const token of (stubList ?? "").split(/\s+/).filter(Boolean)) {
               const [stubName, target] = token.split("=");
               if (!stubName || !target)
-                throw new Error(`${at}: stub "${token}" must be Name=topic or Name=topic/file`);
-              const [topic, file] = target.split("/");
+                throw new Error(
+                  `${at}: stub "${token}" must be Name=topic or Name=topic/references/file`,
+                );
+              const { topic, file } = splitStubTarget(target);
               stubs[stubName] = target;
               stubTargets.push({ topic, file, where: at });
             }
@@ -848,19 +861,42 @@ export function buildSkills(
                 if (!ref.startsWith(COMPONENT_PREFIX))
                   throw new Error(`${at}: ${component} has an inline variant`);
                 const schema = componentSchema(reader, variantName, stubs);
-                files[`${variantName}.json`] = `${JSON.stringify(schema)}\n`;
+                const path = `${REFERENCES_DIR}/${variantName}.json`;
+                files[path] = `${JSON.stringify(schema)}\n`;
                 const description =
                   typeof schema.description === "string" ? firstSentence(schema.description) : "";
-                return `- \`${variantName}.json\`${description ? `: ${description}` : ""}`;
+                // A link from SKILL.md; elsewhere the path, which is relative to the skill.
+                const label = at.endsWith("/SKILL.md")
+                  ? `[\`${variantName}.json\`](${path})`
+                  : `\`${path}\``;
+                return `- ${label}${description ? `: ${description}` : ""}`;
               })
               .join("\n");
           },
         );
 
-    for (const file of readdirSync(join(dir, name)).sort()) {
-      if (file === "SKILL.md") continue;
-      const text = readFileSync(join(dir, name, file), "utf8");
-      files[file] = file.endsWith(".md") ? expand(text, `${where}/${file}`) : text;
+    for (const entry of readdirSync(join(dir, name)).sort()) {
+      if (entry !== "SKILL.md" && entry !== REFERENCES_DIR) {
+        throw new Error(
+          `${where}/${entry}: a skill holds SKILL.md and a ${REFERENCES_DIR}/ directory; move it to ${where}/${REFERENCES_DIR}/`,
+        );
+      }
+    }
+    const referencesDir = join(dir, name, REFERENCES_DIR);
+    if (existsSync(referencesDir)) {
+      for (const entry of readdirSync(referencesDir, { withFileTypes: true }).sort((a, b) =>
+        a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+      )) {
+        const file = entry.name;
+        const path = `${REFERENCES_DIR}/${file}`;
+        if (!entry.isFile()) {
+          throw new Error(
+            `${where}/${path}: ${REFERENCES_DIR}/ holds files only; move its contents up into ${where}/${REFERENCES_DIR}/`,
+          );
+        }
+        const text = readFileSync(join(referencesDir, file), "utf8");
+        files[path] = file.endsWith(".md") ? expand(text, `${where}/${path}`) : text;
+      }
     }
     const content = expand(raw, `${where}/SKILL.md`);
 
@@ -884,29 +920,58 @@ export function buildSkills(
   return skills;
 }
 
-function writeSkills(skills: GeneratedSkill[]): void {
+/** Generated files keyed by path relative to the repo root. */
+type Output = Map<string, string>;
+
+/** Directories generation owns outright: files in them that it didn't render are stale. */
+const OWNED_DIRS = ["mapi", "api"].map((api) => join("src", "generated", api));
+
+function renderSkills(skills: GeneratedSkill[], out: Output): void {
   const body = `// Generated by scripts/generate-tools.ts from skills/ and openapi/. Do not edit.\n// Change the SKILL.md files in skills/ instead.\nimport type { GeneratedSkill } from "../registry/types";\n\nexport const skills: GeneratedSkill[] = ${JSON.stringify(skills, null, 2)};\n`;
-  writeFileSync(join(ROOT, "src", "generated", "skills.ts"), body);
+  out.set(join("src", "generated", "skills.ts"), body);
 }
 
 const HEADER = (api: ApiId) =>
   `// Generated by scripts/generate-tools.ts from openapi/${api}.json and src/overrides/${api}.ts. Do not edit.\n// Change behaviour in src/overrides/ instead.\n`;
 
-function writeApi(api: ApiId, tools: GeneratedTool[], excluded: Excluded[]): void {
-  const dir = join(ROOT, "src", "generated", api);
-  rmSync(dir, { recursive: true, force: true });
-  mkdirSync(dir, { recursive: true });
-
+function renderApi(api: ApiId, tools: GeneratedTool[], excluded: Excluded[], out: Output): void {
+  const dir = join("src", "generated", api);
   for (const tool of tools) {
     const body = `${HEADER(api)}import type { GeneratedTool } from "../../registry/types";\n\nconst tool: GeneratedTool = ${JSON.stringify(tool, null, 2)};\n\nexport default tool;\n`;
-    writeFileSync(join(dir, `${tool.name}.ts`), body);
+    out.set(join(dir, `${tool.name}.ts`), body);
   }
 
   const imports = tools.map((tool) => `import ${tool.name} from "./${tool.name}";`).join("\n");
   const list = tools.map((tool) => `  ${tool.name},`).join("\n");
   const excludedList = JSON.stringify(excluded, null, 2);
   const index = `${HEADER(api)}import type { ExcludedOperation, GeneratedTool } from "../../registry/types";\n\n${imports}\n\nexport const tools: GeneratedTool[] = [\n${list}\n];\n\n/** Operations the generator leaves out, with the reason. */\nexport const excluded: ExcludedOperation[] = ${excludedList};\n`;
-  writeFileSync(join(dir, "index.ts"), index);
+  out.set(join(dir, "index.ts"), index);
+}
+
+function writeOutput(out: Output): void {
+  for (const dir of OWNED_DIRS) rmSync(join(ROOT, dir), { recursive: true, force: true });
+  for (const [path, body] of out) {
+    mkdirSync(dirname(join(ROOT, path)), { recursive: true });
+    writeFileSync(join(ROOT, path), body);
+  }
+}
+
+/** Paths whose file on disk differs from what generation renders, is missing, or is stale. */
+function diffOutput(out: Output): string[] {
+  const problems: string[] = [];
+  for (const [path, body] of out) {
+    const file = join(ROOT, path);
+    if (!existsSync(file)) problems.push(`missing: ${path}`);
+    else if (readFileSync(file, "utf8") !== body) problems.push(`out of date: ${path}`);
+  }
+  for (const dir of OWNED_DIRS) {
+    if (!existsSync(join(ROOT, dir))) continue;
+    for (const file of readdirSync(join(ROOT, dir)).sort()) {
+      const path = join(dir, file);
+      if (!out.has(path)) problems.push(`stale: ${path}`);
+    }
+  }
+  return problems;
 }
 
 async function refreshSpecs(): Promise<void> {
@@ -920,7 +985,15 @@ async function refreshSpecs(): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  const check = process.argv.includes("--check");
+  if (check && process.argv.includes("--refresh")) {
+    throw new Error(
+      "--check compares against the committed specs; don't combine it with --refresh",
+    );
+  }
   if (process.argv.includes("--refresh")) await refreshSpecs();
+
+  const out: Output = new Map();
 
   const owners = new Map(HANDWRITTEN_TOOL_NAMES.map((n) => [n, "hand-written tools"]));
   for (const api of APIS) {
@@ -929,13 +1002,27 @@ async function main(): Promise<void> {
     const excluded = [...spec.excluded, ...merged.excluded].sort((a, b) =>
       a.operationId.localeCompare(b.operationId),
     );
-    writeApi(api.id, merged.tools, excluded);
+    renderApi(api.id, merged.tools, excluded, out);
     console.log(`${api.id}: ${merged.tools.length} tools, ${excluded.length} excluded`);
   }
 
   const skills = buildSkills({ mapi: readSpec("mapi"), api: readSpec("api") });
-  writeSkills(skills);
+  renderSkills(skills, out);
   console.log(`skills: ${skills.map((skill) => skill.name).join(", ") || "none"}`);
+
+  if (!check) {
+    writeOutput(out);
+    return;
+  }
+  const problems = diffOutput(out);
+  if (problems.length) {
+    console.error(
+      `src/generated doesn't match the generator:\n  ${problems.join("\n  ")}\nRun npm run generate.`,
+    );
+    process.exitCode = 1;
+  } else {
+    console.log("src/generated is up to date.");
+  }
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

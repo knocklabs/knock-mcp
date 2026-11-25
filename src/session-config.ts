@@ -13,6 +13,8 @@ export interface UrlConfig {
   excludeTools?: string[];
   readonly?: boolean;
   mode?: ToolMode;
+  /** Exec mode: exec_read + exec_write instead of one exec tool. */
+  splitWrites?: boolean;
   /** Values that didn't parse, reported back in the server instructions. */
   invalid?: string[];
 }
@@ -24,6 +26,8 @@ export interface SessionConfig {
   excludeTools: string[];
   readonly: boolean;
   mode: ToolMode;
+  /** Exec mode: exec_read + exec_write (writes behind their own tool) instead of one exec tool. */
+  splitWrites: boolean;
   /** Tools kept even under `readonly` (only the v1 grant fallback sets this). */
   keepEvenIfReadonly: string[];
   source: "url" | "v1_grant" | "default";
@@ -36,6 +40,7 @@ const PARAMS = {
   excludeTools: { query: "exclude_tools", header: "x-knock-exclude-tools" },
   readonly: { query: "readonly", header: "x-knock-readonly" },
   mode: { query: "mode", header: "x-knock-mode" },
+  splitWrites: { query: "split_writes", header: "x-knock-split-writes" },
 } as const;
 
 function splitList(value: string): string[] {
@@ -65,13 +70,16 @@ export function parseUrlConfig(request: Request): UrlConfig {
   const excludeTools = read("excludeTools");
   if (excludeTools !== null) config.excludeTools = splitList(excludeTools);
 
-  const readonly = read("readonly");
-  if (readonly !== null) {
-    const normalized = readonly.trim().toLowerCase();
-    if (["true", "1", ""].includes(normalized)) config.readonly = true;
-    else if (["false", "0"].includes(normalized)) config.readonly = false;
-    else invalid.push(`readonly=${readonly}`);
-  }
+  const flag = (key: "readonly" | "splitWrites") => {
+    const value = read(key);
+    if (value === null) return;
+    const normalized = value.trim().toLowerCase();
+    if (["true", "1", ""].includes(normalized)) config[key] = true;
+    else if (["false", "0"].includes(normalized)) config[key] = false;
+    else invalid.push(`${PARAMS[key].query}=${value}`);
+  };
+  flag("readonly");
+  flag("splitWrites");
 
   const mode = read("mode");
   if (mode !== null) {
@@ -91,7 +99,8 @@ function hasSettings(config: UrlConfig | undefined): boolean {
     config.tools !== undefined ||
     config.excludeTools !== undefined ||
     config.readonly !== undefined ||
-    config.mode !== undefined
+    config.mode !== undefined ||
+    config.splitWrites !== undefined
   );
 }
 
@@ -131,9 +140,11 @@ function configFromV1Grant(
     excludeTools: [],
     readonly,
     mode: codeMode ? "exec" : "tools",
-    // In v1 the Knock agent could write even when the Management API was read-only.
+    // v1 code mode had separate read and write tools (execute_mapi_read / _write).
+    splitWrites: codeMode,
+    // In v1 the Knock agent could write (and answer analytics) even when the Management API was read-only.
     keepEvenIfReadonly: known.includes("knock-agent")
-      ? ["start_agent_session", "get_agent_session"]
+      ? ["start_agent_session", "analytics_query", "get_agent_session"]
       : [],
     source: "v1_grant",
     warnings: [],
@@ -152,17 +163,26 @@ export function resolveSessionConfig(
     if (fromGrant.toolsets.length) return { ...fromGrant, warnings };
   }
 
-  let toolsets = url?.toolsets ?? DEFAULT_TOOLSETS;
+  // A URL that names tools or toolsets narrows the list: `tools=` alone means just
+  // those tools, and the session lists them (tools mode) unless it sets mode.
+  // Otherwise it gets every toolset through the exec tool.
+  const narrows = url?.toolsets !== undefined || url?.tools !== undefined;
+  let toolsets = url?.toolsets ?? (url?.tools !== undefined ? [] : DEFAULT_TOOLSETS);
   if (toolsets.includes("all")) toolsets = [...TOOLSET_KEYS];
   const unknown = toolsets.filter((key) => !TOOLSET_KEYS.has(key));
   if (unknown.length) warnings.push(`Ignored unknown toolsets: ${unknown.join(", ")}`);
+  const mode = url?.mode ?? (narrows ? "tools" : "exec");
+  if (url?.splitWrites && mode !== "exec") {
+    warnings.push("Ignored split_writes: it only applies in exec mode");
+  }
 
   return {
     toolsets: toolsets.filter((key) => TOOLSET_KEYS.has(key)),
     tools: url?.tools ?? [],
     excludeTools: url?.excludeTools ?? [],
     readonly: url?.readonly ?? false,
-    mode: url?.mode ?? "tools",
+    mode,
+    splitWrites: mode === "exec" && (url?.splitWrites ?? false),
     keepEvenIfReadonly: [],
     source: hasSettings(url) ? "url" : "default",
     warnings,

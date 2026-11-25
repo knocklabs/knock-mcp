@@ -30,7 +30,7 @@ An email step is a channel step: `"type": "channel"` with `"channel_type": "emai
 - When editing an existing email, keep its mode. Don't convert between visual blocks and HTML unless asked.
 - `text_body` is optional; it's generated from the HTML or blocks when omitted.
 - `settings.pre_content` is Liquid injected above the message in the layout, useful for setting variables the layout reads. `settings.attachment_key` is the path in the trigger `data` that holds attachments.
-- Everything above supports Liquid; see `liquid.md`. For shared headers, footers or buttons, check `list_partials` before writing new content.
+- Everything above supports Liquid; see `references/liquid.md`. For shared headers, footers or buttons, check `list_partials` before writing new content.
 
 ## Channel overrides
 

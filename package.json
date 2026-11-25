@@ -17,7 +17,7 @@
     "test": "vitest run",
     "format": "prettier --write \"src/**/*.ts\" \"scripts/**/*.ts\" \"client/src/**/*.{ts,tsx}\"",
     "generate": "node --import ./scripts/resolve-ts.mjs scripts/generate-tools.ts",
-    "generate:check": "npm run -s generate && git diff --exit-code -- src/generated"
+    "generate:check": "npm run -s generate -- --check"
   },
   "dependencies": {
     "@cfworker/json-schema": "^4.1.6",

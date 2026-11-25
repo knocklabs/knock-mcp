@@ -23,12 +23,19 @@ export interface ConfirmationLookup {
   ): Promise<Record<string, unknown>>;
 }
 
+/**
+ * What the user confirms. The same arguments must give the same content while
+ * nothing has changed: it is built again before the action runs, which is
+ * refused if it differs. `covers` adds state the text doesn't show.
+ */
+export type ConfirmationContent = string | { text: string; covers: string[] };
+
 export type ConfirmationSummary = (
   args: ConfirmationArgs,
   tools: ConfirmationLookup,
-) => Promise<string>;
+) => Promise<ConfirmationContent>;
 
-/** Thrown to stop at the prepare step, e.g. when the record doesn't exist. */
+/** Thrown to stop the action, e.g. when the record doesn't exist. */
 export class ConfirmationError extends Error {}
 
 export const text = (value: unknown): string | undefined =>

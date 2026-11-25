@@ -17,7 +17,7 @@ A chat step is a channel step: `"type": "channel"` with `"channel_type": "chat"`
 
 ## Template
 
-- `markdown_body` is required: the message in Markdown, with Liquid; see `liquid.md`.
+- `markdown_body` is required: the message in Markdown, with Liquid; see `references/liquid.md`.
 - `json_body` is a JSON string for a provider-specific payload, such as Slack Block Kit. Use it when the message needs the provider's own structure.
 - `summary` is plain text that some chat apps show in their push notifications.
 - Chat delivers to the connection in the recipient's (or object's) channel data, such as a Slack channel or webhook URL; learn topic `channel-data` has the shapes.

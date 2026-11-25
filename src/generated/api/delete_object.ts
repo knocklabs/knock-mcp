@@ -35,7 +35,7 @@ const tool: GeneratedTool = {
       },
       "confirmation_token": {
         "type": "string",
-        "description": "The token from delete_object_prepare, after the user confirms. It works once, for these exact arguments, for 15 minutes."
+        "description": "The token from delete_object_prepare, after the user confirms. Use it once, with these exact arguments, within 15 minutes."
       }
     },
     "additionalProperties": false,

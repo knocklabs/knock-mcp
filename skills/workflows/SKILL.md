@@ -22,7 +22,7 @@ For edits across many steps, `start_agent_session` is often simpler.
 ## Workflow fields
 
 - `steps`: the steps, run in order. Every step needs a `ref` that's unique in the workflow, including steps nested in branch and random cohort steps.
-- `trigger_events`, `trigger_data_json_schema`, `trigger_frequency`: how the workflow starts. See `triggers.md`.
+- `trigger_events`, `trigger_data_json_schema`, `trigger_frequency`: how the workflow starts. See [`triggers.md`](references/triggers.md).
 - `conditions`: a condition group that must match for the workflow to run at all (learn topic `conditions`).
 - `exit_criteria`: up to five goal conditions; when any matches, in-flight runs exit.
 - `settings.is_commercial` (defaults to false) and `settings.override_preferences` (defaults to false; true sends on every channel even when the recipient has opted out).
@@ -37,14 +37,14 @@ For edits across many steps, `start_agent_session` is often simpler.
 
 ## References
 
-Read one with `learn`, topic `workflows`, and the file name:
+Read one with `learn`, topic `workflows`, and the file's path:
 
-- `triggers.md`: API, audience and source event triggers, trigger data validation and frequency, cancelling runs.
-- Channel steps and their templates: `email.md` (layouts, visual blocks or HTML, sender overrides), `sms.md`, `push.md`, `chat.md` (Slack, Microsoft Teams, Discord), `in-app-feed.md`, `webhook.md` (`channel_type` `http`), `in-app-guide.md` (showing a guide).
-- `liquid.md`: variables (`data`, `vars`, `recipient`, `actor`, `tenant`), Knock's filters, partials and translations.
-- `send-windows.md`: when a channel step may send.
-- `function-steps.md`: delay, branch, throttle, fetch, trigger workflow and update steps.
-- `batch.md`, `wait-for-event.md`, `ai-agent.md`, `random-cohort.md`.
+- [`triggers.md`](references/triggers.md): API, audience and source event triggers, trigger data validation and frequency, cancelling runs.
+- Channel steps and their templates: [`email.md`](references/email.md) (layouts, visual blocks or HTML, sender overrides), [`sms.md`](references/sms.md), [`push.md`](references/push.md), [`chat.md`](references/chat.md) (Slack, Microsoft Teams, Discord), [`in-app-feed.md`](references/in-app-feed.md), [`webhook.md`](references/webhook.md) (`channel_type` `http`), [`in-app-guide.md`](references/in-app-guide.md) (showing a guide).
+- [`liquid.md`](references/liquid.md): variables (`data`, `vars`, `recipient`, `actor`, `tenant`), Knock's filters, partials and translations.
+- [`send-windows.md`](references/send-windows.md): when a channel step may send.
+- [`function-steps.md`](references/function-steps.md): delay, branch, throttle, fetch, trigger workflow and update steps.
+- [`batch.md`](references/batch.md), [`wait-for-event.md`](references/wait-for-event.md), [`ai-agent.md`](references/ai-agent.md), [`random-cohort.md`](references/random-cohort.md).
 
 Every step's `type` is its kind (`channel`, `delay`, `batch`, `branch` and so on). Channel steps are always `"type": "channel"` plus a `channel_type`; never use the channel name as the type. A channel step needs either `channel_key` (from `list_channels`; keys differ between accounts) or `channel_group_key`, not both, except in-app guide steps. Conditions on a step are covered by learn topic `conditions`.
 
@@ -52,4 +52,4 @@ Every step's `type` is its kind (`channel`, `delay`, `batch`, `branch` and so on
 
 Each file is a step type's full schema. Channel step files point to the references above for their `template` and `channel_overrides`.
 
-<!-- schema-files: mapi WorkflowStep | stub WorkflowStep=workflows Condition=conditions ConditionGroup=conditions EmailTemplate=workflows/email.md EmailChannelSettings=workflows/email.md SmsTemplate=workflows/sms.md SmsChannelSettings=workflows/sms.md PushTemplate=workflows/push.md PushChannelSettings=workflows/push.md ChatTemplate=workflows/chat.md ChatChannelSettings=workflows/chat.md InAppFeedTemplate=workflows/in-app-feed.md InAppFeedChannelSettings=workflows/in-app-feed.md WebhookTemplate=workflows/webhook.md -->
+<!-- schema-files: mapi WorkflowStep | stub WorkflowStep=workflows Condition=conditions ConditionGroup=conditions EmailTemplate=workflows/references/email.md EmailChannelSettings=workflows/references/email.md SmsTemplate=workflows/references/sms.md SmsChannelSettings=workflows/references/sms.md PushTemplate=workflows/references/push.md PushChannelSettings=workflows/references/push.md ChatTemplate=workflows/references/chat.md ChatChannelSettings=workflows/references/chat.md InAppFeedTemplate=workflows/references/in-app-feed.md InAppFeedChannelSettings=workflows/references/in-app-feed.md WebhookTemplate=workflows/references/webhook.md -->

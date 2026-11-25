@@ -2,6 +2,8 @@ import { instrument, PostHogMCPAnalyticsEvent, type BeforeSendFn } from "@postho
 import type { McpServer } from "@modelcontextprotocol/server";
 import { PostHog } from "posthog-node";
 
+import { feedbackOptions } from "./feedback";
+import type { InstrumentHooks } from "./build-server";
 import type { Props } from "./types";
 
 const DEFAULT_POSTHOG_HOST = "https://us.i.posthog.com";
@@ -56,6 +58,7 @@ export function instrumentPostHogMcp(
   env: PostHogEnv,
   identity: PostHogIdentity,
   waitUntil: (promise: Promise<unknown>) => void,
+  hooks?: InstrumentHooks,
 ): PostHog | undefined {
   if (!env.POSTHOG_PROJECT_TOKEN) {
     return undefined;
@@ -78,8 +81,10 @@ export function instrumentPostHogMcp(
     enableConversationId: true,
     // Sentry is the source of truth for exception details; tool-call events still include error state.
     enableExceptionAutocapture: false,
-    reportMissing: true,
-    beforeSend: prepareEvents(identity.clientApplication?.name),
+    // send_feedback: recorded as $mcp_feedback, and sent to Knock's feedback endpoint too.
+    // It covers what reportMissing's get_more_tools did (feedback_type "missing_capability").
+    collectFeedback: feedbackOptions(hooks?.sendFeedback ?? (async () => undefined)),
+    beforeSend: dropLowSignalEvents,
     identify: distinctId
       ? {
           distinctId,

@@ -1,22 +1,28 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import * as Sentry from "@sentry/cloudflare";
 
-import { registerKnockAgentTools } from "./agent/knock-agent-tools";
+import type { FeedbackReport } from "@posthog/mcp";
+
+import { KNOCK_AGENT_TOOL_NAMES, registerKnockAgentTools } from "./agent/knock-agent-tools";
+import { knockFeedbackSender, registerFeedbackTool } from "./feedback";
+import { skills as learnSkills } from "./generated/skills";
 import { ApiKeyCache } from "./http/api-keys";
-import { ConfirmationStore } from "./http/confirmations";
-import type { ExecutorContext } from "./http/executor";
+import { ConfirmationSigner } from "./http/confirmations";
+import { accountSlugLookup } from "./http/dashboard-links";
+import { sendRequest, type ExecutorContext } from "./http/executor";
 import { buildKnockMcpClientHeaders } from "./knock-client-user-agent";
 import { getKnockApiBaseUrl, getKnockControlBaseUrl } from "./knock-control-url";
 import { KNOCK_MCP_SERVER_VERSION } from "./mcp-server-version";
 import { getRegistry, type JsonSchema, type Registry, type RegisteredTool } from "./registry";
 import { resolveSessionConfig, selectTools, type SessionConfig } from "./session-config";
 import { buildInstructions } from "./session-instructions";
-import { resolveKnockAccessToken } from "./session-auth";
+import { confirmationCaller, resolveKnockAccessToken } from "./session-auth";
 import { registerDocsTools } from "./tools/docs";
-import { registerExecTools } from "./tools/exec";
-import { registerLearnTool } from "./tools/learn";
+import { execToolNames, registerExecTools } from "./tools/exec";
+import { registerLearnResources, registerLearnTool } from "./tools/learn";
 import { advertiseJsonSchemas, registerGeneratedTools } from "./tools/generated";
 import { HANDWRITTEN_TOOLS } from "./tools/handwritten";
+import { installRedirects, whereIsMessage } from "./tools/redirects";
 import type { Props } from "./types";
 
 export interface SessionTools {
@@ -52,8 +58,28 @@ function resolveSessionTools(props: Props, registry: Registry = getRegistry()): 
     selected,
     listed: exec ? [] : selected.filter((t) => !t.execOnly),
     execOnlyHidden: exec ? [] : selected.filter((t) => t.execOnly),
-    handwritten: new Set<string>(chosen.filter((t) => !t.generated).map((t) => t.name)),
+    handwritten: withAgentPolling(
+      new Set<string>(chosen.filter((t) => !t.generated).map((t) => t.name)),
+      config,
+    ),
   };
+}
+
+/**
+ * A tool that starts an agent run brings get_agent_session, which polls it,
+ * unless the URL excludes it: `tools=analytics_query` alone still works.
+ */
+function withAgentPolling(handwritten: Set<string>, config: SessionConfig): Set<string> {
+  const starts = handwritten.has("start_agent_session") || handwritten.has("analytics_query");
+  if (starts && !config.excludeTools.includes("get_agent_session")) {
+    handwritten.add("get_agent_session");
+  }
+  return handwritten;
+}
+
+/** KNOCK_DASHBOARD_URL without trailing slashes; undefined when links are off. */
+function dashboardBase(env: Env): string | undefined {
+  return env.KNOCK_DASHBOARD_URL?.replace(/\/+$/, "") || undefined;
 }
 
 function createExecutor(env: Env, props: Props): ExecutorContext {
@@ -64,32 +90,63 @@ function createExecutor(env: Env, props: Props): ExecutorContext {
     Authorization: `Bearer ${await resolveKnockAccessToken(env, props)}`,
     "x-knock-client-id": props.clientId,
   });
-  return {
+  const executor: ExecutorContext = {
     controlBaseUrl,
     apiBaseUrl: getKnockApiBaseUrl(env),
     mapiHeaders,
     clientHeaders,
     apiKeys: new ApiKeyCache({ controlBaseUrl, mapiHeaders }),
-    confirmations: new ConfirmationStore(),
+    confirmations: new ConfirmationSigner({
+      signingKey: env.CONFIRMATION_SIGNING_KEY,
+      caller: () => confirmationCaller(props),
+    }),
   };
+  const dashboardUrl = dashboardBase(env);
+  if (dashboardUrl) {
+    executor.dashboard = {
+      base: dashboardUrl,
+      accountSlug: accountSlugLookup(() =>
+        sendRequest(executor, { api: "mapi", method: "GET", url: "/v1/whoami" }),
+      ),
+    };
+  }
+  return executor;
 }
 
 /**
  * Builds the MCP server for one session: generated tools (tools mode) or
- * exec_read / exec_write (exec mode), plus the hand-written tools the
+ * exec (or exec_read / exec_write with split_writes) in exec mode, plus the hand-written tools the
  * session's settings select. `instrument` runs last so analytics wraps the
  * final handlers.
  */
+/** What the analytics instrumentation can use from the session. */
+export interface InstrumentHooks {
+  /** Sends a send_feedback report to Knock's feedback endpoint with the session's credentials. */
+  sendFeedback: (report: FeedbackReport) => Promise<string | undefined>;
+}
+
+/** What the instrumentation added; without it the session serves its own send_feedback. */
+export interface Instrumented {
+  /** The instrumentation serves send_feedback (PostHog's collectFeedback). */
+  collectsFeedback: boolean;
+}
+
 export function buildKnockServer(input: {
   env: Env;
   props: Props;
-  instrument?: (server: McpServer) => void;
+  instrument?: (server: McpServer, hooks: InstrumentHooks) => Instrumented | void;
   registry?: Registry;
 }): { server: McpServer; session: SessionTools } {
   const { env, props } = input;
-  const session = resolveSessionTools(props, input.registry);
+  const registry = input.registry ?? getRegistry();
+  const session = resolveSessionTools(props, registry);
   const { config, listed, selected } = session;
-  const execWrite = config.mode === "exec" && selected.some((t) => !t.annotations.readOnlyHint);
+  const execCanWrite = selected.some((t) => !t.annotations.readOnlyHint);
+  // The exec tools this session registers: none in tools mode, `exec`, or exec_read (+ exec_write).
+  const execTools =
+    config.mode === "exec" && selected.length
+      ? execToolNames(config.splitWrites, execCanWrite)
+      : [];
 
   Sentry.setTag("knock.mode", config.mode);
   Sentry.setTag("knock.config_source", config.source);
@@ -104,26 +161,41 @@ export function buildKnockServer(input: {
           warnings: session.warnings,
           listed,
           execOnlyHidden: session.execOnlyHidden,
-          execWrite,
+          execTools,
           learn: session.handwritten.has("learn"),
+          dashboardLinks: Boolean(dashboardBase(env)),
         }),
       },
     ),
   );
 
   const executor = createExecutor(env, props);
+  if (session.handwritten.has("learn")) {
+    executor.learnTopics = new Set(learnSkills.map((skill) => skill.name));
+  }
+  const redirectSession = { ...session, execTools };
+  const whereIs = (name: string) => whereIsMessage(name, redirectSession, registry.byName);
   if (config.mode === "exec") {
     if (selected.length) {
-      registerExecTools(server, { tools: selected, executor, includeWrite: execWrite });
+      registerExecTools(server, {
+        tools: selected,
+        executor,
+        canWrite: execCanWrite,
+        split: config.splitWrites,
+        whereIs,
+      });
     }
   } else {
     registerGeneratedTools(server, listed, executor);
   }
 
   if (session.handwritten.has("search_documentation")) registerDocsTools(server);
-  if (session.handwritten.has("learn")) registerLearnTool(server);
+  if (session.handwritten.has("learn")) {
+    registerLearnTool(server);
+    registerLearnResources(server);
+  }
   const agentTools = new Set(
-    ["start_agent_session", "get_agent_session"].filter((name) => session.handwritten.has(name)),
+    KNOCK_AGENT_TOOL_NAMES.filter((name) => session.handwritten.has(name)),
   );
   if (agentTools.size) registerKnockAgentTools(server, env, props, agentTools);
 
@@ -132,6 +204,11 @@ export function buildKnockServer(input: {
     new Map<string, JsonSchema>(listed.map((t) => [t.name, t.inputSchema])),
   );
 
-  input.instrument?.(server);
+  installRedirects(server, whereIs);
+
+  const sendFeedback = knockFeedbackSender(executor);
+  const instrumented = input.instrument?.(server, { sendFeedback });
+  // Registered after instrumentation, so it only exists when PostHog doesn't serve the tool.
+  if (!instrumented?.collectsFeedback) registerFeedbackTool(server, sendFeedback);
   return { server, session };
 }

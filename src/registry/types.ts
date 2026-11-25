@@ -48,8 +48,10 @@ export interface GeneratedTool {
   execOnly: boolean;
   /** Needs a `confirmation_token` from its `<name>_prepare` tool before it runs. */
   confirm?: boolean;
-  /** Set on a `<name>_prepare` tool: the tool it previews and issues a confirmation token for. */
+  /** Set on a `<name>_prepare` tool: the tool it summarizes and issues a confirmation token for. */
   prepares?: string;
+  /** Result shaping from the override (see ResponseShape in src/overrides/types.ts). */
+  response?: { omit?: string[]; untrusted?: boolean };
 }
 
 export interface ExcludedOperation {

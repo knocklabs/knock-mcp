@@ -58,14 +58,31 @@ describe("instrumentPostHogMcp", () => {
         captureModel: true,
         enableConversationId: true,
         enableExceptionAutocapture: false,
-        reportMissing: true,
-        beforeSend: expect.any(Function),
+        collectFeedback: expect.objectContaining({ toolName: "send_feedback" }),
+        beforeSend: dropLowSignalEvents,
         identify: {
           distinctId: "user_1",
           properties: { authKind: "oauth", email: "user@example.com" },
         },
       }),
     );
+  });
+
+  it("routes send_feedback reports to the session's feedback sender", () => {
+    const server = new McpServer({ name: "test", version: "1.0.0" });
+    const sendFeedback = vi.fn();
+
+    instrumentPostHogMcp(
+      server,
+      { POSTHOG_PROJECT_TOKEN: "phc_test", POSTHOG_HOST: undefined },
+      { userId: "user_1" },
+      vi.fn(),
+      { sendFeedback },
+    );
+
+    const options = vi.mocked(instrument).mock.calls[0][2];
+    expect(options).not.toHaveProperty("reportMissing");
+    expect(options?.collectFeedback).toMatchObject({ onFeedback: sendFeedback });
   });
 
   it("groups service-token analytics by Knock account", () => {
@@ -86,7 +103,7 @@ describe("instrumentPostHogMcp", () => {
       server,
       client,
       expect.objectContaining({
-        reportMissing: true,
+        collectFeedback: expect.objectContaining({ toolName: "send_feedback" }),
         identify: {
           distinctId: "account:acme",
           properties: {

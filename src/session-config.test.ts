@@ -52,15 +52,62 @@ describe("parseUrlConfig", () => {
   });
 });
 
+describe("parseUrlConfig split_writes", () => {
+  it("reads split_writes from the query string or header", () => {
+    expect(parseUrlConfig(new Request("https://mcp.test/mcp?split_writes=true")).splitWrites).toBe(
+      true,
+    );
+    expect(
+      parseUrlConfig(
+        new Request("https://mcp.test/mcp", { headers: { "x-knock-split-writes": "0" } }),
+      ).splitWrites,
+    ).toBe(false);
+    expect(parseUrlConfig(new Request("https://mcp.test/mcp?split_writes=maybe")).invalid).toEqual([
+      "split_writes=maybe",
+    ]);
+  });
+});
+
 describe("resolveSessionConfig", () => {
-  it("defaults to the core toolsets in tools mode with writes on", () => {
+  it("defaults to every toolset in exec mode with writes on", () => {
     expect(resolveSessionConfig({})).toMatchObject({
       toolsets: DEFAULT_TOOLSETS,
       readonly: false,
-      mode: "tools",
+      mode: "exec",
       source: "default",
       warnings: [],
     });
+  });
+
+  it("lists tools individually when the URL names toolsets or tools, unless it sets mode", () => {
+    expect(resolveSessionConfig({ mcpConfig: { toolsets: ["workflows"] } })).toMatchObject({
+      toolsets: ["workflows"],
+      mode: "tools",
+    });
+    expect(resolveSessionConfig({ mcpConfig: { tools: ["get_user"] } })).toMatchObject({
+      toolsets: [],
+      tools: ["get_user"],
+      mode: "tools",
+    });
+    expect(
+      resolveSessionConfig({ mcpConfig: { toolsets: ["workflows"], mode: "exec" } }).mode,
+    ).toBe("exec");
+    expect(resolveSessionConfig({ mcpConfig: { mode: "tools" } })).toMatchObject({
+      toolsets: DEFAULT_TOOLSETS,
+      mode: "tools",
+    });
+    expect(resolveSessionConfig({ mcpConfig: { readonly: true } }).mode).toBe("exec");
+  });
+
+  it("splits exec into read and write tools only when asked, and only in exec mode", () => {
+    expect(resolveSessionConfig({}).splitWrites).toBe(false);
+    expect(resolveSessionConfig({ mcpConfig: { splitWrites: true } }).splitWrites).toBe(true);
+    const tools = resolveSessionConfig({
+      mcpConfig: { toolsets: ["workflows"], splitWrites: true },
+    });
+    expect(tools.splitWrites).toBe(false);
+    expect(tools.warnings).toContain("Ignored split_writes: it only applies in exec mode");
+    expect(resolveSessionConfig({ selectedGroups: ["code-mode-mapi"] }).splitWrites).toBe(true);
   });
 
   it("expands all and drops unknown toolsets with a warning", () => {
@@ -87,7 +134,7 @@ describe("resolveSessionConfig", () => {
       mode: "exec",
       readonly: true,
       source: "v1_grant",
-      keepEvenIfReadonly: ["start_agent_session", "get_agent_session"],
+      keepEvenIfReadonly: ["start_agent_session", "analytics_query", "get_agent_session"],
     });
     expect(config.toolsets).toEqual(
       expect.arrayContaining(["workflows", "account", "agent", "messages", "docs"]),
@@ -115,7 +162,7 @@ describe("resolveSessionConfig", () => {
   it("lets any URL parameter replace a v1 selection", () => {
     expect(
       resolveSessionConfig({ selectedGroups: ["code-mode-mapi"], mcpConfig: { readonly: true } }),
-    ).toMatchObject({ source: "url", toolsets: DEFAULT_TOOLSETS, mode: "tools", readonly: true });
+    ).toMatchObject({ source: "url", toolsets: DEFAULT_TOOLSETS, mode: "exec", readonly: true });
   });
 
   it("ignores stale tool groups on service-token sessions", () => {
@@ -138,6 +185,7 @@ describe("selectTools", () => {
     tools: [],
     excludeTools: [],
     readonly: false,
+    splitWrites: false,
     mode: "tools",
     keepEvenIfReadonly: [],
     source: "url",

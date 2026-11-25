@@ -139,19 +139,21 @@ export const TOOLSETS: ToolsetDefinition[] = [
   {
     key: "agent",
     source: "handwritten",
-    description: "Knock's hosted agent for creating and editing resources",
+    description:
+      "Knock's hosted agent for creating and editing resources and answering analytics questions",
     tags: [],
   },
 ];
 
 /**
- * What a connection gets when its URL sets no `toolsets`. Writes are on by
- * default, so these toolsets' write tools count toward the token budget too.
- * A build-server test keeps a default session's tools/list under DEFAULT_SESSION_TOKEN_BUDGET.
+ * What a connection gets when its URL names no `toolsets` or `tools`: every
+ * toolset, reached through the exec tool (exec mode) unless the URL
+ * sets mode=tools, which lists ~250 tools (~100K tokens).
  */
-export const DEFAULT_TOOLSETS = ["workflows", "version_control", "docs", "agent"];
+export const DEFAULT_TOOLSETS = TOOLSETS.map((t) => t.key);
 
-export const DEFAULT_SESSION_TOKEN_BUDGET = 25_000;
+/** A build-server test keeps a default (exec mode) session's tools/list under this. */
+export const DEFAULT_SESSION_TOKEN_BUDGET = 10_000;
 
 export function toolsetForTag(source: ApiId, tag: string): string {
   const match = TOOLSETS.find((t) => t.source === source && t.tags.includes(tag));

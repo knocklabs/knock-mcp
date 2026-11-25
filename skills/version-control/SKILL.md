@@ -61,7 +61,7 @@ These aren't committed or promoted; a save takes effect in its environment strai
 
 - **Broadcasts**: a save is a draft until it's sent (learn topic `broadcasts`).
 - **Goals**: published on save.
-- **Sources**: saved immediately, per environment. Workflow trigger mappings are the exception: they only change once the workflow is committed (learn topic `workflows`, file `triggers.md`).
+- **Sources**: saved immediately, per environment. Workflow trigger mappings are the exception: they only change once the workflow is committed (learn topic `workflows`, file `references/triggers.md`).
 - **Warehouse syncs**: saved as drafts per environment; `commit: true` publishes, with no promotion.
 - **Preference center**, **environment defaults** (`upsert_environment_defaults`, which applies at once, production included), **channel groups**, **schemas**, **tags** and **preference categories**.
 - `activate_workflow` and `activate_guide` switch a workflow or guide on or off in one environment immediately.
