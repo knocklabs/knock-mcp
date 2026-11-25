@@ -1,5 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import * as Sentry from "@sentry/cloudflare";
 import { z } from "zod";
 
@@ -328,7 +327,7 @@ Always run info (and schema for any field marked "next") before call; don't gues
 
 export function registerExecTools(server: McpServer, config: ExecToolsConfig): void {
   const byName = new Map(config.tools.map((t) => [t.name, t]));
-  const inputSchema = {
+  const inputSchema = z.object({
     command: z
       .enum(["search", "tools", "info", "schema", "call"])
       .describe("What to do; see the tool description"),
@@ -336,7 +335,7 @@ export function registerExecTools(server: McpServer, config: ExecToolsConfig): v
     tool: z.string().optional().describe("info, schema, call: the tool name"),
     field: z.string().optional().describe("schema: dot path to a field, e.g. workflow.steps"),
     args: z.record(z.string(), z.unknown()).optional().describe("call: the tool's arguments"),
-  };
+  });
 
   const handler =
     (execName: string, canWrite: boolean) =>

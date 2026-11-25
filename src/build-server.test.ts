@@ -1,10 +1,9 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ANALYTICS_PROMPT_PREFIX } from "./agent/knock-agent-tools";
-import { buildKnockServer } from "./build-server";
+import { buildKnockServer, createIsolateCaches } from "./build-server";
 import { skills } from "./generated/skills";
 import { DEFAULT_SESSION_TOKEN_BUDGET, DEFAULT_TOOLSETS } from "./overrides/toolsets";
 import { getRegistry } from "./registry";
@@ -29,7 +28,11 @@ const serviceTokenProps = (extra: Partial<Props> = {}): Props => ({
 const defaultProps = (): Props => serviceTokenProps({ mcpConfig: undefined });
 
 async function connect(props: Props, serverEnv: Env = env) {
-  const { server, session } = buildKnockServer({ env: serverEnv, props });
+  const { server, session } = buildKnockServer({
+    env: serverEnv,
+    props,
+    caches: createIsolateCaches(),
+  });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: "test", version: "1.0.0" });
   await server.connect(serverTransport);
@@ -380,6 +383,7 @@ describe("exec mode", () => {
       "search_documentation",
       "send_feedback",
       "start_agent_session",
+      "stop_agent_session",
     ]);
     expect(instructions).toContain("exec mode");
   });
@@ -907,6 +911,7 @@ describe("v1 grants", () => {
       "learn",
       "search_documentation",
       "start_agent_session",
+      "stop_agent_session",
     ]);
   });
 });
@@ -1067,9 +1072,11 @@ describe("v1 tool names", () => {
     );
   });
 
-  it("leaves names it doesn't know to the SDK", async () => {
+  it("answers names it doesn't know with an error result", async () => {
     const { client } = await connect(serviceTokenProps());
-    expect((await callText(client, "nonsense")).text).toContain("Tool nonsense not found");
+    const result = await callText(client, "nonsense");
+    expect(result.isError).toBe(true);
+    expect(result.text).toBe("No tool named nonsense.");
   });
 });
 
@@ -1313,17 +1320,19 @@ describe("analytics_query", () => {
     expect(calls[0].url).toBe(`https://control.knock.test/agent/sessions/${sessionId}/runs`);
   });
 
-  it("brings get_agent_session when selected on its own, and is hidden under readonly", async () => {
+  it("brings the tools to poll and stop it when selected on its own, and is hidden under readonly", async () => {
     const alone = await connect(
       serviceTokenProps({ mcpConfig: { toolsets: [], tools: ["analytics_query"] } }),
     );
     const names = (await alone.client.listTools()).tools.map((t) => t.name);
     expect(names).toContain("analytics_query");
     expect(names).toContain("get_agent_session");
+    expect(names).toContain("stop_agent_session");
 
     const readonly = await connect(serviceTokenProps({ mcpConfig: { readonly: true } }));
     const readonlyNames = (await readonly.client.listTools()).tools.map((t) => t.name);
     expect(readonlyNames).not.toContain("analytics_query");
     expect(readonlyNames).toContain("get_agent_session");
+    expect(readonlyNames).not.toContain("stop_agent_session");
   });
 });

@@ -134,7 +134,12 @@ describe("resolveSessionConfig", () => {
       mode: "exec",
       readonly: true,
       source: "v1_grant",
-      keepEvenIfReadonly: ["start_agent_session", "analytics_query", "get_agent_session"],
+      keepEvenIfReadonly: [
+        "start_agent_session",
+        "analytics_query",
+        "get_agent_session",
+        "stop_agent_session",
+      ],
     });
     expect(config.toolsets).toEqual(
       expect.arrayContaining(["workflows", "account", "agent", "messages", "docs"]),

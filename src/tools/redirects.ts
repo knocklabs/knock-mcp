@@ -1,5 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { CallToolRequestSchema, type CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 
 import { HANDWRITTEN_TOOL_NAMES, type RegisteredTool } from "../registry";
 import type { SessionConfig } from "../session-config";
@@ -28,6 +27,7 @@ export const V1_TOOL_REDIRECTS: Record<string, Redirect> = {
   execute_mapi_write: { to: "exec_write" },
   start_knock_agent: { to: "start_agent_session" },
   get_knock_agent: { to: "get_agent_session" },
+  stop_knock_agent: { to: "stop_agent_session" },
   test_workflow: { to: "run_test_workflow" },
   create_workflow: {
     to: "upsert_workflow",
@@ -147,8 +147,9 @@ type CallHandler = (
 /**
  * Handles calls to names this server doesn't register: a registered tool
  * spelled with hyphens or different case runs that tool, and any other name
- * gets `message` (where a v1 tool went, how to reach a tool, or the closest
- * names) when it has one. Call after every tool is registered.
+ * gets an error result saying what `message` knows (where a v1 tool went, how
+ * to reach a tool, or the closest names). The SDK would throw a protocol error
+ * instead, which models don't always see. Call after every tool is registered.
  */
 export function installRedirects(server: McpServer, message: (name: string) => string | undefined) {
   // The SDK keeps both maps private; advertiseJsonSchemas wraps tools/list the same way.
@@ -158,14 +159,14 @@ export function installRedirects(server: McpServer, message: (name: string) => s
   const inner = handlers.get("tools/call");
   if (!inner) throw new Error("installRedirects: no tools/call handler; register tools first");
 
-  server.server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
+  server.server.setRequestHandler("tools/call", async (request, extra) => {
     const name = request.params.name;
     if (!(name in internals._registeredTools)) {
       const canonical = resolveName(name, Object.keys(internals._registeredTools));
       if (canonical)
         return inner({ ...request, params: { ...request.params, name: canonical } }, extra);
-      const text = message(name);
-      if (text) return { content: [{ type: "text", text }], isError: true };
+      const text = message(name) ?? `No tool named ${name}.`;
+      return { content: [{ type: "text", text }], isError: true };
     }
     return inner(request, extra);
   });

@@ -59,7 +59,7 @@ describe("instrumentPostHogMcp", () => {
         enableConversationId: true,
         enableExceptionAutocapture: false,
         collectFeedback: expect.objectContaining({ toolName: "send_feedback" }),
-        beforeSend: dropLowSignalEvents,
+        beforeSend: expect.any(Function),
         identify: {
           distinctId: "user_1",
           properties: { authKind: "oauth", email: "user@example.com" },

@@ -1,5 +1,10 @@
-import { ResourceTemplate, type McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { ErrorCode, McpError, type CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import {
+  ProtocolError,
+  ProtocolErrorCode,
+  ResourceTemplate,
+  type CallToolResult,
+  type McpServer,
+} from "@modelcontextprotocol/server";
 import * as Sentry from "@sentry/cloudflare";
 import { z } from "zod";
 
@@ -150,7 +155,7 @@ export function registerLearnTool(
     {
       title: "Learn how to use Knock tools",
       description: `Guidance and full schemas for Knock tools whose advertised schemas are trimmed. Read a topic when a tool or field names it, or before working in that area.\n\nTopics:\n${topics}\n\nPass topic to read a topic. Some topics list files under references/, such as one schema per workflow step type; pass topic and the file's path (e.g. references/email.md) to read one. Not sure which covers something? Pass search with a few keywords (e.g. "batch window" or "sms template") to find the topics and files that mention it.`,
-      inputSchema: {
+      inputSchema: z.object({
         topic: z.string().optional().describe(`The topic to read: ${topicNames}`),
         file: z
           .string()
@@ -162,7 +167,7 @@ export function registerLearnTool(
           .describe(
             "Keywords to find the topics and files that cover something; with topic, searches just that topic",
           ),
-      },
+      }),
       annotations: {
         title: "Learn how to use Knock tools",
         readOnlyHint: true,
@@ -294,7 +299,7 @@ export function registerLearnResources(
       Sentry.setTag("knock.learn_topic", topic);
       const text = byName.get(topic)?.files[`${REFERENCES}${file}`];
       if (text === undefined) {
-        throw new McpError(ErrorCode.InvalidParams, `No learn file ${uri.href}`);
+        throw new ProtocolError(ProtocolErrorCode.InvalidParams, `No learn file ${uri.href}`);
       }
       return { contents: [{ uri: uri.href, mimeType: mimeTypeOf(file), text }] };
     },

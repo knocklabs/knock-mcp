@@ -1,4 +1,4 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer } from "@modelcontextprotocol/server";
 import * as Sentry from "@sentry/cloudflare";
 
 import type { FeedbackReport } from "@posthog/mcp";
@@ -9,6 +9,7 @@ import { skills as learnSkills } from "./generated/skills";
 import { ApiKeyCache } from "./http/api-keys";
 import { ConfirmationSigner } from "./http/confirmations";
 import { accountSlugLookup } from "./http/dashboard-links";
+import { IsolateCache } from "./http/isolate-cache";
 import { sendRequest, type ExecutorContext } from "./http/executor";
 import { buildKnockMcpClientHeaders } from "./knock-client-user-agent";
 import { getKnockApiBaseUrl, getKnockControlBaseUrl } from "./knock-control-url";
@@ -16,7 +17,7 @@ import { KNOCK_MCP_SERVER_VERSION } from "./mcp-server-version";
 import { getRegistry, type JsonSchema, type Registry, type RegisteredTool } from "./registry";
 import { resolveSessionConfig, selectTools, type SessionConfig } from "./session-config";
 import { buildInstructions } from "./session-instructions";
-import { confirmationCaller, resolveKnockAccessToken } from "./session-auth";
+import { confirmationCaller, credentialKey, resolveKnockAccessToken } from "./session-auth";
 import { registerDocsTools } from "./tools/docs";
 import { execToolNames, registerExecTools } from "./tools/exec";
 import { registerLearnResources, registerLearnTool } from "./tools/learn";
@@ -66,13 +67,13 @@ function resolveSessionTools(props: Props, registry: Registry = getRegistry()): 
 }
 
 /**
- * A tool that starts an agent run brings get_agent_session, which polls it,
- * unless the URL excludes it: `tools=analytics_query` alone still works.
+ * A tool that starts an agent run brings the ones that poll and stop it,
+ * unless the URL excludes them: `tools=analytics_query` alone still works.
  */
 function withAgentPolling(handwritten: Set<string>, config: SessionConfig): Set<string> {
   const starts = handwritten.has("start_agent_session") || handwritten.has("analytics_query");
-  if (starts && !config.excludeTools.includes("get_agent_session")) {
-    handwritten.add("get_agent_session");
+  for (const name of ["get_agent_session", "stop_agent_session"]) {
+    if (starts && !config.excludeTools.includes(name)) handwritten.add(name);
   }
   return handwritten;
 }
@@ -82,7 +83,20 @@ function dashboardBase(env: Env): string | undefined {
   return env.KNOCK_DASHBOARD_URL?.replace(/\/+$/, "") || undefined;
 }
 
-function createExecutor(env: Env, props: Props): ExecutorContext {
+/** What an isolate keeps between requests, each value under the credential it belongs to. */
+export interface IsolateCaches {
+  apiKeys: IsolateCache<string>;
+  accountSlugs: IsolateCache<string>;
+}
+
+export function createIsolateCaches(): IsolateCaches {
+  return { apiKeys: new IsolateCache(), accountSlugs: new IsolateCache() };
+}
+
+const isolateCaches = createIsolateCaches();
+
+function createExecutor(env: Env, props: Props, caches: IsolateCaches): ExecutorContext {
+  const ownKey = () => credentialKey(props);
   const controlBaseUrl = getKnockControlBaseUrl(env);
   const clientHeaders = buildKnockMcpClientHeaders(props.clientApplication);
   const mapiHeaders = async () => ({
@@ -95,7 +109,11 @@ function createExecutor(env: Env, props: Props): ExecutorContext {
     apiBaseUrl: getKnockApiBaseUrl(env),
     mapiHeaders,
     clientHeaders,
-    apiKeys: new ApiKeyCache({ controlBaseUrl, mapiHeaders }),
+    apiKeys: new ApiKeyCache({
+      controlBaseUrl,
+      mapiHeaders,
+      shared: { cache: caches.apiKeys, credentialKey: ownKey },
+    }),
     confirmations: new ConfirmationSigner({
       signingKey: env.CONFIRMATION_SIGNING_KEY,
       caller: () => confirmationCaller(props),
@@ -103,18 +121,22 @@ function createExecutor(env: Env, props: Props): ExecutorContext {
   };
   const dashboardUrl = dashboardBase(env);
   if (dashboardUrl) {
+    const known = props.accountSlug;
     executor.dashboard = {
       base: dashboardUrl,
-      accountSlug: accountSlugLookup(() =>
-        sendRequest(executor, { api: "mapi", method: "GET", url: "/v1/whoami" }),
-      ),
+      accountSlug: known
+        ? async () => known
+        : accountSlugLookup(
+            () => sendRequest(executor, { api: "mapi", method: "GET", url: "/v1/whoami" }),
+            { cache: caches.accountSlugs, credentialKey: ownKey },
+          ),
     };
   }
   return executor;
 }
 
 /**
- * Builds the MCP server for one session: generated tools (tools mode) or
+ * Builds the MCP server for one request: generated tools (tools mode) or
  * exec (or exec_read / exec_write with split_writes) in exec mode, plus the hand-written tools the
  * session's settings select. `instrument` runs last so analytics wraps the
  * final handlers.
@@ -136,6 +158,8 @@ export function buildKnockServer(input: {
   props: Props;
   instrument?: (server: McpServer, hooks: InstrumentHooks) => Instrumented | void;
   registry?: Registry;
+  /** Tests pass their own; by default every request in the isolate shares one set. */
+  caches?: IsolateCaches;
 }): { server: McpServer; session: SessionTools } {
   const { env, props } = input;
   const registry = input.registry ?? getRegistry();
@@ -156,6 +180,11 @@ export function buildKnockServer(input: {
     new McpServer(
       { name: "Knock", version: KNOCK_MCP_SERVER_VERSION },
       {
+        // Neither list can change during a connection, so clients needn't listen for changes.
+        capabilities: {
+          tools: { listChanged: false },
+          ...(session.handwritten.has("learn") ? { resources: { listChanged: false } } : {}),
+        },
         instructions: buildInstructions({
           config,
           warnings: session.warnings,
@@ -169,7 +198,7 @@ export function buildKnockServer(input: {
     ),
   );
 
-  const executor = createExecutor(env, props);
+  const executor = createExecutor(env, props, input.caches ?? isolateCaches);
   if (session.handwritten.has("learn")) {
     executor.learnTopics = new Set(learnSkills.map((skill) => skill.name));
   }

@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import type { CollectFeedbackOptions, FeedbackReport } from "@posthog/mcp";
 import * as Sentry from "@sentry/cloudflare";
 import { z } from "zod";
@@ -129,7 +129,7 @@ export function registerFeedbackTool(
     {
       title: "Send feedback to Knock",
       description: DESCRIPTION,
-      inputSchema: {
+      inputSchema: z.object({
         feedback_type: z
           .enum(FEEDBACK_TYPES)
           .describe(
@@ -153,7 +153,7 @@ export function registerFeedbackTool(
           .describe("Optional: whether you still completed the task."),
         task: z.string().optional().describe(EXTRA_PROPERTIES!.task.description!),
         product: z.string().optional().describe(EXTRA_PROPERTIES!.product.description!),
-      },
+      }),
       annotations: {
         title: "Send feedback to Knock",
         readOnlyHint: false,

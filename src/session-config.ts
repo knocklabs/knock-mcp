@@ -144,7 +144,7 @@ function configFromV1Grant(
     splitWrites: codeMode,
     // In v1 the Knock agent could write (and answer analytics) even when the Management API was read-only.
     keepEvenIfReadonly: known.includes("knock-agent")
-      ? ["start_agent_session", "analytics_query", "get_agent_session"]
+      ? ["start_agent_session", "analytics_query", "get_agent_session", "stop_agent_session"]
       : [],
     source: "v1_grant",
     warnings: [],

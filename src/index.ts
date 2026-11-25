@@ -17,12 +17,12 @@ export { KnockMCP } from "./legacy-session";
 // Cast to our global Env, which src/env.d.ts patches with those bindings.
 const origin = (env as Env).DEV_ORIGIN || "https://mcp.knock.app";
 
-const mcpHandler = KnockMCP.serve("/mcp");
+const mcpHandler = createMcpApiHandler(buildMcpServer);
 
 /**
  * Tool settings (toolsets, tools, exclude_tools, readonly, mode) come from
  * the MCP URL or headers, for OAuth and service-token sessions alike. Carry
- * them in props so the session reads them when it starts.
+ * them in props so each request's server is built with them.
  */
 const apiHandler = {
   fetch(request: Request, env: Env, ctx: ExecutionContext) {
@@ -35,7 +35,7 @@ const apiHandler = {
 };
 
 const provider = new OAuthProvider({
-  apiRoute: "/mcp",
+  apiRoute: MCP_ROUTE,
   apiHandler: apiHandler as any,
   defaultHandler: AuthHandler as any,
   authorizeEndpoint: "/authorize",

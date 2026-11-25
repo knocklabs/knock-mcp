@@ -1,9 +1,12 @@
+import type { IsolateCache } from "./isolate-cache";
 import { appendQuery } from "./query";
 
 export interface ApiKeyExchangeConfig {
   controlBaseUrl: string;
   /** Headers for the Management API call: bearer token, client ID, user agent. */
   mapiHeaders: () => Promise<Record<string, string>>;
+  /** Keys kept between requests, under the credential they were exchanged for. */
+  shared?: { cache: IsolateCache<string>; credentialKey: () => Promise<string> };
 }
 
 /** The session's token couldn't be exchanged for a key; reported to the model as a tool error. */
@@ -11,8 +14,9 @@ export class ApiKeyExchangeError extends Error {}
 
 /**
  * Exchanges the session's Management API token for an environment's secret
- * key via `POST /v1/api_keys/exchange`, and caches it for the life of the
- * session's Durable Object. The key is never returned to the model.
+ * key via `POST /v1/api_keys/exchange`. Keeps it for this request, and for
+ * later ones with the same credential that reach this isolate. The key is
+ * never returned to the model.
  */
 export class ApiKeyCache {
   private readonly keys = new Map<string, Promise<string>>();
@@ -27,7 +31,7 @@ export class ApiKeyCache {
     const cacheKey = environment ?? "";
     let key = this.keys.get(cacheKey);
     if (!key) {
-      const pending = this.exchange(environment);
+      const pending = this.load(environment);
       key = pending;
       this.keys.set(cacheKey, pending);
       // Don't cache failures: the next call should retry. Only evict this
@@ -40,8 +44,28 @@ export class ApiKeyCache {
   }
 
   /** Drops a cached key, e.g. after the public API rejects it. */
-  forget(environment: string | undefined): void {
+  async forget(environment: string | undefined): Promise<void> {
     this.keys.delete(environment ?? "");
+    const { shared } = this.config;
+    if (shared) shared.cache.delete(await this.sharedKey(shared, environment));
+  }
+
+  private async load(environment: string | undefined): Promise<string> {
+    const { shared } = this.config;
+    if (!shared) return this.exchange(environment);
+    const key = await this.sharedKey(shared, environment);
+    const cached = shared.cache.get(key);
+    if (cached !== undefined) return cached;
+    const exchanged = await this.exchange(environment);
+    shared.cache.set(key, exchanged);
+    return exchanged;
+  }
+
+  private async sharedKey(
+    shared: NonNullable<ApiKeyExchangeConfig["shared"]>,
+    environment: string | undefined,
+  ): Promise<string> {
+    return JSON.stringify([await shared.credentialKey(), environment ?? null]);
   }
 
   private async exchange(environment: string | undefined): Promise<string> {
