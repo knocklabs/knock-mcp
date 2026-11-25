@@ -47,7 +47,10 @@ const tool: GeneratedTool = {
     "environment": false
   },
   "trimmed": false,
-  "execOnly": false
+  "execOnly": false,
+  "response": {
+    "untrusted": true
+  }
 };
 
 export default tool;

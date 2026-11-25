@@ -4,7 +4,7 @@ An AI agent step (`"type": "ai_agent"`) sends a prompt to a model and merges the
 
 ## Settings
 
-- `model` (required): `provider:model` from the enum in `WorkflowAIAgentStep.json`, for example `anthropic:claude-sonnet-4-6`.
+- `model` (required): `provider:model` from the enum in `references/WorkflowAIAgentStep.json`, for example `anthropic:claude-sonnet-4-6`.
 - `request_prompt` (required): the prompt, with Liquid (`{{ recipient.name }}`, `{{ data.* }}`). The key is `request_prompt`, not `prompt`.
 - `response_type` (required): `text` or `json`.
 - `response_schema`: a JSON Schema serialised as a string, required for `json` and not allowed for `text`.
@@ -32,4 +32,4 @@ The result is merged into `data` under the step's `ref`:
 
 A later email step can then use `"subject": "{{ data.ai_subject.subject }}"`.
 
-To test AI-personalised copy, put the existing step in one cohort of a random cohort step and, in the other, an AI agent step followed by a channel step that uses its output (`random-cohort.md`).
+To test AI-personalised copy, put the existing step in one cohort of a random cohort step and, in the other, an AI agent step followed by a channel step that uses its output (`references/random-cohort.md`).

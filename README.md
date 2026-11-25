@@ -44,33 +44,38 @@ On first connection, your browser will open to sign in to Knock and approve the 
 
 Each Knock API endpoint is its own tool, generated from the [Management API](https://control.knock.app/v1/openapi) and [public API](https://api.knock.app/v1/openapi) OpenAPI specs, with read-only, destructive and idempotent hints so clients can decide what to confirm. Hand-written tools add documentation search, Knock's hosted agent and `learn`.
 
-Large schemas are trimmed so they fit in clients' context: steps are plain objects, recipients and tenants take compact shapes, and channel data, preferences, conditions and message type fields point elsewhere. `learn` serves topics on working with Knock, with guidance drawn from Knock's agent and CLI skills and full schemas embedded from the specs: `workflows`, `broadcasts`, `guides`, `version-control`, `debugging`, `email-layouts`, `partials`, `message-types`, `conditions`, `preferences`, `channel-data` and `recipients`. Trimmed fields name the topic to read. Topics are [Agent Skills](https://modelcontextprotocol.io/extensions/skills/overview) in [`skills/`](skills), served through a tool because most clients don't support the MCP Skills extension yet.
+Large schemas are trimmed so they fit in clients' context: steps are plain objects, recipients and tenants take compact shapes, and channel data, preferences, conditions and message type fields point elsewhere. `learn` serves topics on working with Knock, with guidance drawn from Knock's agent and CLI skills and full schemas embedded from the specs: `workflows`, `broadcasts`, `guides`, `version-control`, `debugging`, `email-layouts`, `partials`, `message-types`, `conditions`, `preferences`, `channel-data` and `recipients`. Trimmed fields name the topic to read. Topics are [Agent Skills](https://modelcontextprotocol.io/extensions/skills/overview) in [`skills/`](skills), served through a tool because most clients don't support the MCP Skills extension yet. The same topics are MCP resources at the extension's URIs, `skill://<topic>/SKILL.md`, with files beside them (`skill://workflows/references/WorkflowDelayStep.json`), for clients that attach or read resources; `resources/list` holds each topic's SKILL.md, and files are read through the `skill://{topic}/references/{file}` template.
 
-The MCP URL decides which tools a connection sees. With no parameters you get the core toolsets (`workflows`, `version_control`, `docs`, `agent`) with writes on.
+The MCP URL decides which tools a connection sees. With no parameters you get every toolset, with writes on, in exec mode: one `exec` tool searches, describes and calls all ~250 tools for about 4K tokens of tool definitions. Add `split_writes=true` to get `exec_read` and `exec_write` instead, so a client can allow reads and ask before writes; `exec_write` is marked destructive, so clients that honour that ask before every call to it. A URL that names `toolsets` or `tools` lists those tools individually (tools mode) unless it sets `mode`; `tools=` on its own means just those tools. `mode=tools` with no other parameters lists everything individually, about 100K tokens.
 
-| Parameter       | Values                                                                                                      | Default                        |
-| --------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `toolsets`      | Toolset keys, comma-separated, or `all`                                                                     | `workflows,commits,docs,agent` |
-| `tools`         | Tool names, added on top of `toolsets`                                                                      | none                           |
-| `exclude_tools` | Tool names, removed last                                                                                    | none                           |
-| `readonly`      | `true` or `false`                                                                                           | `false`                        |
-| `mode`          | `tools` (one tool per endpoint) or `exec` (`exec_read` / `exec_write`, which find and call tools on demand) | `tools`                        |
+| Parameter       | Values                                                                                           | Default                                                |
+| --------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| `toolsets`      | Toolset keys, comma-separated, or `all`                                                          | all, unless `tools` is set                             |
+| `tools`         | Tool names, added on top of `toolsets`                                                           | none                                                   |
+| `exclude_tools` | Tool names, removed last                                                                         | none                                                   |
+| `readonly`      | `true` or `false`                                                                                | `false`                                                |
+| `mode`          | `tools` (one tool per endpoint) or `exec` (one `exec` tool that finds and calls tools on demand) | `tools` when `toolsets` or `tools` is set, else `exec` |
+| `split_writes`  | `true` or `false`: in exec mode, `exec_read` + `exec_write` instead of `exec`                    | `false`                                                |
 
-Irreversible or wide-reaching actions need confirmation, as in PostHog's server: `send_broadcast`, `commit_all_changes`, `promote_all_commits`, `rebase_branch`, and deleting users, objects and tenants (single and bulk). Each has a read-only `<name>_prepare` tool that looks up what will be affected and returns a summary and a one-time `confirmation_token` (bound to the tool and its exact arguments, valid for 15 minutes in that session); the tool itself only runs with that token. Clients can allow the prepare step freely and still ask before the action.
+Irreversible or wide-reaching actions need confirmation: `send_broadcast`, `commit_all_changes`, `promote_all_commits`, `rebase_branch`, and deleting users, objects and tenants (single and bulk). Each has a read-only `<name>_prepare` tool that looks up what will be affected and returns a summary and a `confirmation_token`; the tool itself only runs with that token. The token is signed, not stored: it is tied to the caller's credential, the tool, its exact arguments and the summary, and lasts 15 minutes. Before the tool runs it builds the summary again and refuses if it changed, for example when there are new commits to promote. That refuses most repeats too, but the token isn't strictly single-use: `commit_all_changes`, `rebase_branch` and the bulk deletes can run again with it until it expires. Clients can allow the prepare step freely and still ask before the action.
 
-Each parameter also works as a header (`X-Knock-Toolsets`, `X-Knock-Tools`, `X-Knock-Exclude-Tools`, `X-Knock-Readonly`, `X-Knock-Mode`); the query string wins when both are set. Changing them means editing the URL and reconnecting.
+Each parameter also works as a header (`X-Knock-Toolsets`, `X-Knock-Tools`, `X-Knock-Exclude-Tools`, `X-Knock-Readonly`, `X-Knock-Mode`, `X-Knock-Split-Writes`); the query string wins when both are set. Changing them means editing the URL and reconnecting.
 
 ```
-https://mcp.knock.app/mcp                                          # core set
-https://mcp.knock.app/mcp?toolsets=workflows,version_control&readonly=true
-https://mcp.knock.app/mcp?toolsets=all&mode=exec                   # everything, through exec
+https://mcp.knock.app/mcp                                          # everything, through exec
+https://mcp.knock.app/mcp?toolsets=workflows,version_control&readonly=true   # those toolsets, listed
+https://mcp.knock.app/mcp?mode=tools                               # everything, listed (~100K tokens)
 ```
 
-Toolsets: Management API `workflows`, `goals`, `broadcasts`, `guides`, `content`, `version_control`, `channels`, `data_sources`, `preference_center`, `account`; public API `recipients`, `messages`, `workflow_runs`, `guide_engagement`, `providers`, `bulk_operations`; hand-written `docs` and `agent`. Every generated tool is listed in [docs/tools-mapi.md](docs/tools-mapi.md) and [docs/tools-api.md](docs/tools-api.md).
+Toolsets: Management API `workflows`, `goals`, `broadcasts`, `guides`, `content`, `version_control`, `channels`, `data_sources`, `preference_center`, `account`; public API `recipients`, `messages`, `workflow_runs`, `guide_engagement`, `providers`, `bulk_operations`; hand-written `docs` and `agent`. The `agent` toolset has `start_agent_session`, which hands a request to Knock's hosted agent, and `analytics_query`, which asks the agent a question about message volume, delivery or engagement for a workflow, broadcast or guide, or about goal completions; the Management API can't answer those. Both are polled with `get_agent_session`, and selecting either one brings it along. `analytics_query` runs in the agent's default mode, because its read-only Ask mode can't run the analytics commands, so it's marked as a write tool and readonly connections hide it. Every generated tool is listed in [docs/tools-mapi.md](docs/tools-mapi.md) and [docs/tools-api.md](docs/tools-api.md).
 
 Public API tools take an optional `environment` argument. The server exchanges your session for that environment's secret key and never shows the key to the model.
 
-Connections authorized before v2 keep the tools they chose on the old consent screen until their URL sets a parameter; code-mode selections map to exec mode.
+Connections authorized before v2 keep the tools they chose on the old consent screen until their URL sets a parameter; code-mode selections map to exec mode. Tool names, `learn` topics and file names ignore case and treat hyphens and underscores alike (`list-workflows` runs `list_workflows`), and a near miss (`list_workflow`, `workflow_list`) gets the closest names plus how to reach the first. `learn` also takes `search` with keywords and lists the topics and files that cover them, best first. In exec mode, `search` ranks plain words by relevance or, when the query has `| ( ) [ ] * + ^ $`, or is a single word with `- . ?`, matches it as a case-insensitive pattern (up to 100 characters, against names, titles and the start of descriptions) (`user-preference`, `^(get|list)_message`); `tools` lists every tool name by toolset. Calls to v1 tool names that v2 renamed or merged (`execute_mapi_write`, `upsert_user`, the `upsert_workflow_*_step` tools, …) get an answer naming the new tool and how to reach it from that connection, instead of "not found"; so do calls to real tools the connection doesn't have. The table is `V1_TOOL_REDIRECTS` in [src/tools/redirects.ts](src/tools/redirects.ts).
+
+Results are compact JSON without null fields, kept under about 6K tokens without breaking the JSON: a page keeps fewer entries, then long strings are cut and marked. Lists of workflows, broadcasts, guides, partials, layouts and message types leave out the bodies (steps, templates, content), which come from the `get_` tool. Paginated results say which `after` cursor gets the next page. Results for workflows, broadcasts, guides, layouts, partials, message types, commits, and (when `environment` is given) users, objects, tenants and messages include a `dashboard_url`. Public API results and inbound source events are wrapped in `<untrusted-data>` tags, because they hold values written by your application's users, so the model treats them as data rather than instructions.
+
+Requests are retried for up to 10 seconds: a 429 after its `Retry-After` (or a short backoff), and a GET that got no response. Writes that got no response aren't retried, because they may have been applied; the result says to read the resource back first. A GET that returns 404 comes back as a normal "not found" result. Other errors end with a hint, such as which `learn` topic covers a request Knock rejected as invalid, or the request id of a server error. See [src/http/errors.ts](src/http/errors.ts).
 
 ## Authentication
 
@@ -138,21 +143,36 @@ Copy the returned `id` into `wrangler.jsonc`:
 cp .dev.vars.example .dev.vars
 ```
 
-| Variable                | Description                                                                                                     |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `KNOCK_AUTH_URL`        | Your Knock AuthKit domain (e.g. `https://your-app.authkit.app`)                                                 |
-| `KNOCK_DASHBOARD_URL`   | Knock dashboard URL (e.g. `https://dashboard.knock.app`)                                                        |
-| `KNOCK_CONTROL_URL`     | Management API control plane (e.g. `https://control.knock.app`) — Management API tools and API key exchange     |
-| `KNOCK_API_URL`         | Public API (e.g. `https://api.knock.app`) — public API tools                                                    |
-| `COOKIE_ENCRYPTION_KEY` | Random 32-byte hex string — generate with `openssl rand -hex 32`                                                |
-| `DEV_ORIGIN`            | Set to `http://localhost:8788` for local dev only                                                               |
-| `POSTHOG_PROJECT_TOKEN` | PostHog project token (`phc_…`) for MCP analytics; leave unset to disable analytics                             |
-| `POSTHOG_HOST`          | PostHog ingestion host; defaults to `https://us.i.posthog.com` (use `https://eu.i.posthog.com` for EU projects) |
-| `SENTRY_DSN`            | Sentry DSN for error reporting; leave blank to disable                                                          |
-| `INFRA_ENV`             | Tag attached to Sentry events (`development`, `staging`, `production`)                                          |
+| Variable                   | Description                                                                                                              |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `KNOCK_AUTH_URL`           | Your Knock AuthKit domain (e.g. `https://your-app.authkit.app`)                                                          |
+| `KNOCK_DASHBOARD_URL`      | Knock dashboard URL (e.g. `https://dashboard.knock.app`); also used for `dashboard_url` links in tool results            |
+| `KNOCK_CONTROL_URL`        | Management API control plane (e.g. `https://control.knock.app`) — Management API tools and API key exchange              |
+| `KNOCK_API_URL`            | Public API (e.g. `https://api.knock.app`) — public API tools                                                             |
+| `COOKIE_ENCRYPTION_KEY`    | Random 32-byte hex string — generate with `openssl rand -hex 32`                                                         |
+| `CONFIRMATION_SIGNING_KEY` | Signs confirmation tokens; a different random 32-byte hex string. Without it, tools that need confirmation refuse to run |
+| `DEV_ORIGIN`               | Set to `http://localhost:8788` for local dev only                                                                        |
+| `POSTHOG_PROJECT_TOKEN`    | PostHog project token (`phc_…`) for MCP analytics; leave unset to disable analytics                                      |
+| `POSTHOG_HOST`             | PostHog ingestion host; defaults to `https://us.i.posthog.com` (use `https://eu.i.posthog.com` for EU projects)          |
+| `SENTRY_DSN`               | Sentry DSN for error reporting; leave blank to disable                                                                   |
+| `INFRA_ENV`                | Tag attached to Sentry events (`development`, `staging`, `production`)                                                   |
 
 Production URLs are set in [`wrangler.jsonc`](wrangler.jsonc) under `vars`. Override them
 for other deployment environments as needed.
+
+**`COOKIE_ENCRYPTION_KEY` must be a Wrangler secret** — do not add it to `vars`. Cloudflare rejects the same binding name as both a var and a secret.
+
+```bash
+wrangler secret put COOKIE_ENCRYPTION_KEY
+```
+
+Use a random 32-byte hex value (e.g. `openssl rand -hex 32`).
+
+**`CONFIRMATION_SIGNING_KEY` must be a Wrangler secret** too, with its own value. Changing it only means that confirmations in progress have to be prepared again:
+
+```bash
+wrangler secret put CONFIRMATION_SIGNING_KEY
+```
 
 **`SENTRY_DSN` should be a Wrangler secret** in any environment where errors are reported:
 
@@ -168,15 +188,22 @@ attributes them to the authenticated Knock user or service-token account:
 wrangler secret put POSTHOG_PROJECT_TOKEN
 ```
 
-MCP analytics is disabled when the token is absent. Following the PostHog MCP Analytics
-defaults, tool schemas also capture agent intent and model and support conversation
-correlation. Detailed exception autocapture is disabled because Sentry is the source of truth
+MCP analytics is disabled when the token is absent. The instrumentation adds analytics-only
+arguments to tool schemas for the agent's intent, its model and a conversation ID. Detailed exception autocapture is disabled because Sentry is the source of truth
 for errors. The SDK redacts sensitive-key values and binary content, but ordinary personal
 data in tool parameters and responses is not automatically removed; use PostHog's
 [`beforeSend` guidance](https://posthog.com/docs/mcp-analytics/privacy) if your deployment
 requires stricter payload filtering.
 
-The generated [`worker-configuration.d.ts`](worker-configuration.d.ts) (from `wrangler types`) types `Env` including secrets such as `KNOCK_OAUTH_CLIENT_SECRET` and `POSTHOG_PROJECT_TOKEN`, plus optional `.dev.vars` entries. See [`src/env.d.ts`](src/env.d.ts) for notes. You do not need a production `DEV_ORIGIN` unless you use the same origin-rewrite pattern as local dev.
+The instrumentation also adds a `send_feedback` tool (PostHog's `collectFeedback`), where
+agents report a missing capability, a tool that failed or confused them, or something that
+worked well. Each report is recorded in PostHog as a `$mcp_feedback` event and sent to Knock's
+feedback endpoint (`POST /v1/feedback`) with the session's credentials; if Knock rejects it,
+the PostHog event is still recorded and the failure goes to Sentry. The mapping is in
+[src/feedback.ts](src/feedback.ts). Without `POSTHOG_PROJECT_TOKEN`, the server registers its own
+`send_feedback` with the same arguments, which sends reports to Knock only.
+
+The generated [`worker-configuration.d.ts`](worker-configuration.d.ts) (from `wrangler types`) types `Env` including secrets such as `COOKIE_ENCRYPTION_KEY`, `CONFIRMATION_SIGNING_KEY` and `POSTHOG_PROJECT_TOKEN`, plus optional `.dev.vars` entries. See [`src/env.d.ts`](src/env.d.ts) for notes. You do not need a production `DEV_ORIGIN` unless you use the same origin-rewrite pattern as local dev.
 
 ### 4. Run locally
 
@@ -268,14 +295,14 @@ Cloudflare Worker (this repo)
     │  ├─ /mcp          — MCP endpoint (Durable Object)
     │  ├─ /authorize    — OAuth client approval
     │  └─ /callback     — Token exchange with Knock AuthKit
-    │       one generated tool per endpoint (tools mode) or exec_read / exec_write (exec mode)
-    │       search_documentation, learn, start_agent_session, get_agent_session
+    │       one generated tool per endpoint (tools mode) or exec (exec mode)
+    │       search_documentation, learn, start_agent_session, analytics_query, get_agent_session
     │
     ▼
 Knock Management API (control.knock.app) and other Knock APIs
 ```
 
-The worker is deployed on Cloudflare Workers with Durable Objects for stateful MCP sessions. It acts as both the OAuth authorization server (to MCP clients) and an OAuth client (to Knock's AuthKit). Dynamic client registration means the worker registers itself with AuthKit at runtime — no static client IDs or pre-registered redirect URIs needed. Tools are generated from committed OpenAPI snapshots in [`openapi/`](openapi) by `npm run generate` (`npm run generate -- --refresh` fetches fresh specs first) into `src/generated/`. Hand-tuned changes (renames, descriptions, hints, toolsets, schema trims) live in [`src/overrides/`](src/overrides) and are applied by the generator, so each file in `src/generated/` is a tool exactly as clients see it; `npm run generate:check` regenerates and fails if the committed files differ. Write tools only ship once an override reviews their hints. The generator also bundles [`skills/`](skills): a `SKILL.md` can embed spec schemas with `<!-- schema: api PreferenceSetRequest -->` or write one file per union variant with `<!-- schema-files: mapi WorkflowStep -->` (narrowed with `| only ...`), so embedded shapes stay in sync with the API; `<!-- include: workflows/email.md -->` shares one file between topics.
+The worker is deployed on Cloudflare Workers with Durable Objects for stateful MCP sessions. It acts as both the OAuth authorization server (to MCP clients) and an OAuth client (to Knock's AuthKit). Dynamic client registration means the worker registers itself with AuthKit at runtime — no static client IDs or pre-registered redirect URIs needed. Tools are generated from committed OpenAPI snapshots in [`openapi/`](openapi) by `npm run generate` (`npm run generate -- --refresh` fetches fresh specs first) into `src/generated/`. Hand-tuned changes (renames, descriptions, hints, toolsets, schema trims) live in [`src/overrides/`](src/overrides) and are applied by the generator, so each file in `src/generated/` is a tool exactly as clients see it; `npm run generate:check` renders the tools without writing them and fails if `src/generated/` differs. Write tools only ship once an override reviews their hints. The generator also bundles [`skills/`](skills): a `SKILL.md` can embed spec schemas with `<!-- schema: api PreferenceSetRequest -->` or write one file per union variant with `<!-- schema-files: mapi WorkflowStep -->` (narrowed with `| only ...`), so embedded shapes stay in sync with the API; `<!-- include: workflows/references/email.md -->` shares one file between topics. Each topic follows the Agent Skills layout: `SKILL.md` plus supporting files in `references/` (the generator rejects anything else), and SKILL.md links them by path, e.g. `[email.md](references/email.md)`; schema files are written to `references/` too.
 
 ## License
 

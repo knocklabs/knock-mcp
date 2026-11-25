@@ -22,7 +22,7 @@ A webhook step is a channel step: `"type": "channel"` with `"channel_type": "htt
 - `url` and `method` (`get`, `post`, `put`, `delete` or `patch`) are required.
 - `headers` and `query_params` are lists of `{ "key": "...", "value": "..." }` with string values.
 - `body` is a string, usually JSON, and is only used for POST and PUT requests.
-- Values support Liquid; see `liquid.md`. Keep secrets in environment variables (`vars`, see `list_variables`) rather than in the template.
+- Values support Liquid; see `references/liquid.md`. Keep secrets in environment variables (`vars`, see `list_variables`) rather than in the template.
 
 Webhook steps have no `channel_overrides`.
 

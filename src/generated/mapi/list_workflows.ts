@@ -58,7 +58,13 @@ const tool: GeneratedTool = {
     "environment": false
   },
   "trimmed": false,
-  "execOnly": false
+  "execOnly": false,
+  "response": {
+    "omit": [
+      "entries.steps",
+      "entries.trigger_data_json_schema"
+    ]
+  }
 };
 
 export default tool;

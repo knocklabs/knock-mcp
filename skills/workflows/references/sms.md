@@ -16,7 +16,7 @@ An SMS step is a channel step: `"type": "channel"` with `"channel_type": "sms"`,
 
 ## Template
 
-- `text_body` is required and is the whole message. It supports Liquid; see `liquid.md`.
+- `text_body` is required and is the whole message. It supports Liquid; see `references/liquid.md`.
 - Messages go to the recipient's `phone_number`, which must be in E.164 format. Set it with `identify_user`.
 
 ## Channel overrides

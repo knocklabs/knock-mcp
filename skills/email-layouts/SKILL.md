@@ -5,7 +5,7 @@ description: Create and edit email layouts, the HTML (or MJML) and text wrappers
 
 # Email layouts
 
-An email layout wraps every email that uses it with a shared header, footer and styles. Email steps choose one with `template.settings.layout_key` (learn topic `workflows`, file `email.md`); most accounts have a `default` layout.
+An email layout wraps every email that uses it with a shared header, footer and styles. Email steps choose one with `template.settings.layout_key` (learn topic `workflows`, file `references/email.md`); most accounts have a `default` layout.
 
 ## Fields
 
@@ -23,7 +23,7 @@ An email layout wraps every email that uses it with a shared header, footer and 
 }
 ```
 
-Layouts support Liquid (learn topic `workflows`, file `liquid.md`). `{{ vars.manage_preferences_url }}` links each recipient to the hosted preference center, so the footer is a good place for it.
+Layouts support Liquid (learn topic `workflows`, file `references/liquid.md`). `{{ vars.manage_preferences_url }}` links each recipient to the hosted preference center, so the footer is a good place for it.
 
 ## Creating and editing
 

@@ -40,15 +40,15 @@ Broadcasts allow only these step types: channel steps (email, SMS, push, chat, i
 
 ## References
 
-Read one with `learn`, topic `broadcasts`, and the file name:
+Read one with `learn`, topic `broadcasts`, and the file's path:
 
-- Channel steps and their templates: `email.md`, `sms.md`, `push.md`, `chat.md`, `in-app-feed.md`, `webhook.md`, `in-app-guide.md`.
-- `liquid.md`: template variables, Knock's filters, partials and translations. Broadcasts have no trigger `data`; templates mostly use `recipient`, `tenant` and `vars`.
-- `send-windows.md`: when a channel step may send.
-- `random-cohort.md`: splitting the audience for experiments.
+- Channel steps and their templates: [`email.md`](references/email.md), [`sms.md`](references/sms.md), [`push.md`](references/push.md), [`chat.md`](references/chat.md), [`in-app-feed.md`](references/in-app-feed.md), [`webhook.md`](references/webhook.md), [`in-app-guide.md`](references/in-app-guide.md).
+- [`liquid.md`](references/liquid.md): template variables, Knock's filters, partials and translations. Broadcasts have no trigger `data`; templates mostly use `recipient`, `tenant` and `vars`.
+- [`send-windows.md`](references/send-windows.md): when a channel step may send.
+- [`random-cohort.md`](references/random-cohort.md): splitting the audience for experiments.
 
 ## Step types
 
 Each file is a step type's full schema. Channel step files point to the references above for their `template` and `channel_overrides`.
 
-<!-- schema-files: mapi WorkflowStep | only WorkflowEmailStep WorkflowSmsStep WorkflowPushStep WorkflowChatStep WorkflowInAppFeedStep WorkflowWebhookStep WorkflowInAppGuideStep WorkflowBranchStep WorkflowDelayStep WorkflowRandomCohortStep | stub WorkflowStep=broadcasts Condition=conditions ConditionGroup=conditions EmailTemplate=broadcasts/email.md EmailChannelSettings=broadcasts/email.md SmsTemplate=broadcasts/sms.md SmsChannelSettings=broadcasts/sms.md PushTemplate=broadcasts/push.md PushChannelSettings=broadcasts/push.md ChatTemplate=broadcasts/chat.md ChatChannelSettings=broadcasts/chat.md InAppFeedTemplate=broadcasts/in-app-feed.md InAppFeedChannelSettings=broadcasts/in-app-feed.md WebhookTemplate=broadcasts/webhook.md -->
+<!-- schema-files: mapi WorkflowStep | only WorkflowEmailStep WorkflowSmsStep WorkflowPushStep WorkflowChatStep WorkflowInAppFeedStep WorkflowWebhookStep WorkflowInAppGuideStep WorkflowBranchStep WorkflowDelayStep WorkflowRandomCohortStep | stub WorkflowStep=broadcasts Condition=conditions ConditionGroup=conditions EmailTemplate=broadcasts/references/email.md EmailChannelSettings=broadcasts/references/email.md SmsTemplate=broadcasts/references/sms.md SmsChannelSettings=broadcasts/references/sms.md PushTemplate=broadcasts/references/push.md PushChannelSettings=broadcasts/references/push.md ChatTemplate=broadcasts/references/chat.md ChatChannelSettings=broadcasts/references/chat.md InAppFeedTemplate=broadcasts/references/in-app-feed.md InAppFeedChannelSettings=broadcasts/references/in-app-feed.md WebhookTemplate=broadcasts/references/webhook.md -->

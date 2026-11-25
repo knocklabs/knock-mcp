@@ -1,6 +1,6 @@
 # Function steps
 
-Function steps control flow and data rather than sending a message. Their full shapes are in the schema files (`WorkflowDelayStep.json` and so on). Durations everywhere are `{"unit": ..., "value": N}`, with units `minutes`, `hours`, `days`, `weeks` or `months` (no `seconds`). Batch steps have their own reference, `batch.md`; so do wait for event, AI agent and random cohort steps.
+Function steps control flow and data rather than sending a message. Their full shapes are in the schema files (`references/WorkflowDelayStep.json` and so on). Durations everywhere are `{"unit": ..., "value": N}`, with units `minutes`, `hours`, `days`, `weeks` or `months` (no `seconds`). Batch steps have their own reference, `references/batch.md`; so do wait for event, AI agent and random cohort steps.
 
 ## Delay (`"type": "delay"`)
 
@@ -42,7 +42,7 @@ Limits how many runs continue for a recipient within a window. Usually put it fi
 - `throttle_limit`: how many runs may pass per window; defaults to 1.
 - `throttle_key`: a data path (for example `data.project_id`) to throttle per value rather than just per recipient.
 
-To stop a workflow running more than once per recipient at all, use `trigger_frequency` (`triggers.md`) instead.
+To stop a workflow running more than once per recipient at all, use `trigger_frequency` (`references/triggers.md`) instead.
 
 ## Fetch (`"type": "http_fetch"`)
 

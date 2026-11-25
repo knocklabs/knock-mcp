@@ -72,6 +72,17 @@ export async function resolveKnockAccessToken(
       });
 }
 
+/**
+ * The credential confirmation tokens are bound to. It only goes into an HMAC,
+ * so the service token itself never leaves the server.
+ */
+export function confirmationCaller(props: SessionCredentialFields): string {
+  const auth = requireSessionAuth(props);
+  return auth.kind === "service_token"
+    ? `service_token:${auth.serviceToken}`
+    : `oauth:${auth.tokenId}`;
+}
+
 /** Tag the current Sentry scope from persisted session props. */
 export function applySessionSentryContext(props: Props): void {
   Sentry.setUser({ id: props.userId ?? props.accountSlug, email: props.email });

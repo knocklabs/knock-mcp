@@ -270,19 +270,48 @@ describe("buildSkills", () => {
         "---\nname: steps\ndescription: Step shapes.\n---\n\n<!-- schema-files: mapi Step | stub Step=steps -->\n",
       "things/SKILL.md":
         "---\nname: things\ndescription: Things.\n---\n\n<!-- schema: api Thing -->\n",
-      "things/notes.md": "Extra notes.",
+      "things/references/notes.md": "Extra notes.",
     });
     const [steps, things] = buildSkills(readers, dir);
 
-    expect(steps.content).toContain("- `DelayStep.json`: A delay step.");
-    expect(Object.keys(steps.files)).toEqual(["DelayStep.json", "BranchStep.json"]);
-    const branch = JSON.parse(steps.files["BranchStep.json"]);
+    expect(steps.content).toContain(
+      "- [`DelayStep.json`](references/DelayStep.json): A delay step.",
+    );
+    expect(Object.keys(steps.files)).toEqual([
+      "references/DelayStep.json",
+      "references/BranchStep.json",
+    ]);
+    const branch = JSON.parse(steps.files["references/BranchStep.json"]);
     expect(branch.$defs.Step.description).toBe('Described by the learn topic "steps".');
 
     expect(things.content).toContain(
       '```json\n{"type":"object","properties":{"kind":{"type":["string","null"]}}}\n```',
     );
-    expect(things.files).toEqual({ "notes.md": "Extra notes." });
+    expect(things.files).toEqual({ "references/notes.md": "Extra notes." });
+  });
+
+  it("rejects folders inside references/", () => {
+    expect(() =>
+      buildSkills(
+        readers,
+        skillsDir({
+          "a/SKILL.md": "---\nname: a\ndescription: x\n---\n",
+          "a/references/examples/one.md": "Nested.",
+        }),
+      ),
+    ).toThrow(/references\/examples: references\/ holds files only/);
+  });
+
+  it("only accepts SKILL.md and a references/ directory in a skill", () => {
+    expect(() =>
+      buildSkills(
+        readers,
+        skillsDir({
+          "a/SKILL.md": "---\nname: a\ndescription: x\n---\n",
+          "a/notes.md": "Loose file.",
+        }),
+      ),
+    ).toThrow(/skills\/a\/notes.md: .*move it to skills\/a\/references\//);
   });
 
   it("rejects bad frontmatter and stubs that point at unknown topics", () => {
@@ -303,25 +332,25 @@ describe("buildSkills", () => {
         readers,
         skillsDir({
           "a/SKILL.md":
-            "---\nname: a\ndescription: x\n---\n<!-- schema: api Step | stub DelayStep=a/missing.md -->",
+            "---\nname: a\ndescription: x\n---\n<!-- schema: api Step | stub DelayStep=a/references/missing.md -->",
         }),
       ),
-    ).toThrow(/"a\/missing.md", which that topic doesn't have/);
+    ).toThrow(/"a\/references\/missing.md", which that topic doesn't have/);
   });
 
   it("expands directives in supporting .md files, and stubs can point at a file", () => {
     const dir = skillsDir({
       "steps/SKILL.md":
-        "---\nname: steps\ndescription: Steps.\n---\n<!-- schema-files: mapi Step | stub Step=steps DelayStep=steps/delay.md -->\n",
-      "steps/delay.md": "# Delay\n\n<!-- schema: mapi DelayStep -->\n",
+        "---\nname: steps\ndescription: Steps.\n---\n<!-- schema-files: mapi Step | stub Step=steps DelayStep=steps/references/delay.md -->\n",
+      "steps/references/delay.md": "# Delay\n\n<!-- schema: mapi DelayStep -->\n",
     });
     const [steps] = buildSkills(readers, dir);
 
-    expect(steps.files["delay.md"]).toContain('"duration":{"type":"string"}');
-    expect(steps.files["delay.md"]).not.toContain("<!--");
-    const branch = JSON.parse(steps.files["BranchStep.json"]);
+    expect(steps.files["references/delay.md"]).toContain('"duration":{"type":"string"}');
+    expect(steps.files["references/delay.md"]).not.toContain("<!--");
+    const branch = JSON.parse(steps.files["references/BranchStep.json"]);
     expect(branch.$defs.Step.description).toBe('Described by the learn topic "steps".');
-    const delay = JSON.parse(steps.files["DelayStep.json"]);
+    const delay = JSON.parse(steps.files["references/DelayStep.json"]);
     expect(delay.description).toBe("A delay step. More detail.");
   });
 });

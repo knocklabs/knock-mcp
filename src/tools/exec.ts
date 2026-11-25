@@ -6,10 +6,28 @@ import { z } from "zod";
 import { executeTool, type ExecutorContext } from "../http/executor";
 import { pruneDefs } from "../overrides/schema";
 import type { JsonSchema, RegisteredTool } from "../registry";
+import { queryWords, resolveName } from "./names";
 
 /** Schemas up to this size come back whole from `info` / `schema`; larger ones are summarised. */
 const EXEC_SCHEMA_CHAR_LIMIT = 48_000;
 const SEARCH_LIMIT = 15;
+/** A pattern can match a whole family of tools, so it shows more before cutting off. */
+const PATTERN_SEARCH_LIMIT = 50;
+/** Characters that only make sense in a pattern: a query with any of them is a regex. */
+const STRONG_REGEX_CHARS = /[|()[\]\\*+^$]/;
+/** Characters that also appear in plain words ("in-app", "e.g."): a pattern only in a one-word query. */
+const WEAK_REGEX_CHARS = /[-.?]/;
+/** Longer queries are ranked as words, so a pattern can't get expensive. */
+const MAX_PATTERN_CHARS = 100;
+/** Patterns run against this much of each description, which bounds the work per tool. */
+const PATTERN_DESCRIPTION_CHARS = 200;
+
+/** Whether a search query is a regex rather than words to rank. */
+function isPattern(query: string): boolean {
+  const q = query.trim();
+  if (q.length > MAX_PATTERN_CHARS) return false;
+  return STRONG_REGEX_CHARS.test(q) || (WEAK_REGEX_CHARS.test(q) && !/\s/.test(q));
+}
 
 type Node = Record<string, unknown>;
 
@@ -34,29 +52,74 @@ function kind(tool: RegisteredTool): string {
   return tool.annotations.destructiveHint ? "write, destructive" : "write";
 }
 
-/** Ranks tools by how many query words appear in their name, title, toolset and description. */
+/**
+ * Tools matching `query` as a case-insensitive regular expression against
+ * their name (with `_` or `-`), title and description, name matches first.
+ * Undefined when the query isn't a valid pattern.
+ */
+function patternSearch(tools: RegisteredTool[], query: string): RegisteredTool[] | undefined {
+  let pattern: RegExp;
+  try {
+    pattern = new RegExp(query.trim(), "i");
+  } catch {
+    return undefined;
+  }
+  const nameMatches = (t: RegisteredTool) =>
+    pattern.test(t.name) || pattern.test(t.name.replace(/_/g, "-"));
+  return tools
+    .filter(
+      (t) =>
+        nameMatches(t) ||
+        pattern.test(t.title) ||
+        pattern.test(t.description.slice(0, PATTERN_DESCRIPTION_CHARS)),
+    )
+    .sort(
+      (a, b) => Number(nameMatches(b)) - Number(nameMatches(a)) || a.name.localeCompare(b.name),
+    );
+}
+
+/** Every tool name, grouped by toolset: compact enough to scan all of them at once. */
+function listTools(tools: RegisteredTool[]): string {
+  const byToolset = new Map<string, string[]>();
+  for (const tool of tools) {
+    byToolset.set(tool.toolset, [...(byToolset.get(tool.toolset) ?? []), tool.name]);
+  }
+  return [...byToolset.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([toolset, names]) => `${toolset}: ${names.sort().join(", ")}`)
+    .join("\n");
+}
+
+/**
+ * Ranks tools by how many query words appear in their name, title, toolset and
+ * description. Ties go to the name the query covers most closely, so "list
+ * workflows" puts list_workflows before list_workflow_recipient_runs.
+ */
 function searchTools(tools: RegisteredTool[], query: string): RegisteredTool[] {
-  const words = query
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter((w) => w.length > 1);
+  const words = queryWords(query);
   if (!words.length) return [];
+  const matches = (part: string, word: string) =>
+    part === word || part === word.replace(/s$/, "") || part.replace(/s$/, "") === word;
   const scored = tools
     .map((tool) => {
       const name = tool.name.toLowerCase();
+      const parts = name.split("_");
       const head = `${name} ${tool.title} ${tool.toolset}`.toLowerCase();
       const body = tool.description.toLowerCase();
       let score = 0;
       for (const word of words) {
-        if (name.split("_").includes(word) || name.split("_").includes(word.replace(/s$/, "")))
-          score += 3;
+        if (parts.some((part) => matches(part, word))) score += 3;
         else if (head.includes(word)) score += 2;
         else if (body.includes(word)) score += 1;
       }
-      return { tool, score };
+      const uncovered = parts.filter((part) => !words.some((word) => matches(part, word))).length;
+      return { tool, score, uncovered };
     })
     .filter((entry) => entry.score > 0)
-    .sort((a, b) => b.score - a.score || a.tool.name.localeCompare(b.tool.name));
+    .sort(
+      (a, b) =>
+        b.score - a.score || a.uncovered - b.uncovered || a.tool.name.localeCompare(b.tool.name),
+    );
   return scored.slice(0, SEARCH_LIMIT).map((entry) => entry.tool);
 }
 
@@ -204,7 +267,19 @@ function schemaWithDefs(node: unknown, root: JsonSchema): JsonSchema {
   return pruneDefs({ ...base, $defs: root.$defs });
 }
 
-function info(tool: RegisteredTool): unknown {
+/** The exec tools a session registers: one `exec`, or `exec_read` (+ `exec_write`) when split. */
+export function execToolNames(split: boolean, canWrite: boolean): string[] {
+  if (!split) return ["exec"];
+  return canWrite ? ["exec_read", "exec_write"] : ["exec_read"];
+}
+
+/** Which exec tool calls `tool`. */
+export function execToolFor(tool: RegisteredTool, split: boolean): string {
+  if (!split) return "exec";
+  return tool.annotations.readOnlyHint ? "exec_read" : "exec_write";
+}
+
+function info(tool: RegisteredTool, split: boolean): unknown {
   const schema = tool.inputSchema;
   const whole = JSON.stringify(schema).length <= EXEC_SCHEMA_CHAR_LIMIT;
   return {
@@ -213,7 +288,7 @@ function info(tool: RegisteredTool): unknown {
     description: tool.description,
     toolset: tool.toolset,
     kind: kind(tool),
-    call_with: tool.annotations.readOnlyHint ? "exec_read" : "exec_write",
+    call_with: execToolFor(tool, split),
     input_schema: whole ? schema : summarise(schema, schema, tool.name, ""),
   };
 }
@@ -232,12 +307,20 @@ export interface ExecToolsConfig {
   /** Every tool this session's settings select, writes included unless readonly. */
   tools: RegisteredTool[];
   executor: ExecutorContext;
-  /** Registers exec_write too (false under readonly). */
-  includeWrite: boolean;
+  /** Whether the session can call tools that change data (false under readonly). */
+  canWrite: boolean;
+  /**
+   * exec_read + exec_write instead of one exec tool, so a client can allow
+   * reads and ask before writes.
+   */
+  split: boolean;
+  /** Where a tool this connection doesn't have went (a v1 name) or how to reach it. */
+  whereIs?: (name: string) => string | undefined;
 }
 
 const COMMANDS_HELP = `Commands (all scoped to this connection's tools):
-- search: find tools. Pass query, e.g. "list workflows" or "user preferences".
+- search: find tools. Pass query: plain words are ranked by relevance (e.g. "list workflows" or "user preferences"); a query with | ( ) [ ] * + ^ $, or a single word with - . or ?, is a case-insensitive pattern matched against names, titles and the start of descriptions (e.g. "user-preference" for every user preference tool, or "^(get|list)_message"). Hyphens and underscores in names match either way.
+- tools: every tool name on this connection, grouped by toolset. Prefer search; this lists them all.
 - info: a tool's description and input schema. Pass tool. Large schemas come back summarised with a "next" hint per complex field.
 - schema: one field's schema. Pass tool and field as a dot path, e.g. "workflow.steps", or "$defs.<Name>" for a named definition from a summary.
 - call: run a tool. Pass tool and args (an object matching its input schema).
@@ -247,7 +330,7 @@ export function registerExecTools(server: McpServer, config: ExecToolsConfig): v
   const byName = new Map(config.tools.map((t) => [t.name, t]));
   const inputSchema = {
     command: z
-      .enum(["search", "info", "schema", "call"])
+      .enum(["search", "tools", "info", "schema", "call"])
       .describe("What to do; see the tool description"),
     query: z.string().optional().describe("search: what you're looking for"),
     tool: z.string().optional().describe("info, schema, call: the tool name"),
@@ -256,20 +339,33 @@ export function registerExecTools(server: McpServer, config: ExecToolsConfig): v
   };
 
   const handler =
-    (canWrite: boolean) =>
+    (execName: string, canWrite: boolean) =>
     async (input: {
-      command: "search" | "info" | "schema" | "call";
+      command: "search" | "tools" | "info" | "schema" | "call";
       query?: string;
       tool?: string;
       field?: string;
       args?: Record<string, unknown>;
     }): Promise<CallToolResult> => {
-      const execName = canWrite ? "exec_write" : "exec_read";
       Sentry.setTag("knock.tool", execName);
       Sentry.setTag("knock.exec_command", input.command);
 
+      if (input.command === "tools") return text(listTools(config.tools));
+
       if (input.command === "search") {
         if (!input.query?.trim()) return error('search needs a query, e.g. "list workflows".');
+        if (isPattern(input.query)) {
+          const matched = patternSearch(config.tools, input.query);
+          // A pattern that's invalid or matches nothing falls back to ranking its words.
+          if (matched?.length) {
+            const shown = matched.slice(0, PATTERN_SEARCH_LIMIT);
+            const more = matched.length - shown.length;
+            return text(
+              shown.map((t) => `${t.name} — ${t.title} [${t.toolset}; ${kind(t)}]`).join("\n") +
+                (more ? `\n…and ${more} more; narrow the pattern.` : ""),
+            );
+          }
+        }
         const found = searchTools(config.tools, input.query);
         if (!found.length)
           return text(`No tools match "${input.query}". Try other words, e.g. the resource name.`);
@@ -278,12 +374,18 @@ export function registerExecTools(server: McpServer, config: ExecToolsConfig): v
         );
       }
 
-      const tool = input.tool ? byName.get(input.tool) : undefined;
+      // Hyphens and case don't matter: list-workflows is list_workflows.
+      const tool = input.tool
+        ? (byName.get(input.tool) ?? byName.get(resolveName(input.tool, byName.keys()) ?? ""))
+        : undefined;
       if (!input.tool) return error(`${input.command} needs a tool name. Run search first.`);
       if (!tool)
-        return error(`No tool named ${input.tool} on this connection. Run search to find one.`);
+        return error(
+          config.whereIs?.(input.tool) ??
+            `No tool named ${input.tool} on this connection. Run search to find one.`,
+        );
 
-      if (input.command === "info") return text(info(tool));
+      if (input.command === "info") return text(info(tool, config.split));
 
       if (input.command === "schema") {
         if (!input.field) return error('schema needs a field, e.g. "workflow.steps".');
@@ -295,18 +397,44 @@ export function registerExecTools(server: McpServer, config: ExecToolsConfig): v
 
       if (!tool.annotations.readOnlyHint && !canWrite) {
         return error(
-          `${tool.name} changes data, so exec_read won't run it. Call it with exec_write.`,
+          config.split
+            ? `${tool.name} changes data, so exec_read won't run it. Call it with exec_write.`
+            : `${tool.name} changes data, and this connection is read-only.`,
         );
       }
       Sentry.setTag("knock.exec_tool", tool.name);
       return executeTool(tool, input.args ?? {}, config.executor);
     };
 
+  if (!config.split) {
+    // One tool for reads and writes. Not marked destructive: clients that honour
+    // destructiveHint would ask before every call, reads included. Destructive Knock
+    // tools still need a confirmation token from their _prepare tool.
+    const title = config.canWrite ? "Knock API" : "Knock API (read-only)";
+    server.registerTool(
+      "exec",
+      {
+        title,
+        description: `Discover and call Knock API tools (Management API and public API) without loading every tool's schema up front.${config.canWrite ? " Covers tools that read and tools that create, change, send or delete." : " This connection is read-only: tools that change data are refused."}\n\n${COMMANDS_HELP}`,
+        inputSchema,
+        annotations: {
+          title,
+          readOnlyHint: !config.canWrite,
+          destructiveHint: false,
+          idempotentHint: !config.canWrite,
+          openWorldHint: true,
+        },
+      },
+      handler("exec", config.canWrite),
+    );
+    return;
+  }
+
   server.registerTool(
     "exec_read",
     {
       title: "Knock API (read)",
-      description: `Discover and call read-only Knock API tools (Management API and public API) without loading every tool's schema up front.\n\n${COMMANDS_HELP}\n\nexec_read runs every command, but only calls tools that don't change data. Use exec_write to call the rest.`,
+      description: `Discover and call read-only Knock API tools (Management API and public API) without loading every tool's schema up front.\n\n${COMMANDS_HELP}\n\nexec_read runs every command, but only calls tools that don't change data.${config.canWrite ? " Use exec_write to call the rest." : ""}`,
       inputSchema,
       annotations: {
         title: "Knock API (read)",
@@ -316,10 +444,10 @@ export function registerExecTools(server: McpServer, config: ExecToolsConfig): v
         openWorldHint: true,
       },
     },
-    handler(false),
+    handler("exec_read", false),
   );
 
-  if (config.includeWrite) {
+  if (config.canWrite) {
     server.registerTool(
       "exec_write",
       {
@@ -334,7 +462,7 @@ export function registerExecTools(server: McpServer, config: ExecToolsConfig): v
           openWorldHint: true,
         },
       },
-      handler(true),
+      handler("exec_write", true),
     );
   }
 }

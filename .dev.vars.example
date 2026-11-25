@@ -18,6 +18,9 @@ KNOCK_API_URL=https://api.knock.app
 # Secret key for signing session cookies (generate with: openssl rand -hex 32)
 COOKIE_ENCRYPTION_KEY=your_random_32_byte_hex_secret_here
 
+# Secret key for signing confirmation tokens (generate with: openssl rand -hex 32)
+CONFIRMATION_SIGNING_KEY=your_other_random_32_byte_hex_secret_here
+
 # Sentry DSN for error reporting (leave blank to disable in dev)
 SENTRY_DSN=
 

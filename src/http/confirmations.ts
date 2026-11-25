@@ -1,9 +1,12 @@
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import * as Sentry from "@sentry/cloudflare";
+import { base64url } from "jose";
 
 import { apiOverrides } from "../overrides/api";
 import {
   ConfirmationError,
   type ConfirmationArgs,
+  type ConfirmationContent,
   type ConfirmationLookup,
 } from "../overrides/confirmations";
 import { mapiOverrides } from "../overrides/mapi";
@@ -13,13 +16,12 @@ import { readBody } from "./response";
 
 /** How long a confirmation token stays valid. Keep in sync with CONFIRMATION_MINUTES in the generator. */
 export const CONFIRMATION_TTL_MS = 15 * 60 * 1000;
-const MAX_PENDING = 100;
-
-interface Pending {
-  tool: string;
-  digest: string;
-  expiresAt: number;
-}
+/** Shortest signing key accepted, in bytes. */
+const MIN_KEY_BYTES = 32;
+/** Token layout: expiry in Unix seconds (uint32), summary hash, HMAC-SHA256. */
+const EXPIRY_BYTES = 4;
+const SUMMARY_BYTES = 16;
+const MAC_BYTES = 32;
 
 /** The arguments a confirmation covers: everything except the token itself, with keys sorted. */
 export function argsDigest(args: Record<string, unknown>): string {
@@ -38,68 +40,151 @@ export function argsDigest(args: Record<string, unknown>): string {
   return JSON.stringify(sort(args));
 }
 
+/** The server's signing key is missing or too short, so tokens can't be issued or checked. */
+class ConfirmationsNotConfiguredError extends Error {}
+
+/** What a summary covers, as one string: its text, plus any state it names that the text doesn't show. */
+function summaryContent(summary: ConfirmationContent): string {
+  return typeof summary === "string"
+    ? JSON.stringify([summary])
+    : JSON.stringify([summary.text, summary.covers]);
+}
+
+async function summaryHash(summary: ConfirmationContent): Promise<Uint8Array> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(summaryContent(summary)),
+  );
+  return new Uint8Array(digest).slice(0, SUMMARY_BYTES);
+}
+
+/** A token that passed its signature and expiry checks. */
+export interface VerifiedConfirmation {
+  /** Whether the action would still do what the user was shown. */
+  stillCovers: (summary: ConfirmationContent) => Promise<boolean>;
+}
+
 /**
- * One-time confirmation tokens for tools that need confirmation, as PostHog
- * does. `<name>_prepare` issues a token for one tool and one set of
- * arguments; the tool consumes it. Tokens live in the session's memory, so
- * they can't cross sessions, and expire after CONFIRMATION_TTL_MS.
+ * Signed confirmation tokens for tools that need confirmation.
+ * `<name>_prepare` issues a token for one caller, one tool, one set of
+ * arguments and one summary; the tool checks it, then checks that the summary
+ * still holds. Nothing is stored, so any instance can check a token.
+ *
+ * A token can be used more than once until it expires. The summary check
+ * refuses most repeats, since the action has usually changed what the summary
+ * says (a deleted record, a sent broadcast, promoted commits).
  *
  * This is a guard that makes the agent show the user what will happen and
  * get their go-ahead, not an authorization check: the session's token
  * already allows the action.
  */
-export class ConfirmationStore {
-  private readonly pending = new Map<string, Pending>();
+export class ConfirmationSigner {
+  private readonly signingKey: string | undefined;
+  private readonly caller: () => string;
   private readonly now: () => number;
+  private imported: Promise<CryptoKey> | undefined;
 
-  constructor(now: () => number = Date.now) {
-    this.now = now;
+  constructor(input: {
+    /** CONFIRMATION_SIGNING_KEY: at least 32 random bytes. */
+    signingKey: string | undefined;
+    /** The credential tokens are bound to; the same one in every session that uses it. */
+    caller: () => string;
+    now?: () => number;
+  }) {
+    this.signingKey = input.signingKey;
+    this.caller = input.caller;
+    this.now = input.now ?? Date.now;
   }
 
-  issue(tool: string, args: Record<string, unknown>): string {
-    this.prune();
-    const token = crypto.randomUUID();
-    this.pending.set(token, {
-      tool,
-      digest: argsDigest(args),
-      expiresAt: this.now() + CONFIRMATION_TTL_MS,
-    });
-    return token;
+  async issue(
+    tool: string,
+    args: Record<string, unknown>,
+    summary: ConfirmationContent,
+  ): Promise<string> {
+    const key = await this.key();
+    const token = new Uint8Array(EXPIRY_BYTES + SUMMARY_BYTES + MAC_BYTES);
+    const expiresAt = Math.floor((this.now() + CONFIRMATION_TTL_MS) / 1000);
+    new DataView(token.buffer).setUint32(0, expiresAt);
+    token.set(await summaryHash(summary), EXPIRY_BYTES);
+    const mac = await crypto.subtle.sign("HMAC", key, this.signedContent(tool, args, token));
+    token.set(new Uint8Array(mac), EXPIRY_BYTES + SUMMARY_BYTES);
+    return base64url.encode(token);
   }
 
-  /** Uses up the token in `args.confirmation_token`. Returns an error message, or null when it's valid. */
-  consume(tool: string, args: Record<string, unknown>): string | null {
+  /** Checks `args.confirmation_token` without looking anything up. Returns an error message when it isn't valid. */
+  async verify(
+    tool: string,
+    args: Record<string, unknown>,
+  ): Promise<VerifiedConfirmation | { problem: string }> {
     const prepare = `${tool}_prepare`;
-    const token = args.confirmation_token;
-    if (typeof token !== "string" || !token) {
-      return `${tool} needs confirmation. Call ${prepare} with the same arguments, show the user what it returns, and call ${tool} again with its confirmation_token once they confirm.`;
+    const encoded = args.confirmation_token;
+    if (typeof encoded !== "string" || !encoded) {
+      return { problem: missingToken(tool) };
     }
-    const entry = this.pending.get(token);
-    if (!entry || entry.expiresAt <= this.now()) {
-      this.pending.delete(token);
-      return `That confirmation_token is unknown, already used or expired. Call ${prepare} again and get the user's confirmation.`;
+    const token = decodeToken(encoded);
+    const valid =
+      token &&
+      (await crypto.subtle.verify(
+        "HMAC",
+        await this.key(),
+        token.slice(EXPIRY_BYTES + SUMMARY_BYTES),
+        this.signedContent(tool, args, token),
+      ));
+    if (!token || !valid) {
+      return {
+        problem: `That confirmation_token isn't valid for ${tool} with these arguments on this connection. Call ${prepare} with exactly these arguments and get the user's confirmation.`,
+      };
     }
-    if (entry.tool !== tool) {
-      return `That confirmation_token was issued for ${entry.tool}, not ${tool}. Call ${prepare}.`;
+    const expiresAt = new DataView(token.buffer).getUint32(0);
+    if (expiresAt * 1000 <= this.now()) {
+      return {
+        problem: `That confirmation_token has expired. Call ${prepare} again and get the user's confirmation.`,
+      };
     }
-    if (entry.digest !== argsDigest(args)) {
-      return `These arguments differ from the ones ${prepare} checked. Call ${prepare} again with these arguments and confirm with the user.`;
-    }
-    this.pending.delete(token);
-    return null;
+    const confirmed = token.slice(EXPIRY_BYTES, EXPIRY_BYTES + SUMMARY_BYTES);
+    return {
+      stillCovers: async (summary) => {
+        const current = await summaryHash(summary);
+        return current.every((byte, i) => byte === confirmed[i]);
+      },
+    };
   }
 
-  private prune(): void {
-    const now = this.now();
-    for (const [token, entry] of this.pending) {
-      if (entry.expiresAt <= now) this.pending.delete(token);
-    }
-    while (this.pending.size >= MAX_PENDING) {
-      const oldest = this.pending.keys().next().value;
-      if (oldest === undefined) break;
-      this.pending.delete(oldest);
-    }
+  /** Everything the signature covers. JSON keeps the parts from running into each other. */
+  private signedContent(tool: string, args: Record<string, unknown>, token: Uint8Array) {
+    const header = base64url.encode(token.slice(0, EXPIRY_BYTES + SUMMARY_BYTES));
+    return new TextEncoder().encode(
+      JSON.stringify(["knock-mcp-confirmation-v1", this.caller(), tool, argsDigest(args), header]),
+    );
   }
+
+  private async key(): Promise<CryptoKey> {
+    const bytes = new TextEncoder().encode(this.signingKey ?? "");
+    if (bytes.length < MIN_KEY_BYTES) throw new ConfirmationsNotConfiguredError();
+    this.imported ??= crypto.subtle.importKey(
+      "raw",
+      bytes,
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign", "verify"],
+    );
+    return this.imported;
+  }
+}
+
+function decodeToken(encoded: string): Uint8Array<ArrayBuffer> | undefined {
+  try {
+    // Copied so the buffer starts at the token's first byte.
+    const token = new Uint8Array(base64url.decode(encoded));
+    return token.length === EXPIRY_BYTES + SUMMARY_BYTES + MAC_BYTES ? token : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** How to confirm, for a call that came without a token. */
+export function missingToken(tool: string): string {
+  return `${tool} needs confirmation. Call ${tool}_prepare with the same arguments, show the user what it returns, and call ${tool} again with its confirmation_token once they confirm.`;
 }
 
 function errorResult(message: string): CallToolResult {
@@ -129,6 +214,21 @@ export function confirmationSummary(tool: RegisteredTool) {
   return overrides[tool.specName]?.confirm?.summary;
 }
 
+const summaryText = (summary: ConfirmationContent): string =>
+  typeof summary === "string" ? summary : summary.text;
+
+/** Turns the failures a summary or the signer can hit into results; anything else is thrown on. */
+function confirmationFailure(error: unknown): CallToolResult {
+  if (error instanceof ConfirmationError) return errorResult(error.message);
+  if (error instanceof ConfirmationsNotConfiguredError) {
+    Sentry.captureMessage("CONFIRMATION_SIGNING_KEY is missing or too short", "error");
+    return errorResult(
+      "This server can't confirm actions right now because its signing key isn't set up, so nothing was changed. Tell the user; trying again won't help.",
+    );
+  }
+  throw error;
+}
+
 /**
  * Runs a `<name>_prepare` tool: describes what the action will do, using the
  * summary in its override, and issues a confirmation token for it.
@@ -142,15 +242,15 @@ export async function prepareAction(
   const summarize = confirmationSummary(tool);
   if (!summarize) return errorResult(`${target} has no confirmation summary configured.`);
 
-  let summary: string;
+  let summary: ConfirmationContent;
+  let token: string;
   try {
     summary = await summarize(args, confirmationLookup(ctx));
+    token = await ctx.confirmations.issue(target, args, summary);
   } catch (error) {
-    if (error instanceof ConfirmationError) return errorResult(error.message);
-    throw error;
+    return confirmationFailure(error);
   }
 
-  const token = ctx.confirmations.issue(target, args);
   const minutes = Math.round(CONFIRMATION_TTL_MS / 60_000);
   return {
     content: [
@@ -159,13 +259,46 @@ export async function prepareAction(
         text: [
           `Confirm before running ${target}:`,
           "",
-          summary,
+          summaryText(summary),
           "",
           `Request: ${tool.method} ${buildPath(tool, args)} with ${JSON.stringify(args)}`,
           "",
-          `Show this to the user and ask them to confirm. Only if they do, call ${target} with the same arguments plus "confirmation_token": "${token}". The token works once, for these arguments, for ${minutes} minutes.`,
+          `Show this to the user and ask them to confirm. Only if they do, call ${target} with the same arguments plus "confirmation_token": "${token}". Use it once, with these exact arguments, within ${minutes} minutes.`,
         ].join("\n"),
       },
     ],
   };
+}
+
+/**
+ * Checks a confirmed call before it runs: its token, then that the action
+ * would still do what the user was shown. Returns the result to send back
+ * when the call mustn't run.
+ */
+export async function refuseUnconfirmed(
+  tool: RegisteredTool,
+  args: ConfirmationArgs,
+  ctx: ExecutorContext,
+): Promise<CallToolResult | undefined> {
+  const summarize = confirmationSummary(tool);
+  if (!summarize) return errorResult(`${tool.name} has no confirmation summary configured.`);
+  try {
+    const confirmation = await ctx.confirmations.verify(tool.name, args);
+    if ("problem" in confirmation) return errorResult(confirmation.problem);
+
+    const { confirmation_token: _, ...confirmed } = args;
+    const summary = await summarize(confirmed, confirmationLookup(ctx));
+    if (await confirmation.stillCovers(summary)) return undefined;
+    return errorResult(
+      [
+        `${tool.name} didn't run: what it would do has changed since the user confirmed. Now:`,
+        "",
+        summaryText(summary),
+        "",
+        `If that is still wanted, call ${tool.name}_prepare again and get the user's confirmation.`,
+      ].join("\n"),
+    );
+  } catch (error) {
+    return confirmationFailure(error);
+  }
 }

@@ -18,8 +18,16 @@ export class KnockMCP extends McpAgent<Env, Record<string, never>, Props> {
     const { server } = buildKnockServer({
       env: this.env,
       props,
-      instrument: (built) =>
-        instrumentPostHogMcp(built, this.env, props, (promise) => this.ctx.waitUntil(promise)),
+      instrument: (built, hooks) => {
+        const posthog = instrumentPostHogMcp(
+          built,
+          this.env,
+          props,
+          (promise) => this.ctx.waitUntil(promise),
+          hooks,
+        );
+        return { collectsFeedback: posthog !== undefined };
+      },
     });
     // `agents` bundles its own copy of the MCP SDK, so the two McpServer types differ nominally.
     this.server = server as unknown as AgentServer;

@@ -20,8 +20,8 @@ export interface ToolOverride {
   toolset?: string;
   exclude?: boolean;
   /**
-   * Require confirmation, as PostHog does: the generator adds a read-only
-   * `<name>_prepare` tool that runs `summary` and issues a one-time token,
+   * Require confirmation: the generator adds a read-only
+   * `<name>_prepare` tool that runs `summary` and issues a signed token,
    * and this tool then needs that `confirmation_token`. The summary says in
    * plain words what the call will do, using src/overrides/confirmations.ts.
    */
@@ -32,6 +32,19 @@ export interface ToolOverride {
    * the API still validates the full request.
    */
   inputSchema?: SchemaTrim;
+  /** How the executor shapes this tool's results; copied onto the generated tool. */
+  response?: ResponseShape;
+}
+
+/** Result shaping for one tool. Public API results are always treated as untrusted. */
+export interface ResponseShape {
+  /**
+   * Field paths left out of results, e.g. `entries.steps` on a list whose
+   * entries are only useful as an index. The result says what was left out.
+   */
+  omit?: string[];
+  /** The result holds content written outside the account (e.g. inbound events), so it's wrapped. */
+  untrusted?: boolean;
 }
 
 export type Overrides = Record<string, ToolOverride>;

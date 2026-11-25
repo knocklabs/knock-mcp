@@ -159,6 +159,7 @@ export const mapiOverrides: Overrides = {
           "Couldn't list the commits waiting to be promoted.",
         );
         const entries = (commits.entries ?? []) as {
+          id?: string;
           commit_message?: string;
           resource?: { type?: string; identifier?: string };
         }[];
@@ -176,7 +177,11 @@ export const mapiOverrides: Overrides = {
           )
           .join("\n");
         const effect = target === "production" ? ", changing what users get" : "";
-        return `Promotes ${entries.length} commit${entries.length === 1 ? "" : "s"}${more} from ${source} to ${target}${effect}:\n${list}${entries.length > 15 ? "\n- …" : ""}`;
+        return {
+          text: `Promotes ${entries.length} commit${entries.length === 1 ? "" : "s"}${more} from ${source} to ${target}${effect}:\n${list}${entries.length > 15 ? "\n- …" : ""}`,
+          // Commits come newest first, so one added after the user confirmed always shows up here.
+          covers: entries.map((c) => c.id ?? ""),
+        };
       },
     },
   },
@@ -289,4 +294,17 @@ export const mapiOverrides: Overrides = {
   upsert_translation: { annotations: HINTS.overwrites },
   upsert_variable: { annotations: HINTS.overwrites },
   upsert_warehouse_sync: { annotations: HINTS.overwrites },
+
+  // Lists are an index: the bodies (steps, templates, content) of a full page run to tens of
+  // thousands of tokens, so they come from the get_ tool for one resource.
+  list_workflows: { response: { omit: ["entries.steps", "entries.trigger_data_json_schema"] } },
+  list_broadcasts: { response: { omit: ["entries.steps"] } },
+  list_guides: { response: { omit: ["entries.steps"] } },
+  list_partials: { response: { omit: ["entries.content", "entries.input_schema"] } },
+  list_email_layouts: { response: { omit: ["entries.html_layout", "entries.text_layout"] } },
+  list_message_types: { response: { omit: ["entries.variants", "entries.preview"] } },
+
+  // Inbound events and their logs carry payloads from outside the account.
+  list_source_events: { response: { untrusted: true } },
+  list_source_logs: { response: { untrusted: true } },
 };

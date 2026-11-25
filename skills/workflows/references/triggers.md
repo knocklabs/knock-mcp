@@ -25,7 +25,7 @@ Applications call `trigger_workflow` (public API) with:
 - `once_per_recipient`: run at most once per recipient, ever. Use it for welcome and onboarding workflows.
 - `once_per_recipient_per_tenant`: once per recipient in each tenant.
 
-It's separate from a throttle step, which limits how often a recipient gets messages within a time window (`function-steps.md`).
+It's separate from a throttle step, which limits how often a recipient gets messages within a time window (`references/function-steps.md`).
 
 ## Audience triggers
 

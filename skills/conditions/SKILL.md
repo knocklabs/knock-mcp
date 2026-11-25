@@ -51,7 +51,7 @@ A `variable` starts with one of these:
 | `run` | The run, such as batch counts | `run.total_activities` |
 | `workflow` | The workflow | `workflow.key` |
 
-`list_schemas` and `get_schema` (user, tenant or object) show which recipient and tenant properties exist. Wait for event steps match on the incoming event with `event.*` instead (learn topic `workflows`, file `wait-for-event.md`).
+`list_schemas` and `get_schema` (user, tenant or object) show which recipient and tenant properties exist. Wait for event steps match on the incoming event with `event.*` instead (learn topic `workflows`, file `references/wait-for-event.md`).
 
 ### Conditions on an earlier message
 
