@@ -1,4 +1,5 @@
 import type { RegisteredTool } from "../registry";
+import type { IsolateCache } from "./isolate-cache";
 import { isNode, type Node } from "./response";
 
 /**
@@ -113,21 +114,27 @@ export async function withDashboardUrl(
  */
 export function accountSlugLookup(
   whoami: () => Promise<Response>,
+  shared?: { cache: IsolateCache<string>; credentialKey: () => Promise<string> },
 ): () => Promise<string | undefined> {
+  const load = async () => {
+    const key = await shared?.credentialKey();
+    const cached = key === undefined ? undefined : shared?.cache.get(key);
+    if (cached !== undefined) return cached;
+    const response = await whoami();
+    if (!response.ok) throw new Error(`whoami failed with ${response.status}`);
+    const body = (await response.json()) as { account_slug?: unknown };
+    const slug = str(body.account_slug);
+    if (!slug) throw new Error("whoami returned no account_slug");
+    if (key !== undefined) shared?.cache.set(key, slug);
+    return slug;
+  };
+
   let pending: Promise<string | undefined> | undefined;
   return () => {
-    pending ??= whoami()
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`whoami failed with ${response.status}`);
-        const body = (await response.json()) as { account_slug?: unknown };
-        const slug = str(body.account_slug);
-        if (!slug) throw new Error("whoami returned no account_slug");
-        return slug;
-      })
-      .catch(() => {
-        pending = undefined;
-        return undefined;
-      });
+    pending ??= load().catch(() => {
+      pending = undefined;
+      return undefined;
+    });
     return pending;
   };
 }

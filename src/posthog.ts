@@ -84,7 +84,7 @@ export function instrumentPostHogMcp(
     // send_feedback: recorded as $mcp_feedback, and sent to Knock's feedback endpoint too.
     // It covers what reportMissing's get_more_tools did (feedback_type "missing_capability").
     collectFeedback: feedbackOptions(hooks?.sendFeedback ?? (async () => undefined)),
-    beforeSend: dropLowSignalEvents,
+    beforeSend: prepareEvents(identity.clientApplication?.name),
     identify: distinctId
       ? {
           distinctId,

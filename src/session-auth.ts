@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/cloudflare";
 
+import { sha256Hex } from "./sha256";
 import { getOrRefreshKnockToken } from "./token-store";
 import type { KnockClientApplicationInfo, Props } from "./types";
 
@@ -81,6 +82,11 @@ export function confirmationCaller(props: SessionCredentialFields): string {
   return auth.kind === "service_token"
     ? `service_token:${auth.serviceToken}`
     : `oauth:${auth.tokenId}`;
+}
+
+/** Names the request's credential in caches that outlast it, without holding the credential itself. */
+export function credentialKey(props: SessionCredentialFields): Promise<string> {
+  return sha256Hex(confirmationCaller(props));
 }
 
 /** Tag the current Sentry scope from persisted session props. */

@@ -7,7 +7,12 @@ import type { Props } from "../types";
 import { createStartStreamBudgetController } from "./abort";
 import { runKnockAgentTool, stopAgentMcpToolResponse } from "./mcp-response";
 import { knockAgentProgressHandler } from "./progress";
-import { DEFAULT_START_STREAM_BUDGET_MS, startAgentRun, streamAgentSessionOnce } from "./stream";
+import {
+  DEFAULT_START_STREAM_BUDGET_MS,
+  requestAgentStop,
+  startAgentRun,
+  streamAgentSessionOnce,
+} from "./stream";
 import { MAX_AGENT_PROMPT_CHARS } from "./validation";
 
 const START_KNOCK_AGENT_DESCRIPTION = `Use Knock's hosted agent to create and update workflows, broadcasts, guides, email layouts, partials, and translations.
@@ -23,7 +28,7 @@ This tool waits up to ~45 seconds, then returns a consolidated result. Read the 
 - Status: error — the run failed; read the Error line.
 - Status: running — the run is still going; save the Session ID and poll with get_agent_session until Status is complete or error.
 
-Cancelling this call may leave the run going. To stop it, call stop_knock_agent with the Session ID.
+Cancelling this call may leave the run going. To stop it, call stop_agent_session with the Session ID.
 
 Agents can support follow-up runs by passing in the returned session_id. Use a follow-up run only for related edits or questions about a resource you just modified. Otherwise, use the Management API or start a new agent session.`;
 
@@ -59,7 +64,7 @@ Reading the answer: counts are aggregate event totals and approximate. A message
 This tool waits up to ~45 seconds, then returns the agent's answer with a Status line:
 - Status: complete: use the agent response.
 - Status: error: read the Error line.
-- Status: running: save the Session ID and poll get_agent_session until Status is complete or error.`;
+- Status: running: save the Session ID and poll get_agent_session until Status is complete or error, or stop it with stop_agent_session.`;
 
 /**
  * Framing sent ahead of an analytics question. The run uses the agent's
@@ -87,11 +92,23 @@ How to use:
 
 The Knock agent keeps running on the backend between your polls; each call is short-lived.`;
 
+const STOP_KNOCK_AGENT_DESCRIPTION = `Stop a Knock agent session's current run, for example when the user changes their mind. Changes the run already made are kept; the session can take follow-up runs afterwards.`;
+
 export const KNOCK_AGENT_TOOL_NAMES = [
   "start_agent_session",
   "analytics_query",
   "get_agent_session",
+  "stop_agent_session",
 ] as const;
+
+/**
+ * Aborts when the client cancels the call. Only 2026-07-28 says a dropped
+ * connection is a cancellation; on older protocols it isn't, so there the run
+ * carries on and stop_agent_session ends it.
+ */
+function cancelSignal(ctx: ServerContext): AbortSignal | undefined {
+  return ctx.mcpReq.envelope ? ctx.mcpReq.signal : undefined;
+}
 
 /** Registers the Knock agent tools in `names` (readonly sessions drop the ones that start runs). */
 export function registerKnockAgentTools(
@@ -108,20 +125,20 @@ export function registerKnockAgentTools(
   /** Starts a run and waits for it within the start budget (start_agent_session, analytics_query). */
   const startRun = async (
     run: { prompt: string; sessionId?: string; environment?: string },
-    extra: RequestHandlerExtra<ServerRequest, ServerNotification>,
+    ctx: ServerContext,
   ) => {
     const {
       controller,
       getAbortReason,
       clear: clearBudget,
-    } = createStartStreamBudgetController(DEFAULT_START_STREAM_BUDGET_MS, extra.signal);
+    } = createStartStreamBudgetController(DEFAULT_START_STREAM_BUDGET_MS, cancelSignal(ctx));
     try {
       return await runKnockAgentTool(() =>
         startAgentRun({
           env,
           props,
           ...run,
-          onProgress: knockAgentProgressHandler(extra),
+          onProgress: knockAgentProgressHandler(ctx),
           signal: controller.signal,
           getAbortReason,
         }),
@@ -139,7 +156,7 @@ export function registerKnockAgentTools(
         "{{ANALYTICS}}",
         names.has("analytics_query") ? ANALYTICS_WITH_TOOL : ANALYTICS_WITHOUT_TOOL,
       ),
-      inputSchema: {
+      inputSchema: z.object({
         prompt: z
           .string()
           .max(MAX_AGENT_PROMPT_CHARS)
@@ -158,12 +175,9 @@ export function registerKnockAgentTools(
         openWorldHint: true,
       },
     },
-    async (
-      { prompt, session_id: sessionId },
-      extra: RequestHandlerExtra<ServerRequest, ServerNotification>,
-    ) => {
+    async ({ prompt, session_id: sessionId }, ctx: ServerContext) => {
       Sentry.setTag("knock.tool", "start_agent_session");
-      return startRun({ prompt, sessionId }, extra);
+      return startRun({ prompt, sessionId }, ctx);
     },
   );
 
@@ -172,7 +186,7 @@ export function registerKnockAgentTools(
     {
       title: "Ask Knock analytics",
       description: ANALYTICS_QUERY_DESCRIPTION,
-      inputSchema: {
+      inputSchema: z.object({
         question: z
           .string()
           .trim()
@@ -192,7 +206,7 @@ export function registerKnockAgentTools(
           .uuid()
           .optional()
           .describe("Session ID from an earlier analytics_query, for a follow-up question"),
-      },
+      }),
       // Not read-only: the run uses the agent's default mode (see ANALYTICS_PROMPT_PREFIX).
       annotations: {
         title: "Ask Knock analytics",
@@ -201,14 +215,11 @@ export function registerKnockAgentTools(
         openWorldHint: true,
       },
     },
-    async (
-      { question, environment, session_id: sessionId },
-      extra: RequestHandlerExtra<ServerRequest, ServerNotification>,
-    ) => {
+    async ({ question, environment, session_id: sessionId }, ctx: ServerContext) => {
       Sentry.setTag("knock.tool", "analytics_query");
       return startRun(
         { prompt: `${ANALYTICS_PROMPT_PREFIX}${question}`, sessionId, environment },
-        extra,
+        ctx,
       );
     },
   );
@@ -218,9 +229,9 @@ export function registerKnockAgentTools(
     {
       title: "Get Knock agent status",
       description: GET_KNOCK_AGENT_DESCRIPTION,
-      inputSchema: {
+      inputSchema: z.object({
         session_id: z.string().uuid().describe("Agent session ID from start_agent_session"),
-      },
+      }),
       annotations: {
         title: "Get Knock agent status",
         readOnlyHint: true,
@@ -241,13 +252,13 @@ export function registerKnockAgentTools(
     },
   );
 
-  server.registerTool(
-    "stop_knock_agent",
+  registerTool(
+    "stop_agent_session",
     {
       title: "Stop Knock agent",
       description: STOP_KNOCK_AGENT_DESCRIPTION,
       inputSchema: z.object({
-        session_id: z.string().uuid().describe("Agent session ID from start_knock_agent"),
+        session_id: z.string().uuid().describe("Agent session ID from start_agent_session"),
       }),
       annotations: {
         title: "Stop Knock agent",
@@ -258,10 +269,10 @@ export function registerKnockAgentTools(
       },
     },
     async ({ session_id: sessionId }) => {
-      Sentry.setTag("knock.tool", "stop_knock_agent");
+      Sentry.setTag("knock.tool", "stop_agent_session");
       return stopAgentMcpToolResponse(
         await requestAgentStop(env, props, sessionId),
-        "get_knock_agent",
+        "get_agent_session",
       );
     },
   );

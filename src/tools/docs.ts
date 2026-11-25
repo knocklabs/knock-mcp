@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import * as Sentry from "@sentry/cloudflare";
 import { z } from "zod";
 
@@ -14,9 +14,9 @@ export function registerDocsTools(server: McpServer): void {
       title: "Search Knock documentation",
       description:
         "Search the Knock documentation and guides. Use it for concepts, payload shapes and setup steps that the API tool schemas don't explain.",
-      inputSchema: {
+      inputSchema: z.object({
         query: z.string().min(1).describe("What to search the documentation for"),
-      },
+      }),
       annotations: {
         title: "Search Knock documentation",
         readOnlyHint: true,

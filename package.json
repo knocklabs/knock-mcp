@@ -22,7 +22,7 @@
   "dependencies": {
     "@cfworker/json-schema": "^4.1.6",
     "@cloudflare/workers-oauth-provider": "^0.10.3",
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/server": "2.4.0",
     "@posthog/mcp": "0.21.2",
     "@sentry/cloudflare": "^10.49.0",
     "agents": "0.34.0",

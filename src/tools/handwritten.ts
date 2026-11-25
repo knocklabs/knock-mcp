@@ -5,4 +5,5 @@ export const HANDWRITTEN_TOOLS = [
   { name: "start_agent_session", toolset: "agent", annotations: { readOnlyHint: false } },
   { name: "analytics_query", toolset: "agent", annotations: { readOnlyHint: false } },
   { name: "get_agent_session", toolset: "agent", annotations: { readOnlyHint: true } },
+  { name: "stop_agent_session", toolset: "agent", annotations: { readOnlyHint: false } },
 ] as const;

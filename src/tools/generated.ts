@@ -1,5 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { ListToolsRequestSchema, type ListToolsResult } from "@modelcontextprotocol/sdk/types.js";
+import type { ListToolsResult, McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import { executeTool, type ExecutorContext } from "../http/executor";
@@ -46,7 +45,7 @@ export function advertiseJsonSchemas(server: McpServer, schemas: Map<string, Jso
   const inner = handlers.get("tools/list");
   if (!inner) throw new Error("advertiseJsonSchemas: no tools/list handler; register tools first");
 
-  server.server.setRequestHandler(ListToolsRequestSchema, async (request, extra) => {
+  server.server.setRequestHandler("tools/list", async (request, extra) => {
     const result = await inner(request, extra);
     return {
       ...result,

@@ -1,5 +1,5 @@
 import { Validator, type OutputUnit } from "@cfworker/json-schema";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import * as Sentry from "@sentry/cloudflare";
 
 import type { JsonSchema, RegisteredTool } from "../registry";
@@ -142,7 +142,7 @@ async function sendOnce(ctx: ExecutorContext, request: ApiRequest): Promise<Resp
   const response = await send();
   if (request.api === "api" && response.status === 401) {
     // The cached key may have been rotated; exchange a fresh one and retry once.
-    ctx.apiKeys.forget(request.environment);
+    await ctx.apiKeys.forget(request.environment);
     await response.body?.cancel();
     return send();
   }
