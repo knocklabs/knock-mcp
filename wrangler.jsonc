@@ -89,10 +89,10 @@
         ]
       },
       // A namespace of its own, so eu1 credentials never sit in the US one.
-      // Wrangler creates it on the first deploy.
       "kv_namespaces": [
         {
-          "binding": "OAUTH_KV"
+          "binding": "OAUTH_KV",
+          "id": "628b1ce7c01a46d3b897704645a09c0c"
         }
       ],
       "routes": [
