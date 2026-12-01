@@ -41,13 +41,30 @@ export function siteFromKnockAccessToken(accessToken: string): KnockSiteId | und
 export type ServedSitesEnv = {
   /** Comma-separated sites this deployment serves itself, e.g. `us1`. Unset serves every site. */
   KNOCK_SERVED_SITES?: string;
+  /** Set only by local dev, which serves every site from one `wrangler dev`. */
+  DEV_ORIGIN?: string;
 };
 
-/** Sites whose accounts this deployment serves itself, rather than forwarding them on. */
+/**
+ * Sites whose accounts this deployment serves itself, rather than forwarding
+ * them on. Throws on a site it doesn't know, since quietly serving every site
+ * would cache another region's accounts here.
+ */
 export function servedSites(env: ServedSitesEnv): KnockSiteId[] {
+  if (env.DEV_ORIGIN) return [...KNOCK_SITE_IDS];
   const listed = (env.KNOCK_SERVED_SITES ?? "")
     .split(",")
     .map((site) => site.trim())
-    .filter(isKnockSiteId);
-  return listed.length > 0 ? listed : [...KNOCK_SITE_IDS];
+    .filter((site) => site !== "");
+  if (listed.length === 0) return [...KNOCK_SITE_IDS];
+  const unknown = listed.filter((site) => !isKnockSiteId(site));
+  if (unknown.length > 0) {
+    throw new Error(`KNOCK_SERVED_SITES names unknown sites: ${unknown.join(", ")}`);
+  }
+  return listed.filter(isKnockSiteId);
+}
+
+/** Whether this deployment leaves some sites to other deployments. */
+export function servesSomeSitesOnly(env: ServedSitesEnv): boolean {
+  return servedSites(env).length < KNOCK_SITE_IDS.length;
 }

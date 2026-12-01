@@ -226,7 +226,7 @@ This builds the client UI and deploys to Cloudflare Workers. Update `wrangler.js
 
 ### Regions
 
-`mcp.knock.app` is the MCP URL for every Knock region. It serves us1 accounts itself and hands eu1 accounts' requests, untouched, to a separate eu1 deployment (`knock-mcp-eu1` on `mcp.eu.knock.app`) over the `EU1_MCP` service binding. The eu1 deployment checks the token again, keeps its own KV namespace and sends analytics to PostHog EU, so nothing for an eu1 account is cached in the US deployment. AuthKit tokens name their region in the `urn:knock:account` claim; service tokens don't, so the US deployment asks us1 Control first and passes a token it rejects to eu1.
+`mcp.knock.app` is the MCP URL for every Knock region. It serves us1 accounts itself and hands eu1 accounts' requests, untouched, to a separate eu1 deployment (`knock-mcp-eu1` on `mcp.eu.knock.app`) over the `EU1_MCP` service binding. The eu1 deployment checks the token again, keeps its own KV namespace and sends analytics to PostHog EU, so no eu1 account data is cached in the US deployment. AuthKit tokens name their region in the `urn:knock:account` claim; service tokens don't, so the US deployment asks us1 Control first and passes a token it rejects to eu1. It then remembers, for 15 minutes and by the token's hash only, to send that token straight to eu1.
 
 Deploy the eu1 deployment before the US one, since the service binding needs it to exist:
 
@@ -239,7 +239,7 @@ npx wrangler secret put SENTRY_DSN --env eu1
 npm run deploy
 ```
 
-Locally, set `KNOCK_SERVED_SITES=us1,eu1` in `.dev.vars` so one `wrangler dev` serves every region.
+Local dev (`DEV_ORIGIN` set) serves every region from one `wrangler dev`, whatever `KNOCK_SERVED_SITES` says.
 
 ## Architecture
 

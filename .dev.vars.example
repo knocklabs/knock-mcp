@@ -9,9 +9,8 @@ KNOCK_AUTH_URL=https://signin.knock.app
 # Knock Management API control plane (OpenAPI + execute_mapi requests)
 KNOCK_CONTROL_URL=https://control.knock.app
 
-# Regions this worker serves itself. Production splits us1 and eu1 across two deployments;
-# locally one worker serves both.
-KNOCK_SERVED_SITES=us1,eu1
+# Production splits us1 and eu1 across two deployments (KNOCK_SERVED_SITES). With DEV_ORIGIN
+# set, one local worker serves both.
 
 # Shared secret this worker uses to authenticate to control's token exchange
 # (must match control's MCP_OAUTH_CLIENT_SECRET; the worker authenticates as client `knock-mcp`)

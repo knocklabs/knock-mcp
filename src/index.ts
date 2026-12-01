@@ -11,15 +11,9 @@ import {
   canonicalMcpResource,
   protectedResourceMetadata,
 } from "./protected-resource";
-import { authenticateMcpRequest, bearerToken } from "./request-auth";
+import { authenticateMcpRequest } from "./request-auth";
 import { sentryConfig } from "./sentry";
-import { isKnockServiceToken } from "./service-token";
-import {
-  forwardToSite,
-  requestOrigin,
-  serviceTokenFallbackWorker,
-  siteToForward,
-} from "./site-forwarding";
+import { requestOrigin, routeMcpRequest } from "./site-forwarding";
 
 export { KnockMCP } from "./legacy-session";
 
@@ -58,23 +52,12 @@ const handler = {
       return new Response("Not found", { status: 404 });
     }
 
-    const token = bearerToken(request);
-    const site = token ? siteToForward(token, env) : undefined;
-    if (site) return forwardToSite(request, env, site);
-
-    let props;
-    try {
-      props = await authenticateMcpRequest(request, env, canonicalMcpResource(origin));
-    } catch (error) {
-      return authUnavailable(error);
-    }
-    if (!props) {
-      const fallback = token && isKnockServiceToken(token) && serviceTokenFallbackWorker(env);
-      if (fallback) return fallback.fetch(request);
-      return signInAgain(origin, "Sign in to Knock to use this MCP server.");
-    }
-
-    return mcpApiHandler.fetch(request, env, Object.assign(ctx, { props }));
+    return routeMcpRequest(request, env, {
+      authenticate: () => authenticateMcpRequest(request, env, canonicalMcpResource(origin)),
+      serve: (props) => mcpApiHandler.fetch(request, env, Object.assign(ctx, { props })),
+      signIn: () => signInAgain(origin, "Sign in to Knock to use this MCP server."),
+      unavailable: authUnavailable,
+    });
   },
 } satisfies ExportedHandler<Env>;
 
