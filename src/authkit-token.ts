@@ -89,7 +89,7 @@ export async function verifyAuthKitToken(
   const site = siteFromKnockAccessToken(token);
   if (!site) throw new NoKnockAccountError();
 
-  // Outside us1, AuthKit only holds a placeholder email (<user id>@<control host>), never the person's.
+  // Keep the email of people on other sites out of US analytics and error tracking.
   const email = site === "us1" ? stringClaim(payload.email) : undefined;
 
   return {

@@ -71,9 +71,9 @@ describe("verifyAuthKitToken", () => {
     });
   });
 
-  it("ignores the placeholder email AuthKit holds for users outside us1", async () => {
+  it("leaves out the email of a user outside us1", async () => {
     const identity = await verify(
-      await sign({ "urn:knock:account": "eu1:acc_1", email: "user_1@control.eu.knock.app" }),
+      await sign({ "urn:knock:account": "eu1:acc_1", email: "jane@example.com" }),
     );
     expect(identity?.site).toBe("eu1");
     expect(identity).not.toHaveProperty("email");
