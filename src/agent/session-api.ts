@@ -2,6 +2,7 @@ import { Result } from "better-result";
 
 import type { Props } from "../types";
 import { getKnockControlBaseUrl } from "../knock-control-url";
+import type { KnockSiteId } from "../knock-sites";
 import { resolveKnockAccessToken } from "../session-auth";
 import {
   AgentApiError,
@@ -133,7 +134,7 @@ export async function requestAgentStop(
   const response = await Result.tryPromise({
     try: async () =>
       postAgentStop(
-        getKnockControlBaseUrl(env),
+        getKnockControlBaseUrl(env, props.site),
         sessionId,
         await resolveAgentAuthHeaders(env, props),
       ),
@@ -179,9 +180,10 @@ export function prepareAgentRun(
     prompt: string;
     sessionId?: string;
     environment?: string;
+    site?: KnockSiteId;
   },
 ): Result<PreparedAgentRun, AgentError> {
-  const baseUrl = getKnockControlBaseUrl(env);
+  const baseUrl = getKnockControlBaseUrl(env, input.site);
   const runId = crypto.randomUUID();
   let sessionId = crypto.randomUUID();
 

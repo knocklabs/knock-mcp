@@ -1,6 +1,5 @@
-import type { ResolveExternalTokenResult } from "@cloudflare/workers-oauth-provider";
-
-import { getKnockControlBaseUrl } from "./knock-control-url";
+import { getKnockControlBaseUrl, type KnockControlUrlEnv } from "./knock-control-url";
+import { DEFAULT_KNOCK_SITE, isKnockSiteId, KNOCK_SITE_IDS, type KnockSiteId } from "./knock-sites";
 import { sha256Hex } from "./sha256";
 import { allToolGroupKeys } from "./tool-groups";
 import type { Props } from "./types";
@@ -14,6 +13,8 @@ export const SERVICE_TOKEN_CLIENT_ID = "knock-mcp-service-token";
 export interface ServiceTokenIdentity {
   accountSlug: string;
   accountName: string;
+  /** Site whose control accepted the token. Identities cached before sites existed omit it (us1). */
+  site?: KnockSiteId;
 }
 
 const IDENTITY_CACHE_TTL_SECONDS = 15 * 60;
@@ -24,9 +25,8 @@ type IdentityCacheKv = {
   put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
 };
 
-type ServiceTokenEnv = {
+type ServiceTokenEnv = KnockControlUrlEnv & {
   OAUTH_KV: IdentityCacheKv;
-  KNOCK_CONTROL_URL: string;
 };
 
 export function isKnockServiceToken(token: string): boolean {
@@ -49,6 +49,7 @@ export function buildServiceTokenProps(
     selectedGroups: allToolGroupKeys(),
     mapiAccessMode: "read_write",
     ...(identity ? { accountSlug: identity.accountSlug, accountName: identity.accountName } : {}),
+    ...(identity?.site && identity.site !== DEFAULT_KNOCK_SITE ? { site: identity.site } : {}),
   };
 }
 
@@ -80,6 +81,7 @@ async function readCachedIdentity(
     return {
       accountSlug: parsed.accountSlug,
       accountName: typeof parsed.accountName === "string" ? parsed.accountName : parsed.accountSlug,
+      ...(isKnockSiteId(parsed.site) ? { site: parsed.site } : {}),
     };
   } catch {
     return null;
@@ -101,7 +103,8 @@ async function writeCachedIdentity(
 }
 
 /**
- * Validates a Knock service token via Management API `/v1/whoami`.
+ * Validates a Knock service token via Management API `/v1/whoami`, asking each
+ * site's control in turn, since a service token belongs to exactly one site.
  * Caches identity (not the token) so repeat MCP requests skip the probe.
  */
 async function validateKnockServiceToken(
@@ -112,7 +115,22 @@ async function validateKnockServiceToken(
   const cached = await readCachedIdentity(env.OAUTH_KV, tokenHash);
   if (cached) return cached;
 
-  const url = `${getKnockControlBaseUrl(env)}/v1/whoami`;
+  for (const site of KNOCK_SITE_IDS) {
+    const identity = await whoamiAtSite(token, env, site);
+    if (identity) {
+      await writeCachedIdentity(env.OAUTH_KV, tokenHash, identity);
+      return identity;
+    }
+  }
+  return null;
+}
+
+async function whoamiAtSite(
+  token: string,
+  env: ServiceTokenEnv,
+  site: KnockSiteId,
+): Promise<ServiceTokenIdentity | null> {
+  const url = `${getKnockControlBaseUrl(env, site)}/v1/whoami`;
   const response = await fetch(url, {
     method: "GET",
     headers: {
@@ -121,7 +139,7 @@ async function validateKnockServiceToken(
     },
   });
 
-  // Only auth failures should look like "not a service token" (OAuth 401).
+  // Only auth failures should look like "not a service token here" (OAuth 401).
   // 429 / 5xx / other errors must throw so headless clients retry instead of
   // starting a browser consent flow.
   if (response.status === 401 || response.status === 403) {
@@ -151,19 +169,17 @@ async function validateKnockServiceToken(
   if (!identity) {
     throw new Error("Knock service token validation failed (incomplete whoami identity)");
   }
-
-  await writeCachedIdentity(env.OAUTH_KV, tokenHash, identity);
-  return identity;
+  return { ...identity, site };
 }
 
 /**
- * `resolveExternalToken` callback: accept `knock_st_…` after the OAuth provider's
- * own token lookup misses. Other bearers return null so MCP OAuth 401s still work.
+ * Accept `knock_st_…` bearers. Other bearers return null so they can be
+ * checked as AuthKit tokens.
  */
 export async function resolveKnockServiceToken(
   token: string,
   env: ServiceTokenEnv,
-): Promise<ResolveExternalTokenResult | null> {
+): Promise<{ props: Props } | null> {
   if (!isKnockServiceToken(token)) {
     return null;
   }

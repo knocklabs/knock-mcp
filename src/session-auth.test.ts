@@ -9,7 +9,6 @@ import {
   sessionAuthFromProps,
 } from "./session-auth";
 import { SERVICE_TOKEN_CLIENT_ID } from "./service-token";
-import { storeKnockTokens } from "./token-store";
 
 vi.mock("@sentry/cloudflare", () => ({
   setUser: vi.fn(),
@@ -26,18 +25,29 @@ function memoryKv() {
   };
 }
 
+function testEnv() {
+  return {
+    OAUTH_KV: memoryKv(),
+    KNOCK_CONTROL_URL: "https://control.knock.test",
+    KNOCK_EU1_CONTROL_URL: "https://control.eu.knock.test",
+    KNOCK_TOKEN_EXCHANGE_SECRET: "exchange-secret",
+  };
+}
+
 describe("sessionAuthFromProps", () => {
-  it("prefers a service token over tokenId", () => {
-    expect(sessionAuthFromProps({ serviceToken: "knock_st_direct", tokenId: "oauth-1" })).toEqual({
+  it("prefers a service token over an AuthKit token", () => {
+    expect(
+      sessionAuthFromProps({ serviceToken: "knock_st_direct", subjectToken: "authkit-jwt" }),
+    ).toEqual({
       kind: "service_token",
       serviceToken: "knock_st_direct",
     });
   });
 
   it("reads an OAuth tokenId", () => {
-    expect(sessionAuthFromProps({ tokenId: "oauth-1" })).toEqual({
+    expect(sessionAuthFromProps({ subjectToken: "authkit-jwt" })).toEqual({
       kind: "oauth",
-      tokenId: "oauth-1",
+      subjectToken: "authkit-jwt",
     });
   });
 
@@ -57,13 +67,16 @@ describe("buildOauthProps", () => {
   it("omits optional consent fields when they are unset", () => {
     expect(
       buildOauthProps({
-        tokenId: "oauth-1",
+        subjectToken: "authkit-jwt",
         clientId: "client-1",
+        site: "eu1",
         selectedGroups: ["documentation"],
       }),
     ).toEqual({
-      tokenId: "oauth-1",
+      authKind: "oauth",
+      subjectToken: "authkit-jwt",
       clientId: "client-1",
+      site: "eu1",
       selectedGroups: ["documentation"],
     });
   });
@@ -71,43 +84,43 @@ describe("buildOauthProps", () => {
 
 describe("resolveKnockAccessToken", () => {
   it("returns a service token without touching KV", async () => {
-    const kv = memoryKv();
-    const token = await resolveKnockAccessToken({ OAUTH_KV: kv } as Pick<Env, "OAUTH_KV">, {
+    const token = await resolveKnockAccessToken(testEnv(), {
       serviceToken: "knock_st_direct",
     });
     expect(token).toBe("knock_st_direct");
   });
 
-  it("prefers a service token over tokenId", async () => {
-    const kv = memoryKv();
-    const token = await resolveKnockAccessToken({ OAUTH_KV: kv } as Pick<Env, "OAUTH_KV">, {
+  it("prefers a service token over an AuthKit token", async () => {
+    const token = await resolveKnockAccessToken(testEnv(), {
       serviceToken: "knock_st_direct",
-      tokenId: "should-not-be-used",
+      subjectToken: "should-not-be-used",
     });
     expect(token).toBe("knock_st_direct");
   });
 
-  it("refreshes OAuth tokens via tokenId when no service token is set", async () => {
-    const kv = memoryKv();
-    const env = { OAUTH_KV: kv } as Pick<Env, "OAUTH_KV">;
-    await storeKnockTokens(env, "oauth-1", {
-      accessToken: "oauth-access",
-      refreshToken: "refresh",
-      expiresAt: Math.floor(Date.now() / 1000) + 3600,
-      tokenEndpoint: "https://auth.example/token",
-      upstreamClientId: "client-1",
-    });
-
-    await expect(resolveKnockAccessToken(env, { tokenId: "oauth-1" })).resolves.toBe(
-      "oauth-access",
+  it("exchanges an AuthKit token at the session's site", async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+      Response.json({ access_token: "control-jwt", expires_in: 900 }),
     );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      resolveKnockAccessToken(testEnv(), {
+        subjectToken: "authkit-jwt",
+        site: "eu1",
+        clientId: "client-1",
+      }),
+    ).resolves.toBe("control-jwt");
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "https://control.eu.knock.test/v1/oauth/token-exchange",
+    );
+    vi.unstubAllGlobals();
   });
 
-  it("throws when neither service token nor tokenId is present", async () => {
-    const kv = memoryKv();
-    await expect(
-      resolveKnockAccessToken({ OAUTH_KV: kv } as Pick<Env, "OAUTH_KV">, {}),
-    ).rejects.toThrow(MISSING_SESSION_CREDENTIALS);
+  it("throws when neither credential is present", async () => {
+    await expect(resolveKnockAccessToken(testEnv(), {})).rejects.toThrow(
+      MISSING_SESSION_CREDENTIALS,
+    );
   });
 });
 
@@ -119,7 +132,7 @@ describe("applySessionSentryContext", () => {
   it("tags oauth sessions with user id and default auth kind", async () => {
     const Sentry = await import("@sentry/cloudflare");
     applySessionSentryContext({
-      tokenId: "oauth-1",
+      subjectToken: "authkit-jwt",
       clientId: "client-1",
       userId: "user-1",
       email: "dev@example.com",

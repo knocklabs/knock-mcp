@@ -46,6 +46,7 @@
     "KNOCK_DASHBOARD_URL": "https://dashboard.knock.app",
     "INFRA_ENV": "production",
     "KNOCK_CONTROL_URL": "https://control.knock.app",
+    "KNOCK_EU1_CONTROL_URL": "https://control.eu.knock.app",
     "POSTHOG_HOST": "https://us.i.posthog.com"
   },
   "observability": {

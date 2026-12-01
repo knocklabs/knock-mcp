@@ -95,11 +95,7 @@ function readEventType(raw: Record<string, unknown>): AgentEventType | undefined
 
 function readPayload(raw: Record<string, unknown>): Record<string, unknown> {
   return (
-    asRecord(raw.value) ??
-    asRecord(raw.data) ??
-    asRecord(raw.event) ??
-    asRecord(raw.payload) ??
-    raw
+    asRecord(raw.value) ?? asRecord(raw.data) ?? asRecord(raw.event) ?? asRecord(raw.payload) ?? raw
   );
 }
 
@@ -225,8 +221,7 @@ function normalizeModifiedResource(record: Record<string, unknown>): AgentModifi
   if (strict) return strict;
 
   const type = readString(record.resource_type) ?? readString(record.type);
-  const key =
-    readString(record.resource_key) ?? readString(record.key) ?? readString(record.id);
+  const key = readString(record.resource_key) ?? readString(record.key) ?? readString(record.id);
   const name = readString(record.name);
   if (!type || (!key && !name)) {
     return null;
@@ -239,9 +234,7 @@ function normalizeModifiedResource(record: Record<string, unknown>): AgentModifi
     action: readString(record.resource_action) ?? readString(record.action),
   };
 }
-function readSingleModifiedResource(
-  record: Record<string, unknown>,
-): AgentModifiedResource | null {
+function readSingleModifiedResource(record: Record<string, unknown>): AgentModifiedResource | null {
   const resourceType = readString(record.resource_type);
   const resourceKey = readString(record.resource_key) ?? readString(record.key);
   const action = readString(record.resource_action) ?? readString(record.action);

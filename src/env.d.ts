@@ -1,18 +1,20 @@
 /**
  * `worker-configuration.d.ts` (from `wrangler types`) is the source of truth for `Env` bindings.
- * - `COOKIE_ENCRYPTION_KEY`, `POSTHOG_PROJECT_TOKEN`, and `SENTRY_DSN` are Wrangler
+ * - `KNOCK_TOKEN_EXCHANGE_SECRET`, `POSTHOG_PROJECT_TOKEN`, and `SENTRY_DSN` are Wrangler
  *   secrets — do not add them to `wrangler.jsonc` vars (same binding name cannot be
  *   both a var and a secret).
  * - `DEV_ORIGIN` is local-only; set in `.dev.vars` when using `wrangler dev`.
  * - `LOADER` is the `worker_loaders` binding for @cloudflare/codemode (see `wrangler.jsonc`).
- * - `KNOCK_CONTROL_URL` is the Management API base URL (see `wrangler.jsonc` vars).
+ * - `KNOCK_CONTROL_URL` / `KNOCK_EU1_CONTROL_URL` are each site's Management API base URL
+ *   (see `wrangler.jsonc` vars).
+ * - `KNOCK_TOKEN_EXCHANGE_SECRET` authenticates this worker to control's token exchange.
  * - Secret bindings are typed required (not `?`) so `Env` stays assignable to the
- *   generated `Cloudflare.Env`, which workers-oauth-provider 0.10+ types against.
+ *   generated `Cloudflare.Env` (the `cloudflare:workers` env export is typed against it).
  *   At runtime optional integrations may receive a blank value.
  */
 interface Env {
   DEV_ORIGIN: string;
-  COOKIE_ENCRYPTION_KEY: string;
+  KNOCK_TOKEN_EXCHANGE_SECRET: string;
   POSTHOG_PROJECT_TOKEN: string;
   SENTRY_DSN: string;
 }

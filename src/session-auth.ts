@@ -1,7 +1,8 @@
 import * as Sentry from "@sentry/cloudflare";
 
-import { getOrRefreshKnockToken } from "./token-store";
-import type { KnockClientApplicationInfo, MapiAccessMode, Props } from "./types";
+import { getControlCredential, type ControlCredentialEnv } from "./control-credential";
+import type { KnockSiteId } from "./knock-sites";
+import type { MapiAccessMode, Props } from "./types";
 
 export const MISSING_SESSION_CREDENTIALS =
   "MCP session missing Knock credentials; please re-authenticate.";
@@ -11,10 +12,12 @@ export const MISSING_SESSION_CREDENTIALS =
  * `Props` is what the OAuth provider hands each request; this is what call sites should switch on.
  */
 export type SessionAuth =
-  | { kind: "oauth"; tokenId: string }
+  | { kind: "oauth"; subjectToken: string }
   | { kind: "service_token"; serviceToken: string };
 
-export type SessionCredentialFields = Pick<Props, "serviceToken" | "tokenId">;
+export type SessionCredentialFields = Partial<
+  Pick<Props, "serviceToken" | "subjectToken" | "site" | "clientId">
+>;
 
 export function sessionAuthFromProps(
   props: SessionCredentialFields | null | undefined,
@@ -22,8 +25,8 @@ export function sessionAuthFromProps(
   if (props?.serviceToken) {
     return { kind: "service_token", serviceToken: props.serviceToken };
   }
-  if (props?.tokenId) {
-    return { kind: "oauth", tokenId: props.tokenId };
+  if (props?.subjectToken) {
+    return { kind: "oauth", subjectToken: props.subjectToken };
   }
   return null;
 }
@@ -36,36 +39,41 @@ export function requireSessionAuth(props: SessionCredentialFields | null | undef
   return auth;
 }
 
-/** Build MCP session props after AuthKit consent. */
+/** Build MCP session props for a verified AuthKit access token. */
 export function buildOauthProps(input: {
-  tokenId: string;
+  subjectToken: string;
   clientId: string;
+  site: KnockSiteId;
   userId?: string;
   email?: string;
   selectedGroups: string[];
   mapiAccessMode?: MapiAccessMode;
-  clientApplication?: KnockClientApplicationInfo;
 }): Props {
   return {
-    tokenId: input.tokenId,
+    authKind: "oauth",
+    subjectToken: input.subjectToken,
     clientId: input.clientId,
+    site: input.site,
     selectedGroups: input.selectedGroups,
     ...(input.userId !== undefined ? { userId: input.userId } : {}),
     ...(input.email !== undefined ? { email: input.email } : {}),
     ...(input.mapiAccessMode !== undefined ? { mapiAccessMode: input.mapiAccessMode } : {}),
-    ...(input.clientApplication ? { clientApplication: input.clientApplication } : {}),
   };
 }
 
 /** Resolve the Knock Management API bearer token for this MCP session. */
 export async function resolveKnockAccessToken(
-  env: Pick<Env, "OAUTH_KV">,
+  env: ControlCredentialEnv,
   props: SessionCredentialFields,
 ): Promise<string> {
   const auth = requireSessionAuth(props);
   return auth.kind === "service_token"
     ? auth.serviceToken
-    : getOrRefreshKnockToken(env, auth.tokenId);
+    : getControlCredential(env, {
+        subjectToken: auth.subjectToken,
+        site: props.site,
+        clientId: props.clientId ?? "",
+      });
 }
 
 /** Tag the current Sentry scope from persisted session props. */
@@ -74,4 +82,5 @@ export function applySessionSentryContext(props: Props): void {
   Sentry.setTag("knock.client_id", props.clientId);
   Sentry.setTag("knock.auth_kind", sessionAuthFromProps(props)?.kind ?? "oauth");
   if (props.accountSlug) Sentry.setTag("knock.account_slug", props.accountSlug);
+  Sentry.setTag("knock.site", props.site ?? "us1");
 }

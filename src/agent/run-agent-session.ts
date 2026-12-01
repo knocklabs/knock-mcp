@@ -3,12 +3,7 @@ import { Result } from "better-result";
 import type { Props } from "../types";
 import { getKnockControlBaseUrl } from "../knock-control-url";
 import { abortedRunAccumulator, isAbortError, type AgentAbortReason } from "./abort";
-import {
-  agentResultErr,
-  formatAgentError,
-  toAgentNetworkError,
-  type AgentError,
-} from "./errors";
+import { agentResultErr, formatAgentError, toAgentNetworkError, type AgentError } from "./errors";
 import {
   createAgentEventReducer,
   finalizeAgentPollOutcome,
@@ -112,9 +107,7 @@ async function handleStartStreamError(
   if (aborted) {
     // Awaited, so a caller that keeps this run alive keeps the stop alive too.
     await stopAgentSession(run.baseUrl, run.sessionId, headers);
-    return Result.ok(
-      finalizeAgentRunResult(abortedRunAccumulator(accumulator, getAbortReason)),
-    );
+    return Result.ok(finalizeAgentRunResult(abortedRunAccumulator(accumulator, getAbortReason)));
   }
 
   return Result.ok(
@@ -145,6 +138,7 @@ export async function startAgentRun(
     prompt,
     sessionId: existingSessionId,
     environment,
+    site: props.site,
   });
   if (Result.isError(prepared)) {
     return Result.err(prepared.error);
@@ -181,7 +175,7 @@ export async function streamAgentSessionOnce(
   options: StreamAgentSessionOptions,
 ): Promise<Result<AgentRunResult, AgentError>> {
   const { env, props, sessionId: rawSessionId } = options;
-  const baseUrl = getKnockControlBaseUrl(env);
+  const baseUrl = getKnockControlBaseUrl(env, props.site);
   const provisionalContext = { sessionId: rawSessionId.trim(), runId: "" };
 
   const sessionResult = validateAgentSessionId(rawSessionId, provisionalContext);
@@ -208,12 +202,7 @@ export async function streamAgentSessionOnce(
   });
 
   try {
-    const getResult = await getAgentSessionStream(
-      baseUrl,
-      sessionId,
-      headers,
-      reducer.fetchSignal,
-    );
+    const getResult = await getAgentSessionStream(baseUrl, sessionId, headers, reducer.fetchSignal);
     if (Result.isError(getResult)) {
       return Result.err(getResult.error);
     }

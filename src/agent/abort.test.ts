@@ -11,7 +11,10 @@ describe("createAgentRunAbortController", () => {
     vi.useFakeTimers();
 
     const external = new AbortController();
-    const { controller, getAbortReason, clear } = createAgentRunAbortController(240_000, external.signal);
+    const { controller, getAbortReason, clear } = createAgentRunAbortController(
+      240_000,
+      external.signal,
+    );
 
     external.abort();
     expect(getAbortReason()).toBe("client");

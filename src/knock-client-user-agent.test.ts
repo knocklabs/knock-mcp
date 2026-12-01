@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { KNOCK_MCP_SERVER_VERSION } from "./mcp-server-version";
-import {
-  KNOCK_MCP_CALLER_HEADER,
-  buildKnockMcpClientHeaders,
-} from "./knock-client-user-agent";
+import { KNOCK_MCP_CALLER_HEADER, buildKnockMcpClientHeaders } from "./knock-client-user-agent";
 
 describe("buildKnockMcpClientHeaders", () => {
   it("sends a stable User-Agent and minimal JSON metadata", () => {

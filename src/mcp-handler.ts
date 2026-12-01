@@ -19,7 +19,7 @@ export interface BuildServerInput {
  * Serves MCP requests, each with a server built for it alone: nothing is kept
  * between requests, so two requests from one client can reach different
  * isolates. Speaks 2026-07-28 and the 2025-era protocols on one endpoint.
- * The OAuth provider calls it with the grant's props on `ctx.props`.
+ * The worker's fetch handler calls it with the request's props on `ctx.props`.
  */
 export function createMcpApiHandler(buildServer: (input: BuildServerInput) => McpServer) {
   return {
@@ -28,7 +28,7 @@ export function createMcpApiHandler(buildServer: (input: BuildServerInput) => Mc
 
       const { props: grantProps } = ctx as ExecutionContext & { props?: Props };
       const problem = credentialProblem(grantProps);
-      if (problem) return signInAgain(request, problem);
+      if (problem) return signInAgain(new URL(request.url).origin, problem);
       const props = grantProps as Props;
       applySessionSentryContext(props);
       const waitUntil = (promise: Promise<unknown>) => ctx.waitUntil(promise);
@@ -63,22 +63,24 @@ export function createMcpApiHandler(buildServer: (input: BuildServerInput) => Mc
   };
 }
 
-/** Why a grant can't be used, or undefined when it can. */
+/** Why the request's props can't be used, or undefined when they can. */
 function credentialProblem(props: Props | undefined): string | undefined {
   try {
     requireSessionAuth(props);
   } catch (error) {
     return (error as Error).message;
   }
-  // Grants from before clientId was added to Props (2026-03-24) land here.
-  // Their requests to mAPI would 401 because we wouldn't send x-knock-client-id.
+  // Requests to mAPI would 401 without x-knock-client-id.
   return props?.clientId ? undefined : "MCP session missing clientId; please re-authenticate.";
 }
 
-/** Answers a request whose grant can't be used, so the client asks its user to sign in. */
-function signInAgain(request: Request, problem: string): Response {
+/**
+ * Answers a request without usable credentials, pointing the client at this
+ * resource's metadata (RFC 9728) so it signs its user in through AuthKit.
+ */
+export function signInAgain(origin: string, problem: string): Response {
   console.warn(`mcp request refused: ${problem}`);
-  const metadata = `${new URL(request.url).origin}/.well-known/oauth-protected-resource${MCP_ROUTE}`;
+  const metadata = `${origin}/.well-known/oauth-protected-resource${MCP_ROUTE}`;
   return Response.json(
     { jsonrpc: "2.0", error: { code: -32001, message: problem }, id: null },
     {

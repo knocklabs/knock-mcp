@@ -26,12 +26,7 @@ describe("allToolGroupKeys", () => {
 describe("resolveEffectiveSelectedGroups", () => {
   it("uses default groups when selection is missing or empty", () => {
     const defaults = defaultSelectedGroupKeys();
-    expect(defaults).toEqual([
-      "code-mode-mapi",
-      "knock-agent",
-      "debug",
-      "documentation",
-    ]);
+    expect(defaults).toEqual(["code-mode-mapi", "knock-agent", "debug", "documentation"]);
     expect(defaults).not.toContain("manage-data");
     expect(resolveEffectiveSelectedGroups(undefined)).toEqual(defaults);
     expect(resolveEffectiveSelectedGroups(null)).toEqual(defaults);
@@ -46,9 +41,7 @@ describe("resolveEffectiveSelectedGroups", () => {
 
   it("preserves valid explicit selections", () => {
     expect(resolveEffectiveSelectedGroups(["documentation"])).toEqual(["documentation"]);
-    expect(resolveEffectiveSelectedGroups(["code-mode-mapi", "bogus"])).toEqual([
-      "code-mode-mapi",
-    ]);
+    expect(resolveEffectiveSelectedGroups(["code-mode-mapi", "bogus"])).toEqual(["code-mode-mapi"]);
   });
 });
 

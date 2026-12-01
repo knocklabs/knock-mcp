@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  OPENAI_APPS_CHALLENGE_PATH,
-  openaiAppsChallengeResponse,
-} from "./openai-apps-challenge";
+import { OPENAI_APPS_CHALLENGE_PATH, openaiAppsChallengeResponse } from "./openai-apps-challenge";
 
 describe("openaiAppsChallengeResponse", () => {
   it("returns the OpenAI Apps challenge token as plain text", async () => {
