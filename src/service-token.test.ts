@@ -256,6 +256,34 @@ describe("resolveKnockServiceToken", () => {
     ]);
   });
 
+  it("asks only the sites this deployment serves", async () => {
+    const fetchMock = vi.fn(async (_url: string) => new Response("unauthorized", { status: 401 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { env } = testEnv();
+
+    await expect(
+      resolveKnockServiceToken("knock_st_eu", { ...env, KNOCK_SERVED_SITES: "us1" }),
+    ).resolves.toBeNull();
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "https://control.knock.app/v1/whoami",
+    ]);
+  });
+
+  it("ignores a cached identity from a site this deployment doesn't serve", async () => {
+    const fetchMock = vi.fn(async (_url: string) => new Response("unauthorized", { status: 401 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { env, kv } = testEnv();
+    kv.store.set(
+      `service-token-identity:v2:${await sha256Hex("knock_st_eu")}`,
+      JSON.stringify({ accountSlug: "acme", accountName: "Acme", site: "eu1" }),
+    );
+
+    await expect(
+      resolveKnockServiceToken("knock_st_eu", { ...env, KNOCK_SERVED_SITES: "us1" }),
+    ).resolves.toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("throws when a service_token whoami payload is missing an account slug", async () => {
     vi.stubGlobal(
       "fetch",

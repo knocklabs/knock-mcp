@@ -1,4 +1,3 @@
-import { env } from "cloudflare:workers";
 import * as Sentry from "@sentry/cloudflare";
 
 import { NoKnockAccountError } from "./authkit-token";
@@ -12,15 +11,17 @@ import {
   canonicalMcpResource,
   protectedResourceMetadata,
 } from "./protected-resource";
-import { authenticateMcpRequest } from "./request-auth";
+import { authenticateMcpRequest, bearerToken } from "./request-auth";
 import { sentryConfig } from "./sentry";
+import { isKnockServiceToken } from "./service-token";
+import {
+  forwardToSite,
+  requestOrigin,
+  serviceTokenFallbackWorker,
+  siteToForward,
+} from "./site-forwarding";
 
 export { KnockMCP } from "./legacy-session";
-
-// The cloudflare:workers env export is typed Cloudflare.Env, which CI's
-// `wrangler types` generates without .dev.vars-only bindings like DEV_ORIGIN.
-// Cast to our global Env, which src/env.d.ts patches with those bindings.
-const origin = (env as Env).DEV_ORIGIN || "https://mcp.knock.app";
 
 const mcpApiHandler = createMcpApiHandler(buildMcpServer);
 
@@ -28,10 +29,13 @@ const mcpApiHandler = createMcpApiHandler(buildMcpServer);
  * A resource server only (RFC 9728). AuthKit at signin.knock.app is the
  * authorization server for every Knock site: MCP clients register, sign in and
  * refresh with it directly, and send its access token here as a bearer.
+ * Requests for a site this deployment doesn't serve go to that site's
+ * deployment (see site-forwarding.ts).
  */
 const handler = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext) {
     const url = new URL(request.url);
+    const origin = requestOrigin(request, env);
 
     // CORS preflights carry no credentials, so answer them before any auth.
     if (request.method === "OPTIONS") {
@@ -54,6 +58,10 @@ const handler = {
       return new Response("Not found", { status: 404 });
     }
 
+    const token = bearerToken(request);
+    const site = token ? siteToForward(token, env) : undefined;
+    if (site) return forwardToSite(request, env, site);
+
     let props;
     try {
       props = await authenticateMcpRequest(request, env, canonicalMcpResource(origin));
@@ -61,6 +69,8 @@ const handler = {
       return authUnavailable(error);
     }
     if (!props) {
+      const fallback = token && isKnockServiceToken(token) && serviceTokenFallbackWorker(env);
+      if (fallback) return fallback.fetch(request);
       return signInAgain(origin, "Sign in to Knock to use this MCP server.");
     }
 

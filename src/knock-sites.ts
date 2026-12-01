@@ -37,3 +37,17 @@ export function siteFromKnockAccessToken(accessToken: string): KnockSiteId | und
   const site = claim.slice(0, separator);
   return isKnockSiteId(site) ? site : undefined;
 }
+
+export type ServedSitesEnv = {
+  /** Comma-separated sites this deployment serves itself, e.g. `us1`. Unset serves every site. */
+  KNOCK_SERVED_SITES?: string;
+};
+
+/** Sites whose accounts this deployment serves itself, rather than forwarding them on. */
+export function servedSites(env: ServedSitesEnv): KnockSiteId[] {
+  const listed = (env.KNOCK_SERVED_SITES ?? "")
+    .split(",")
+    .map((site) => site.trim())
+    .filter(isKnockSiteId);
+  return listed.length > 0 ? listed : [...KNOCK_SITE_IDS];
+}

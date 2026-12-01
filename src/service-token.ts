@@ -1,5 +1,11 @@
 import { getKnockControlBaseUrl, type KnockControlUrlEnv } from "./knock-control-url";
-import { DEFAULT_KNOCK_SITE, isKnockSiteId, KNOCK_SITE_IDS, type KnockSiteId } from "./knock-sites";
+import {
+  DEFAULT_KNOCK_SITE,
+  isKnockSiteId,
+  servedSites,
+  type KnockSiteId,
+  type ServedSitesEnv,
+} from "./knock-sites";
 import { sha256Hex } from "./sha256";
 import { allToolGroupKeys } from "./tool-groups";
 import type { Props } from "./types";
@@ -25,9 +31,10 @@ type IdentityCacheKv = {
   put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
 };
 
-type ServiceTokenEnv = KnockControlUrlEnv & {
-  OAUTH_KV: IdentityCacheKv;
-};
+type ServiceTokenEnv = KnockControlUrlEnv &
+  ServedSitesEnv & {
+    OAUTH_KV: IdentityCacheKv;
+  };
 
 export function isKnockServiceToken(token: string): boolean {
   return token.startsWith(KNOCK_SERVICE_TOKEN_PREFIX);
@@ -103,8 +110,8 @@ async function writeCachedIdentity(
 }
 
 /**
- * Validates a Knock service token via Management API `/v1/whoami`, asking each
- * site's control in turn, since a service token belongs to exactly one site.
+ * Validates a Knock service token via Management API `/v1/whoami`, asking the
+ * control of each site this deployment serves in turn, since a service token belongs to exactly one site.
  * Caches identity (not the token) so repeat MCP requests skip the probe.
  */
 async function validateKnockServiceToken(
@@ -112,13 +119,14 @@ async function validateKnockServiceToken(
   env: ServiceTokenEnv,
 ): Promise<ServiceTokenIdentity | null> {
   const tokenHash = await sha256Hex(token);
+  const sites = servedSites(env);
   const cached = await readCachedIdentity(env.OAUTH_KV, tokenHash);
-  if (cached) return cached;
+  if (cached && sites.includes(cached.site ?? DEFAULT_KNOCK_SITE)) return cached;
 
   // One site being down must not lock out tokens from another, so keep asking
   // and only fail when no site accepted the token and some site couldn't answer.
   let outage: unknown;
-  for (const site of KNOCK_SITE_IDS) {
+  for (const site of sites) {
     let identity: ServiceTokenIdentity | null;
     try {
       identity = await whoamiAtSite(token, env, site);
