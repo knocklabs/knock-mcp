@@ -6,22 +6,19 @@
     "node": "26.x"
   },
   "scripts": {
-    "build:client": "cd client && npm ci && npm run build",
-    "build": "npm run build:client && npm run cf-typegen && tsc -p .",
+    "build": "npm run cf-typegen && tsc -p .",
     "cf-typegen": "wrangler types",
-    "deploy": "npm run build:client && wrangler deploy",
-    "deploy:dev": "npm run build:client && wrangler deploy --env dev",
+    "deploy": "wrangler deploy",
+    "deploy:dev": "wrangler deploy --env dev",
     "dev": "wrangler dev",
     "inspector": "mcp-inspector --config mcp-inspector.json",
-    "dev:client": "cd client && npm run dev",
     "start": "wrangler dev",
     "type-check": "npm run cf-typegen && tsc --noEmit",
     "test": "vitest run",
-    "format": "prettier --write \"src/**/*.ts\" \"client/src/**/*.{ts,tsx}\""
+    "format": "prettier --write \"src/**/*.ts\""
   },
   "dependencies": {
     "@cloudflare/codemode": "^0.3.8",
-    "@cloudflare/workers-oauth-provider": "^0.10.3",
     "@knocklabs/agent-toolkit": "^0.5.7",
     "@knocklabs/mgmt": "^0.35.0",
     "@knocklabs/node": "^1.32.0",
