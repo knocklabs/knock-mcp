@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { verifyAuthKitToken } from "./authkit-token";
+import { FULL_GRANT } from "./consent-grant";
 import { authenticateMcpRequest } from "./request-auth";
 import { resolveKnockServiceToken } from "./service-token";
 
@@ -45,6 +46,7 @@ describe("authenticateMcpRequest", () => {
       clientId: "client_claude",
       site: "eu1",
       email: "dev@example.com",
+      grant: FULL_GRANT,
     });
 
     const props = await authenticateMcpRequest(
@@ -64,6 +66,20 @@ describe("authenticateMcpRequest", () => {
       site: "eu1",
       selectedGroups: ["debug"],
     });
+  });
+
+  it("narrows a read-only session's tools", async () => {
+    vi.mocked(verifyAuthKitToken).mockResolvedValue({
+      userId: "user_1",
+      clientId: "client_claude",
+      site: "us1",
+      grant: { access: "read_only", environments: "all" },
+    });
+
+    const props = await authenticateMcpRequest(request("Bearer authkit-jwt"), env, RESOURCE);
+
+    expect(props?.mapiAccessMode).toBe("read");
+    expect(props?.selectedGroups).not.toContain("knock-agent");
   });
 
   it("returns null when the AuthKit token does not verify", async () => {

@@ -51,12 +51,24 @@ describe("verifyAuthKitToken", () => {
       clientId: "client_claude",
       site: "us1",
       email: "dev@example.com",
+      grant: { access: "read_write", environments: "all" },
     });
   });
 
   it("reads the site from a prefixed account claim", async () => {
     const identity = await verify(await sign({ "urn:knock:account": "eu1:acc_1" }));
     expect(identity?.site).toBe("eu1");
+  });
+
+  it("reads the consent grant", async () => {
+    const identity = await verify(
+      await sign({ "urn:knock:access": "read_only", "urn:knock:environments": "production" }),
+    );
+    expect(identity?.grant).toEqual({ access: "read_only", environments: "production" });
+    expect((await verify(await sign({})))?.grant).toEqual({
+      access: "read_write",
+      environments: "all",
+    });
   });
 
   it("falls back to azp for the client id", async () => {
