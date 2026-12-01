@@ -8,6 +8,7 @@
  * - `KNOCK_CONTROL_URL` / `KNOCK_EU1_CONTROL_URL` are each site's Management API base URL
  *   (see `wrangler.jsonc` vars).
  * - `KNOCK_OAUTH_CLIENT_SECRET` authenticates this worker to control's token exchange.
+ * - `MCP_ORIGIN` is the deployment's own origin, the resource its AuthKit tokens are for.
  * - Secret bindings are typed required (not `?`) so `Env` stays assignable to the
  *   generated `Cloudflare.Env` (the `cloudflare:workers` env export is typed against it).
  *   At runtime optional integrations may receive a blank value.

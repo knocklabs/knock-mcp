@@ -224,6 +224,17 @@ This builds the client UI and deploys to Cloudflare Workers. Update `wrangler.js
 ]
 ```
 
+### Development deployment
+
+`npm run deploy:dev` deploys the `dev` environment in `wrangler.jsonc` to
+`https://mcp.knock-dev.app/mcp`. It uses the development AuthKit environment and us1-dev and
+eu1-dev Control. Set its token exchange secret, which must match `MCP_OAUTH_CLIENT_SECRET` on
+us1-dev and eu1-dev Control:
+
+```bash
+wrangler secret put KNOCK_OAUTH_CLIENT_SECRET --env dev
+```
+
 ## Architecture
 
 ```
