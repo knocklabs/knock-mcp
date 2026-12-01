@@ -5,9 +5,8 @@ import { FULL_GRANT, grantFromClaims, narrowToolSelection } from "./consent-gran
 describe("grantFromClaims", () => {
   it("keeps full access without claims, and reads unknown values as the narrowest", () => {
     expect(grantFromClaims({})).toEqual(FULL_GRANT);
-    expect(
-      grantFromClaims({ "urn:knock:access": "admin", "urn:knock:environments": "staging" }),
-    ).toEqual({ access: "read_only", environments: "production" });
+    expect(grantFromClaims({ "urn:knock:access": "read_only" })).toEqual({ access: "read_only" });
+    expect(grantFromClaims({ "urn:knock:access": "admin" })).toEqual({ access: "read_only" });
   });
 });
 
@@ -22,7 +21,7 @@ describe("narrowToolSelection", () => {
   });
 
   it("keeps read tools and drops the agent for a read-only grant", () => {
-    expect(narrowToolSelection(selection, { access: "read_only", environments: "all" })).toEqual({
+    expect(narrowToolSelection(selection, { access: "read_only" })).toEqual({
       selectedGroups: ["code-mode-mapi", "debug", "manage-data"],
       mapiAccessMode: "read",
       readOnlyTools: true,
@@ -31,35 +30,13 @@ describe("narrowToolSelection", () => {
 
   it("makes code mode read-only even when the selection names no mode", () => {
     expect(
-      narrowToolSelection(
-        { selectedGroups: ["code-mode-mapi"] },
-        { access: "read_only", environments: "all" },
-      ),
+      narrowToolSelection({ selectedGroups: ["code-mode-mapi"] }, { access: "read_only" }),
     ).toMatchObject({ mapiAccessMode: "read" });
-  });
-
-  it("drops the agent and the development-only legacy tools for a production-only grant", () => {
-    expect(
-      narrowToolSelection(
-        {
-          ...selection,
-          selectedGroups: [...selection.selectedGroups, "commits", "manage-resources"],
-        },
-        { access: "read_write", environments: "production" },
-      ),
-    ).toEqual({
-      selectedGroups: ["code-mode-mapi", "debug", "manage-data"],
-      mapiAccessMode: "read_write",
-      productionOnly: true,
-    });
   });
 
   it("keeps documentation when nothing else is left", () => {
     expect(
-      narrowToolSelection(
-        { selectedGroups: ["knock-agent"] },
-        { access: "read_only", environments: "all" },
-      ),
+      narrowToolSelection({ selectedGroups: ["knock-agent"] }, { access: "read_only" }),
     ).toEqual({ selectedGroups: ["documentation"], readOnlyTools: true });
   });
 });

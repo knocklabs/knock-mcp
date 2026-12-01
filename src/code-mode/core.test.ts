@@ -40,28 +40,4 @@ describe("code mode environment examples", () => {
       expect(description).toContain("explicitly target another environment");
     }
   });
-
-  it("tells a production-only session to name production on every call", () => {
-    const registerTool = vi.fn();
-
-    registerCodeModeVariant(
-      { registerTool } as unknown as McpServer,
-      { LOADER: {} } as Env,
-      { tokenId: "token-1", clientId: "client-1" },
-      {
-        variant: "mapi",
-        namespace: "mapi",
-        baseUrl: "https://control.knock.app",
-        description: "Management API",
-        accessMode: "read",
-        productionOnly: true,
-        resolveAuth: vi.fn(),
-      },
-    );
-
-    const read = registerTool.mock.calls.find(([name]) => name === "execute_mapi_read");
-    const description = read?.[1].description as string;
-    expect(description).toContain('always add `environment: "production"`');
-    expect(description).not.toContain("Omit `environment`");
-  });
 });

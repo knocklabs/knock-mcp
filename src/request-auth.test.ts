@@ -73,7 +73,7 @@ describe("authenticateMcpRequest", () => {
       userId: "user_1",
       clientId: "client_claude",
       site: "us1",
-      grant: { access: "read_only", environments: "all" },
+      grant: { access: "read_only" },
     });
 
     const props = await authenticateMcpRequest(request("Bearer authkit-jwt"), env, RESOURCE);

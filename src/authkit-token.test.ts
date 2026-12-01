@@ -51,7 +51,7 @@ describe("verifyAuthKitToken", () => {
       clientId: "client_claude",
       site: "us1",
       email: "dev@example.com",
-      grant: { access: "read_write", environments: "all" },
+      grant: { access: "read_write" },
     });
   });
 
@@ -61,14 +61,9 @@ describe("verifyAuthKitToken", () => {
   });
 
   it("reads the consent grant", async () => {
-    const identity = await verify(
-      await sign({ "urn:knock:access": "read_only", "urn:knock:environments": "production" }),
-    );
-    expect(identity?.grant).toEqual({ access: "read_only", environments: "production" });
-    expect((await verify(await sign({})))?.grant).toEqual({
-      access: "read_write",
-      environments: "all",
-    });
+    const identity = await verify(await sign({ "urn:knock:access": "read_only" }));
+    expect(identity?.grant).toEqual({ access: "read_only" });
+    expect((await verify(await sign({})))?.grant).toEqual({ access: "read_write" });
   });
 
   it("leaves out the email of a user outside us1", async () => {

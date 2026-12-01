@@ -31,8 +31,6 @@ export interface Props extends Record<string, unknown> {
   mapiAccessMode?: MapiAccessMode;
   /** The consent grant is read-only, so only the toolkit's read-tier tools are listed. */
   readOnlyTools?: boolean;
-  /** The consent grant allows only the production environment. */
-  productionOnly?: boolean;
   /** OAuth MCP client (e.g. Cursor, Claude Desktop) for partner attribution on outbound API calls. */
   clientApplication?: KnockClientApplicationInfo;
   /** How this MCP session authenticated. */

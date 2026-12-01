@@ -49,7 +49,6 @@ export function buildOauthProps(input: {
   selectedGroups: string[];
   mapiAccessMode?: MapiAccessMode;
   readOnlyTools?: boolean;
-  productionOnly?: boolean;
   clientApplication?: KnockClientApplicationInfo;
 }): Props {
   return {
@@ -62,7 +61,6 @@ export function buildOauthProps(input: {
     ...(input.email !== undefined ? { email: input.email } : {}),
     ...(input.mapiAccessMode !== undefined ? { mapiAccessMode: input.mapiAccessMode } : {}),
     ...(input.readOnlyTools ? { readOnlyTools: true } : {}),
-    ...(input.productionOnly ? { productionOnly: true } : {}),
     ...(input.clientApplication ? { clientApplication: input.clientApplication } : {}),
   };
 }

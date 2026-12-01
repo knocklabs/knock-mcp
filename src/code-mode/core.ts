@@ -30,8 +30,6 @@ export interface CodeModeVariantConfig {
    * `"read_write"` also registers a separate write execute tool.
    */
   accessMode?: "read" | "read_write";
-  /** The session may only use production, so calls must name it. */
-  productionOnly?: boolean;
   resolveAuth: (env: Env, props: Props) => Promise<{ headers: Record<string, string> }>;
 }
 
@@ -152,16 +150,12 @@ export function registerCodeModeVariant(
     description,
     resolveAuth,
     accessMode = "read_write",
-    productionOnly = false,
   } = config;
   const v = variant;
   const searchName = `search_${v}`;
   const executeReadName = `execute_${v}_read`;
   const executeWriteName = `execute_${v}_write`;
   const writesEnabled = accessMode === "read_write";
-  const environmentNote = productionOnly
-    ? 'This session may only use the production environment, so always add `environment: "production"` to `query`.'
-    : "Omit `environment` to use the account's default environment; callers can explicitly target another environment by adding it to `query`.";
   const accessNote = writesEnabled
     ? `This session allows **read and write**. Use \`${executeReadName}\` for \`GET\` and \`${executeWriteName}\` for \`POST\`/\`PUT\`/\`PATCH\`/\`DELETE\`.`
     : `This session is **read-only**: only \`${executeReadName}\` (\`GET\`) is available.`;
@@ -268,7 +262,7 @@ async () => {
 
 ${accessNote}
 
-Use this tool (Code Mode: \`${executeReadName}\`) for **read-only** \`${variantLabel}\` calls at ${baseUrl} via \`${namespace}.request({ method: "GET", ... })\`. Use \`${searchName}\` first to find paths and request shapes. Auth headers are added on the host. ${environmentNote}${writesEnabled ? ` For create/update/delete, use \`${executeWriteName}\` instead.` : ""}
+Use this tool (Code Mode: \`${executeReadName}\`) for **read-only** \`${variantLabel}\` calls at ${baseUrl} via \`${namespace}.request({ method: "GET", ... })\`. Use \`${searchName}\` first to find paths and request shapes. Auth headers are added on the host. Omit \`environment\` to use the account's default environment; callers can explicitly target another environment by adding it to \`query\`.${writesEnabled ? ` For create/update/delete, use \`${executeWriteName}\` instead.` : ""}
 
 ${REQUEST_RESPONSE_GUIDE(namespace)}
 
@@ -311,7 +305,7 @@ async () => {
 
 ${accessNote}
 
-Use this tool (Code Mode: \`${executeWriteName}\`) for **write** \`${variantLabel}\` calls at ${baseUrl} via \`${namespace}.request({ method: "POST"|"PUT"|"PATCH"|"DELETE", ... })\`. Use \`${searchName}\` first to find paths and request shapes. Auth headers are added on the host. ${environmentNote} For \`GET\`, use \`${executeReadName}\` instead.
+Use this tool (Code Mode: \`${executeWriteName}\`) for **write** \`${variantLabel}\` calls at ${baseUrl} via \`${namespace}.request({ method: "POST"|"PUT"|"PATCH"|"DELETE", ... })\`. Use \`${searchName}\` first to find paths and request shapes. Auth headers are added on the host. Omit \`environment\` to use the account's default environment; callers can explicitly target another environment by adding it to \`query\`. For \`GET\`, use \`${executeReadName}\` instead.
 
 ${REQUEST_RESPONSE_GUIDE(namespace)}
 
