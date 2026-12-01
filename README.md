@@ -241,6 +241,17 @@ npm run deploy
 
 Local dev (`DEV_ORIGIN` set) serves every region from one `wrangler dev`, whatever `KNOCK_SERVED_SITES` says.
 
+### Development deployment
+
+`npm run deploy:dev` deploys the `dev` environment in `wrangler.jsonc` to
+`https://mcp.knock-dev.app/mcp`. It uses the development AuthKit environment and us1-dev and
+eu1-dev Control. Set its token exchange secret, which must match `MCP_OAUTH_CLIENT_SECRET` on
+us1-dev and eu1-dev Control:
+
+```bash
+wrangler secret put KNOCK_OAUTH_CLIENT_SECRET --env dev
+```
+
 ## Architecture
 
 ```
