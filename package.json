@@ -10,6 +10,7 @@
     "build": "npm run build:client && npm run cf-typegen && tsc -p .",
     "cf-typegen": "wrangler types",
     "deploy": "npm run build:client && wrangler deploy",
+    "deploy:dev": "npm run build:client && wrangler deploy --env dev",
     "dev": "wrangler dev",
     "inspector": "mcp-inspector --config mcp-inspector.json",
     "dev:client": "cd client && npm run dev",

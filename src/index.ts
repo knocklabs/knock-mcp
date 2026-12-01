@@ -20,7 +20,8 @@ export { KnockMCP } from "./legacy-session";
 // The cloudflare:workers env export is typed Cloudflare.Env, which CI's
 // `wrangler types` generates without .dev.vars-only bindings like DEV_ORIGIN.
 // Cast to our global Env, which src/env.d.ts patches with those bindings.
-const origin = (env as Env).DEV_ORIGIN || "https://mcp.knock.app";
+// MCP_ORIGIN is each deployment's own origin, such as mcp.knock-dev.app.
+const origin = (env as Env).DEV_ORIGIN || (env as Env).MCP_ORIGIN || "https://mcp.knock.app";
 
 const mcpApiHandler = createMcpApiHandler(buildMcpServer);
 
