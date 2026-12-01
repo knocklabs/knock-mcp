@@ -22,7 +22,7 @@ function testEnv() {
     OAUTH_KV: memoryKv(),
     KNOCK_CONTROL_URL: "https://control.knock.test",
     KNOCK_EU1_CONTROL_URL: "https://control.eu.knock.test",
-    KNOCK_TOKEN_EXCHANGE_SECRET: "exchange-secret",
+    KNOCK_OAUTH_CLIENT_SECRET: "exchange-secret",
   };
 }
 
@@ -59,6 +59,19 @@ describe("getControlCredential", () => {
     const body = new URLSearchParams(init.body);
     expect(body.get("grant_type")).toBe("urn:ietf:params:oauth:grant-type:token-exchange");
     expect(body.get("subject_token")).toBe("authkit-jwt");
+    expect(body.get("subject_token_type")).toBe("urn:ietf:params:oauth:token-type:access_token");
+    expect(body.get("requested_token_type")).toBe("urn:ietf:params:oauth:token-type:access_token");
+  });
+
+  it("form-encodes the client secret for Basic auth", async () => {
+    fetchMock.mockResolvedValueOnce(granted());
+    const env = { ...testEnv(), KNOCK_OAUTH_CLIENT_SECRET: "a b+c" };
+
+    await getControlCredential(env, { subjectToken: "t", clientId: "c" });
+
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe(
+      `Basic ${btoa("knock-mcp:a+b%2Bc")}`,
+    );
   });
 
   it("uses us1 when no site is given", async () => {

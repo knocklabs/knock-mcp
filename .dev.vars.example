@@ -11,7 +11,7 @@ KNOCK_CONTROL_URL=https://control.knock.app
 
 # Shared secret this worker uses to authenticate to control's token exchange
 # (must match control's MCP_TOKEN_EXCHANGE_SECRET)
-KNOCK_TOKEN_EXCHANGE_SECRET=your_shared_secret_here
+KNOCK_OAUTH_CLIENT_SECRET=your_shared_secret_here
 
 # Sentry DSN for error reporting (leave blank to disable in dev)
 SENTRY_DSN=

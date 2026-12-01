@@ -7,13 +7,15 @@ import { sha256Hex } from "./sha256";
  * Swaps the AuthKit token an MCP client sent for a short-lived control
  * credential (RFC 8693 token exchange). The MCP spec forbids passing a
  * client's token through to another API, so control never sees the client's
- * token as a bearer: only this worker, authenticated with its own secret, can
- * trade one in, and only at the site that owns the token's account.
+ * token as a bearer: only this worker, authenticated as a confidential OAuth
+ * client (client_secret_basic), can trade one in, and only at the site that
+ * owns the token's account.
  */
 export const TOKEN_EXCHANGE_PATH = "/v1/oauth/token-exchange";
 
 const TOKEN_EXCHANGE_GRANT = "urn:ietf:params:oauth:grant-type:token-exchange";
 const ACCESS_TOKEN_TYPE = "urn:ietf:params:oauth:token-type:access_token";
+const OAUTH_CLIENT_ID = "knock-mcp";
 
 // Swap again a minute before control's credential expires, so a call never starts on one about to lapse.
 const EXPIRY_BUFFER_SECONDS = 60;
@@ -31,7 +33,7 @@ type CredentialKv = {
 
 export type ControlCredentialEnv = KnockControlUrlEnv & {
   OAUTH_KV: CredentialKv;
-  KNOCK_TOKEN_EXCHANGE_SECRET: string;
+  KNOCK_OAUTH_CLIENT_SECRET: string;
 };
 
 interface CachedCredential {
@@ -64,7 +66,7 @@ async function exchange(
     method: "POST",
     headers: {
       "Content-Type": "application/x-www-form-urlencoded",
-      Authorization: `Basic ${btoa(`knock-mcp:${env.KNOCK_TOKEN_EXCHANGE_SECRET}`)}`,
+      Authorization: clientSecretBasic(OAUTH_CLIENT_ID, env.KNOCK_OAUTH_CLIENT_SECRET),
       "x-knock-client-id": input.clientId,
     },
     body: new URLSearchParams({
@@ -90,6 +92,12 @@ async function exchange(
     throw new Error("Knock token exchange failed (invalid response)");
   }
   return { accessToken: body.access_token, expiresAt: nowSeconds() + body.expires_in };
+}
+
+// RFC 6749 section 2.3.1: form-encode the client id and secret, then join them for Basic auth.
+function clientSecretBasic(clientId: string, secret: string): string {
+  const formEncode = (value: string) => new URLSearchParams({ v: value }).toString().slice(2);
+  return `Basic ${btoa(`${formEncode(clientId)}:${formEncode(secret)}`)}`;
 }
 
 async function readCached(kv: CredentialKv, key: string): Promise<CachedCredential | null> {

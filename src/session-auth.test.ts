@@ -30,7 +30,7 @@ function testEnv() {
     OAUTH_KV: memoryKv(),
     KNOCK_CONTROL_URL: "https://control.knock.test",
     KNOCK_EU1_CONTROL_URL: "https://control.eu.knock.test",
-    KNOCK_TOKEN_EXCHANGE_SECRET: "exchange-secret",
+    KNOCK_OAUTH_CLIENT_SECRET: "exchange-secret",
   };
 }
 
