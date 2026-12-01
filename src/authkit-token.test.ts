@@ -71,6 +71,14 @@ describe("verifyAuthKitToken", () => {
     });
   });
 
+  it("ignores the placeholder email AuthKit holds for users outside us1", async () => {
+    const identity = await verify(
+      await sign({ "urn:knock:account": "eu1:acc_1", email: "user_1@control.eu.knock.app" }),
+    );
+    expect(identity?.site).toBe("eu1");
+    expect(identity).not.toHaveProperty("email");
+  });
+
   it("falls back to azp for the client id", async () => {
     const identity = await verify(await sign({ client_id: undefined, azp: "client_cursor" }));
     expect(identity?.clientId).toBe("client_cursor");
