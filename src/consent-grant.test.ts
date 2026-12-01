@@ -20,9 +20,9 @@ describe("narrowToolSelection", () => {
     expect(narrowToolSelection(selection, FULL_GRANT)).toBe(selection);
   });
 
-  it("keeps read tools and drops the agent for a read-only grant", () => {
+  it("keeps read tools and the agent for a read-only grant", () => {
     expect(narrowToolSelection(selection, { access: "read_only" })).toEqual({
-      selectedGroups: ["code-mode-mapi", "debug", "manage-data"],
+      selectedGroups: ["code-mode-mapi", "knock-agent", "debug", "manage-data"],
       mapiAccessMode: "read",
       readOnlyTools: true,
     });
@@ -32,11 +32,5 @@ describe("narrowToolSelection", () => {
     expect(
       narrowToolSelection({ selectedGroups: ["code-mode-mapi"] }, { access: "read_only" }),
     ).toMatchObject({ mapiAccessMode: "read" });
-  });
-
-  it("keeps documentation when nothing else is left", () => {
-    expect(
-      narrowToolSelection({ selectedGroups: ["knock-agent"] }, { access: "read_only" }),
-    ).toEqual({ selectedGroups: ["documentation"], readOnlyTools: true });
   });
 });

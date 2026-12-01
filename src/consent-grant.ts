@@ -1,4 +1,4 @@
-import { AGENT_GROUP_KEY, CODE_MODE_MAPI_GROUP_KEY } from "./tool-groups";
+import { CODE_MODE_MAPI_GROUP_KEY } from "./tool-groups";
 import type { MapiAccessMode } from "./types";
 
 /**
@@ -36,8 +36,7 @@ export function isLimitedGrant(grant: ConsentGrant): boolean {
 
 /**
  * Narrows a session's tools to its grant. Read-only sessions keep only read
- * tools (see buildMcpServer) and lose the Knock agent, which control refuses
- * until it can enforce a grant.
+ * tools (see buildMcpServer), and control runs their Knock agent in Ask mode.
  */
 export function narrowToolSelection(
   selection: { selectedGroups: string[]; mapiAccessMode?: MapiAccessMode },
@@ -45,13 +44,13 @@ export function narrowToolSelection(
 ): NarrowedToolSelection {
   if (!isLimitedGrant(grant)) return selection;
 
-  const selectedGroups = selection.selectedGroups.filter((key) => key !== AGENT_GROUP_KEY);
+  const { selectedGroups } = selection;
   const mapiAccessMode = selectedGroups.includes(CODE_MODE_MAPI_GROUP_KEY)
     ? "read"
     : selection.mapiAccessMode;
 
   return {
-    selectedGroups: selectedGroups.length > 0 ? selectedGroups : ["documentation"],
+    selectedGroups,
     ...(mapiAccessMode ? { mapiAccessMode } : {}),
     readOnlyTools: true,
   };

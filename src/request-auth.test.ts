@@ -79,7 +79,6 @@ describe("authenticateMcpRequest", () => {
     const props = await authenticateMcpRequest(request("Bearer authkit-jwt"), env, RESOURCE);
 
     expect(props?.mapiAccessMode).toBe("read");
-    expect(props?.selectedGroups).not.toContain("knock-agent");
   });
 
   it("returns null when the AuthKit token does not verify", async () => {
