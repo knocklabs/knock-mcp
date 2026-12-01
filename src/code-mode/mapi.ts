@@ -17,6 +17,7 @@ export function registerMapiCodeMode(server: McpServer, env: Env, props: Props):
     namespace: "mapi",
     baseUrl: getKnockControlBaseUrl(env, props.site),
     accessMode,
+    productionOnly: props.productionOnly,
     description:
       "This is the Management API: workflows, channels, templates, commits, and configuration.",
     resolveAuth: async (env, props) => {

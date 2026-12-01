@@ -74,6 +74,8 @@ export function buildMcpServer({ env, props, waitUntil }: BuildServerInput): Mcp
       // The toolkit's types come from its own zod; package.json pins one zod at runtime.
       const toolParams = (tool.parameters ?? z.object({})) as unknown as z.ZodObject<z.ZodRawShape>;
       const isReadOnly = toolkitToolIsReadOnly(cat, toolKey);
+      // A read-only grant lists only read-tier tools, so a new or unlisted tool stays hidden.
+      if (props.readOnlyTools && !isReadOnly) continue;
 
       server.registerTool(
         tool.method,

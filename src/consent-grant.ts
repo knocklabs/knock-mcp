@@ -1,4 +1,4 @@
-import { AGENT_GROUP_KEY } from "./tool-groups";
+import { AGENT_GROUP_KEY, CODE_MODE_MAPI_GROUP_KEY } from "./tool-groups";
 import type { MapiAccessMode } from "./types";
 
 /**
@@ -16,8 +16,15 @@ export const FULL_GRANT: ConsentGrant = { access: "read_write", environments: "a
 const ACCESS_CLAIM = "urn:knock:access";
 const ENVIRONMENTS_CLAIM = "urn:knock:environments";
 
-/** Tool groups whose tools only write, so a read-only session can't use them. */
-const WRITE_ONLY_GROUP_KEYS = new Set(["manage-resources", "commits", "manage-data"]);
+/** Legacy groups whose tools work in development by default, which a production-only grant refuses. */
+const DEVELOPMENT_GROUP_KEYS = new Set(["manage-resources", "commits"]);
+
+export type NarrowedToolSelection = {
+  selectedGroups: string[];
+  mapiAccessMode?: MapiAccessMode;
+  readOnlyTools?: boolean;
+  productionOnly?: boolean;
+};
 
 /**
  * Reads the grant from token claims the way control does: a missing claim
@@ -35,25 +42,32 @@ export function isLimitedGrant(grant: ConsentGrant): boolean {
 }
 
 /**
- * Narrows a session's tools to its grant. Read-only sessions lose write tools.
- * Any limited session loses the Knock agent, which control refuses until it
- * can enforce a grant.
+ * Narrows a session's tools to its grant. Read-only sessions keep only read
+ * tools (see buildMcpServer). Production-only sessions lose the legacy tools
+ * that work in development. Any limited session loses the Knock agent, which
+ * control refuses until it can enforce a grant.
  */
 export function narrowToolSelection(
   selection: { selectedGroups: string[]; mapiAccessMode?: MapiAccessMode },
   grant: ConsentGrant,
-): { selectedGroups: string[]; mapiAccessMode?: MapiAccessMode } {
+): NarrowedToolSelection {
   if (!isLimitedGrant(grant)) return selection;
 
   const readOnly = grant.access === "read_only";
+  const productionOnly = grant.environments === "production";
   const selectedGroups = selection.selectedGroups.filter(
-    (key) => key !== AGENT_GROUP_KEY && !(readOnly && WRITE_ONLY_GROUP_KEYS.has(key)),
+    (key) => key !== AGENT_GROUP_KEY && !(productionOnly && DEVELOPMENT_GROUP_KEYS.has(key)),
   );
-  const mapiAccessMode = readOnly && selection.mapiAccessMode ? "read" : selection.mapiAccessMode;
+  const mapiAccessMode =
+    readOnly && selectedGroups.includes(CODE_MODE_MAPI_GROUP_KEY)
+      ? "read"
+      : selection.mapiAccessMode;
 
   return {
     selectedGroups: selectedGroups.length > 0 ? selectedGroups : ["documentation"],
     ...(mapiAccessMode ? { mapiAccessMode } : {}),
+    ...(readOnly ? { readOnlyTools: true } : {}),
+    ...(productionOnly ? { productionOnly: true } : {}),
   };
 }
 
