@@ -182,6 +182,23 @@ describe("resolveKnockServiceToken", () => {
     );
   });
 
+  it("still asks eu1 when us1 is down, and caches the eu1 identity", async () => {
+    const fetchMock = vi.fn(async (url: string) =>
+      url.startsWith("https://control.knock.app")
+        ? new Response("oops", { status: 503 })
+        : new Response(JSON.stringify(whoamiBody), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const { env } = testEnv();
+
+    const result = await resolveKnockServiceToken("knock_st_eu", env);
+    expect(result?.props.site).toBe("eu1");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("throws on rate limits so clients retry instead of starting OAuth", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("slow down", { status: 429 })));
     const { env } = testEnv();

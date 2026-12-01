@@ -1,7 +1,7 @@
 import * as jose from "jose";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { authKitIssuer, verifyAuthKitToken } from "./authkit-token";
+import { authKitIssuer, NoKnockAccountError, verifyAuthKitToken } from "./authkit-token";
 
 const AUTH_URL = "https://signin.knock.test/";
 const ISSUER = "https://signin.knock.test";
@@ -91,9 +91,23 @@ describe("verifyAuthKitToken", () => {
     expect(await verify(token)).toBeNull();
   });
 
-  it("rejects a token with an unknown site or no account", async () => {
-    expect(await verify(await sign({ "urn:knock:account": "ap9:acc_1" }))).toBeNull();
-    expect(await verify(await sign({ "urn:knock:account": undefined }))).toBeNull();
+  it("refuses a valid token with an unknown site or no account", async () => {
+    await expect(verify(await sign({ "urn:knock:account": "ap9:acc_1" }))).rejects.toBeInstanceOf(
+      NoKnockAccountError,
+    );
+    await expect(verify(await sign({ "urn:knock:account": undefined }))).rejects.toBeInstanceOf(
+      NoKnockAccountError,
+    );
+  });
+
+  it("rethrows a failure to fetch AuthKit's keys", async () => {
+    const outage: jose.JWTVerifyGetKey = async () => {
+      throw new jose.errors.JWKSTimeout();
+    };
+    const token = await sign({});
+    await expect(
+      verifyAuthKitToken(token, { authUrl: AUTH_URL, resource: RESOURCE, jwks: outage }),
+    ).rejects.toBeInstanceOf(jose.errors.JWKSTimeout);
   });
 
   it("rejects a token with no client id", async () => {

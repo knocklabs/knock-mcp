@@ -8,7 +8,10 @@ vi.mock("./authkit-token", () => ({ verifyAuthKitToken: vi.fn() }));
 vi.mock("./service-token", () => ({ resolveKnockServiceToken: vi.fn() }));
 
 const RESOURCE = "https://mcp.knock.test/mcp";
-const env = { KNOCK_AUTH_URL: "https://signin.knock.test" } as unknown as Env;
+const env = {
+  KNOCK_AUTH_URL: "https://signin.knock.test",
+  OAUTH_KV: { get: async () => null, put: async () => {} },
+} as unknown as Env;
 
 const request = (authorization?: string, query = "") =>
   new Request(`https://mcp.knock.test/mcp${query}`, {

@@ -2,6 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import * as Sentry from "@sentry/cloudflare";
 import { createMcpHandler } from "agents/mcp/server";
 
+import { CORS_HEADERS } from "./cors";
 import { withKeepAlive } from "./keep-alive";
 import { applySessionSentryContext, requireSessionAuth } from "./session-auth";
 import type { Props } from "./types";
@@ -55,6 +56,7 @@ export function createMcpApiHandler(buildServer: (input: BuildServerInput) => Mc
           // Every request needs a bearer token and none uses cookies, so another site can't act
           // with a user's credentials. Any Origin is accepted until we know which ones clients send.
           allowedOriginHostnames: "*",
+          corsOptions: { exposeHeaders: CORS_HEADERS["Access-Control-Expose-Headers"] },
           onerror: (error) => console.warn(`mcp handler error: ${error.message}`),
         },
       );
@@ -86,6 +88,7 @@ export function signInAgain(origin: string, problem: string): Response {
     {
       status: 401,
       headers: {
+        ...CORS_HEADERS,
         "WWW-Authenticate": `Bearer realm="OAuth", resource_metadata="${metadata}", error="invalid_token"`,
       },
     },

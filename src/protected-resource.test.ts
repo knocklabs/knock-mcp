@@ -52,5 +52,26 @@ describe("authorizationServerMetadata", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
     expect(await response.json()).toEqual({ issuer: "https://signin.knock.test" });
+    expect(response.headers.get("Cache-Control")).toBe("public, max-age=3600");
+  });
+
+  it("doesn't cache an AuthKit error", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("down", { status: 503 })),
+    );
+
+    const response = await authorizationServerMetadata("https://signin.knock.test");
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+  });
+
+  it("answers 502 when AuthKit can't be reached", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("network")));
+
+    const response = await authorizationServerMetadata("https://signin.knock.test");
+
+    expect(response.status).toBe(502);
   });
 });

@@ -2,7 +2,7 @@ import * as Sentry from "@sentry/cloudflare";
 
 import { getControlCredential, type ControlCredentialEnv } from "./control-credential";
 import type { KnockSiteId } from "./knock-sites";
-import type { MapiAccessMode, Props } from "./types";
+import type { KnockClientApplicationInfo, MapiAccessMode, Props } from "./types";
 
 export const MISSING_SESSION_CREDENTIALS =
   "MCP session missing Knock credentials; please re-authenticate.";
@@ -48,6 +48,7 @@ export function buildOauthProps(input: {
   email?: string;
   selectedGroups: string[];
   mapiAccessMode?: MapiAccessMode;
+  clientApplication?: KnockClientApplicationInfo;
 }): Props {
   return {
     authKind: "oauth",
@@ -58,6 +59,7 @@ export function buildOauthProps(input: {
     ...(input.userId !== undefined ? { userId: input.userId } : {}),
     ...(input.email !== undefined ? { email: input.email } : {}),
     ...(input.mapiAccessMode !== undefined ? { mapiAccessMode: input.mapiAccessMode } : {}),
+    ...(input.clientApplication ? { clientApplication: input.clientApplication } : {}),
   };
 }
 

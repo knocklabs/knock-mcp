@@ -1,6 +1,8 @@
 import { env } from "cloudflare:workers";
 import * as Sentry from "@sentry/cloudflare";
 
+import { NoKnockAccountError } from "./authkit-token";
+import { CORS_HEADERS, preflightResponse } from "./cors";
 import { buildMcpServer } from "./knock-mcp";
 import { createMcpApiHandler, MCP_ROUTE, signInAgain } from "./mcp-handler";
 import { OPENAI_APPS_CHALLENGE_PATH, openaiAppsChallengeResponse } from "./openai-apps-challenge";
@@ -31,6 +33,11 @@ const handler = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext) {
     const url = new URL(request.url);
 
+    // CORS preflights carry no credentials, so answer them before any auth.
+    if (request.method === "OPTIONS") {
+      return preflightResponse();
+    }
+
     if (url.pathname === OPENAI_APPS_CHALLENGE_PATH) {
       return openaiAppsChallengeResponse();
     }
@@ -47,12 +54,12 @@ const handler = {
       return new Response("Not found", { status: 404 });
     }
 
-    // CORS preflight carries no credentials; the MCP handler answers it.
-    if (request.method === "OPTIONS") {
-      return mcpApiHandler.fetch(request, env, ctx);
+    let props;
+    try {
+      props = await authenticateMcpRequest(request, env, canonicalMcpResource(origin));
+    } catch (error) {
+      return authUnavailable(error);
     }
-
-    const props = await authenticateMcpRequest(request, env, canonicalMcpResource(origin));
     if (!props) {
       return signInAgain(origin, "Sign in to Knock to use this MCP server.");
     }
@@ -60,5 +67,22 @@ const handler = {
     return mcpApiHandler.fetch(request, env, Object.assign(ctx, { props }));
   },
 } satisfies ExportedHandler<Env>;
+
+/**
+ * Answers a request whose token couldn't be used for a reason signing in again
+ * won't fix as-is: a token without a usable account (403), or an outage while
+ * checking it (503), which clients retry instead of dropping their tokens.
+ */
+function authUnavailable(error: unknown): Response {
+  const [status, code, message] =
+    error instanceof NoKnockAccountError
+      ? [403, -32001, error.message]
+      : [503, -32603, "Knock sign-in is unavailable right now. Try again shortly."];
+  if (status === 503) Sentry.captureException(error);
+  return Response.json(
+    { jsonrpc: "2.0", error: { code, message }, id: null },
+    { status, headers: { ...CORS_HEADERS, ...(status === 503 ? { "Retry-After": "5" } : {}) } },
+  );
+}
 
 export default Sentry.withSentry(sentryConfig, handler);

@@ -33,10 +33,35 @@ function jwksFor(issuer: string): JwksResolver {
   return jwks;
 }
 
+/** A valid token that names no Knock account on a site this worker serves. */
+export class NoKnockAccountError extends Error {
+  constructor() {
+    super(
+      "This sign-in has no Knock account this server can use. Sign in again and pick an account.",
+    );
+    this.name = "NoKnockAccountError";
+  }
+}
+
+// Failures that mean the token itself is bad. Anything else, such as a JWKS
+// fetch that times out, is an outage and must not send the user to sign in.
+const INVALID_TOKEN_ERRORS = [
+  jose.errors.JWTExpired,
+  jose.errors.JWTClaimValidationFailed,
+  jose.errors.JWTInvalid,
+  jose.errors.JWSInvalid,
+  jose.errors.JWSSignatureVerificationFailed,
+  jose.errors.JWKSNoMatchingKey,
+  jose.errors.JWKSMultipleMatchingKeys,
+  jose.errors.JOSEAlgNotAllowed,
+  jose.errors.JOSENotSupported,
+];
+
 /**
  * Returns the identity in a valid token issued by AuthKit for `resource`, or
- * null for anything else: a bad signature, another issuer or audience, an
- * expired token, or a token whose account names a site this worker doesn't know.
+ * null when the token is bad: a bad signature, another issuer or audience, or
+ * an expired token. Throws NoKnockAccountError for a valid token without a
+ * usable account, and rethrows failures to fetch AuthKit's keys.
  */
 export async function verifyAuthKitToken(
   token: string,
@@ -50,13 +75,16 @@ export async function verifyAuthKitToken(
       audience: options.resource,
       algorithms: ["RS256"],
     }));
-  } catch {
-    return null;
+  } catch (error) {
+    if (INVALID_TOKEN_ERRORS.some((type) => error instanceof type)) return null;
+    throw error;
   }
 
-  const site = siteFromKnockAccessToken(token);
   const clientId = stringClaim(payload.client_id) ?? stringClaim(payload.azp);
-  if (!payload.sub || !site || !clientId) return null;
+  if (!payload.sub || !clientId) return null;
+
+  const site = siteFromKnockAccessToken(token);
+  if (!site) throw new NoKnockAccountError();
 
   return {
     userId: payload.sub,

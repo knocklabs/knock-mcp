@@ -1,4 +1,5 @@
 import { authKitIssuer } from "./authkit-token";
+import { CORS_HEADERS } from "./cors";
 import { MCP_ROUTE } from "./mcp-handler";
 
 /** RFC 9728 metadata paths: the root, and the path-suffixed form for the `/mcp` resource. */
@@ -25,7 +26,7 @@ export function protectedResourceMetadata(origin: string, authUrl: string): Resp
       resource_name: "Knock",
       resource_documentation: "https://docs.knock.app/developer-tools/mcp-server",
     },
-    { headers: { "Access-Control-Allow-Origin": "*" } },
+    { headers: CORS_HEADERS },
   );
 }
 
@@ -34,13 +35,20 @@ export function protectedResourceMetadata(origin: string, authUrl: string): Resp
  * MCP origin itself. Serve AuthKit's, so they still find signin.knock.app.
  */
 export async function authorizationServerMetadata(authUrl: string): Promise<Response> {
-  const upstream = await fetch(`${authKitIssuer(authUrl)}/.well-known/oauth-authorization-server`);
+  let upstream: Response;
+  try {
+    upstream = await fetch(`${authKitIssuer(authUrl)}/.well-known/oauth-authorization-server`);
+  } catch (error) {
+    console.warn("AuthKit metadata fetch failed", error);
+    return new Response("AuthKit metadata unavailable", { status: 502, headers: CORS_HEADERS });
+  }
   return new Response(upstream.body, {
     status: upstream.status,
     headers: {
+      ...CORS_HEADERS,
       "Content-Type": upstream.headers.get("Content-Type") ?? "application/json",
-      "Access-Control-Allow-Origin": "*",
-      "Cache-Control": "public, max-age=3600",
+      // Only cache a good answer, so a brief AuthKit outage doesn't stick.
+      "Cache-Control": upstream.ok ? "public, max-age=3600" : "no-store",
     },
   });
 }

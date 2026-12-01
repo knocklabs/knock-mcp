@@ -115,13 +115,23 @@ async function validateKnockServiceToken(
   const cached = await readCachedIdentity(env.OAUTH_KV, tokenHash);
   if (cached) return cached;
 
+  // One site being down must not lock out tokens from another, so keep asking
+  // and only fail when no site accepted the token and some site couldn't answer.
+  let outage: unknown;
   for (const site of KNOCK_SITE_IDS) {
-    const identity = await whoamiAtSite(token, env, site);
+    let identity: ServiceTokenIdentity | null;
+    try {
+      identity = await whoamiAtSite(token, env, site);
+    } catch (error) {
+      outage ??= error;
+      continue;
+    }
     if (identity) {
       await writeCachedIdentity(env.OAUTH_KV, tokenHash, identity);
       return identity;
     }
   }
+  if (outage) throw outage;
   return null;
 }
 
