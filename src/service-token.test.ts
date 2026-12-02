@@ -149,6 +149,7 @@ describe("resolveKnockServiceToken", () => {
     expect(JSON.parse(kv.store.get(cacheKey) ?? "null")).toEqual({
       accountSlug: "acme",
       accountName: "Acme",
+      site: "us1",
     });
   });
 
@@ -181,6 +182,23 @@ describe("resolveKnockServiceToken", () => {
     );
   });
 
+  it("still asks eu1 when us1 is down, and caches the eu1 identity", async () => {
+    const fetchMock = vi.fn(async (url: string) =>
+      url.startsWith("https://control.knock.app")
+        ? new Response("oops", { status: 503 })
+        : new Response(JSON.stringify(whoamiBody), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const { env } = testEnv();
+
+    const result = await resolveKnockServiceToken("knock_st_eu", env);
+    expect(result?.props.site).toBe("eu1");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("throws on rate limits so clients retry instead of starting OAuth", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("slow down", { status: 429 })));
     const { env } = testEnv();
@@ -205,16 +223,37 @@ describe("resolveKnockServiceToken", () => {
   it("returns null when whoami is an oauth_context payload", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ ...whoamiBody, type: "oauth_context" }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        }),
+      vi.fn().mockImplementation(
+        async () =>
+          new Response(JSON.stringify({ ...whoamiBody, type: "oauth_context" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
       ),
     );
     const { env } = testEnv();
 
     await expect(resolveKnockServiceToken("knock_st_valid", env)).resolves.toBeNull();
+  });
+
+  it("finds an EU service token at the EU control after the US one rejects it", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(async (url: string) =>
+        url.startsWith("https://control.eu.knock.app/")
+          ? Response.json(whoamiBody)
+          : new Response("unauthorized", { status: 401 }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    const { env } = testEnv();
+
+    const result = await resolveKnockServiceToken("knock_st_eu", env);
+
+    expect(result?.props.site).toBe("eu1");
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "https://control.knock.app/v1/whoami",
+      "https://control.eu.knock.app/v1/whoami",
+    ]);
   });
 
   it("throws when a service_token whoami payload is missing an account slug", async () => {

@@ -1,8 +1,4 @@
-import {
-  markAgentRunCancelled,
-  markAgentRunTimedOut,
-  type AgentRunAccumulator,
-} from "./events";
+import { markAgentRunCancelled, markAgentRunTimedOut, type AgentRunAccumulator } from "./events";
 
 export type AgentAbortReason = "timeout" | "client" | "budget";
 

@@ -46,6 +46,8 @@
     "KNOCK_DASHBOARD_URL": "https://dashboard.knock.app",
     "INFRA_ENV": "production",
     "KNOCK_CONTROL_URL": "https://control.knock.app",
+    "KNOCK_EU1_CONTROL_URL": "https://control.eu.knock.app",
+    "MCP_ORIGIN": "https://mcp.knock.app",
     "POSTHOG_HOST": "https://us.i.posthog.com"
   },
   "observability": {
@@ -53,5 +55,49 @@
   },
   "dev": {
     "port": 8788
+  },
+  "env": {
+    // Development: mcp.knock-dev.app against us1-dev and eu1-dev Control and the
+    // development AuthKit environment. Deploy with `npm run deploy:dev`.
+    // Bindings don't inherit from the top level, so each is repeated here.
+    "dev": {
+      "name": "knock-mcp-dev",
+      "worker_loaders": [
+        {
+          "binding": "LOADER"
+        }
+      ],
+      "durable_objects": {
+        "bindings": [
+          {
+            "class_name": "KnockMCP",
+            "name": "MCP_OBJECT"
+          }
+        ]
+      },
+      // A namespace of its own, kept apart from production's. Wrangler creates it
+      // on the first deploy.
+      "kv_namespaces": [
+        {
+          "binding": "OAUTH_KV"
+        }
+      ],
+      "routes": [
+        {
+          "pattern": "mcp.knock-dev.app",
+          "custom_domain": true
+        }
+      ],
+      "vars": {
+        // Must match WORKOS_AUTHKIT_DOMAIN on us1-dev Control.
+        "KNOCK_AUTH_URL": "https://masterful-concert-65-development.authkit.app",
+        "KNOCK_DASHBOARD_URL": "https://dashboard.knock-dev.app",
+        "INFRA_ENV": "development",
+        "KNOCK_CONTROL_URL": "https://control.knock-dev.app",
+        "KNOCK_EU1_CONTROL_URL": "https://control.eu.knock-dev.app",
+        "MCP_ORIGIN": "https://mcp.knock-dev.app",
+        "POSTHOG_HOST": "https://us.i.posthog.com"
+      }
+    }
   }
 }

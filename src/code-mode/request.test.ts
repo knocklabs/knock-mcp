@@ -65,10 +65,7 @@ describe("buildRequestBody", () => {
 
   it("sets content type on GET when provided", () => {
     const headers = new Headers();
-    buildRequestBody(
-      { method: "GET", path: "/v1/workflows", contentType: "text/plain" },
-      headers,
-    );
+    buildRequestBody({ method: "GET", path: "/v1/workflows", contentType: "text/plain" }, headers);
     expect(headers.get("Content-Type")).toBe("text/plain");
   });
 
@@ -81,10 +78,7 @@ describe("buildRequestBody", () => {
 
   it("passes through raw string bodies", () => {
     const headers = new Headers();
-    const body = buildRequestBody(
-      { ...baseOpts, body: "raw-payload", rawBody: true },
-      headers,
-    );
+    const body = buildRequestBody({ ...baseOpts, body: "raw-payload", rawBody: true }, headers);
     expect(body).toBe("raw-payload");
   });
 

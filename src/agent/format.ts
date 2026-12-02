@@ -18,11 +18,7 @@ function formatModifiedResources(result: AgentRunResult): string {
   }
 
   const lines = result.modifiedResources.map((resource) => {
-    const parts = [
-      resource.action,
-      resource.type,
-      resource.key ?? resource.name,
-    ].filter(Boolean);
+    const parts = [resource.action, resource.type, resource.key ?? resource.name].filter(Boolean);
     return `- ${parts.join(" ")}`.trim();
   });
 

@@ -2,11 +2,7 @@ import { Result } from "better-result";
 import { describe, expect, it } from "vitest";
 
 import { AgentApiError } from "./errors";
-import {
-  createAgentRunAccumulator,
-  finalizeAgentRunResult,
-  reduceAgentEvent,
-} from "./events";
+import { createAgentRunAccumulator, finalizeAgentRunResult, reduceAgentEvent } from "./events";
 import { runKnockAgentTool, toAgentMcpToolResponse } from "./mcp-response";
 
 describe("toAgentMcpToolResponse", () => {

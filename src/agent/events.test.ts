@@ -115,9 +115,7 @@ describe("reduceAgentEvent", () => {
           input: '{"workflow_key":"onboarding-email"}',
         },
       ],
-      modifiedResources: [
-        { type: "workflow", key: "onboarding-email", action: "created" },
-      ],
+      modifiedResources: [{ type: "workflow", key: "onboarding-email", action: "created" }],
     });
   });
 
@@ -330,9 +328,7 @@ describe("reduceAgentEvent", () => {
       ],
       modifiedResources: [],
     });
-    expect(result.toolCalls).not.toContainEqual(
-      expect.objectContaining({ callId: "toolu_first" }),
-    );
+    expect(result.toolCalls).not.toContainEqual(expect.objectContaining({ callId: "toolu_first" }));
   });
 
   it("reports running for the latest run when the session log ends after runStart", () => {

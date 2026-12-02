@@ -48,7 +48,7 @@ export function buildMcpServer({ env, props, waitUntil }: BuildServerInput): Mcp
     return {
       knockClient: createKnockClient({
         ...config,
-        baseURL: getKnockControlBaseUrl(env),
+        baseURL: getKnockControlBaseUrl(env, props.site),
       }),
       config,
     };
