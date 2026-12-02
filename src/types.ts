@@ -29,6 +29,8 @@ export interface Props extends Record<string, unknown> {
   selectedGroups?: string[];
   /** Set when Management API (code mode) is enabled; defaults to read_write for legacy sessions. */
   mapiAccessMode?: MapiAccessMode;
+  /** The consent grant is read-only, so only the toolkit's read-tier tools are listed. */
+  readOnlyTools?: boolean;
   /** OAuth MCP client (e.g. Cursor, Claude Desktop) for partner attribution on outbound API calls. */
   clientApplication?: KnockClientApplicationInfo;
   /** How this MCP session authenticated. */

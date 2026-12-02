@@ -32,6 +32,11 @@ Cancelling this call may leave the run going. To stop it, call stop_knock_agent 
 
 Agents can support follow-up runs by passing in the returned session_id. Use a follow-up run only for related edits or questions about a resource you just modified. Otherwise, use the Management API or start a new agent session.`;
 
+// Control runs the agent in Ask mode for a read-only consent grant, so it can only answer questions.
+const READ_ONLY_NOTE = `
+
+This session is read-only, so the Knock agent runs in Ask mode: it can inspect resources and answer questions, but it can't create, update, commit, or promote anything.`;
+
 const GET_KNOCK_AGENT_DESCRIPTION = `Poll an in-progress Knock agent session and return a consolidated result (agent text, tool calls, modified resources, and a Status line).
 
 When to use:
@@ -63,7 +68,9 @@ export function registerKnockAgentTools(server: McpServer, env: Env, props: Prop
     "start_knock_agent",
     {
       title: "Start Knock agent",
-      description: START_KNOCK_AGENT_DESCRIPTION,
+      description: props.readOnlyTools
+        ? START_KNOCK_AGENT_DESCRIPTION + READ_ONLY_NOTE
+        : START_KNOCK_AGENT_DESCRIPTION,
       inputSchema: z.object({
         prompt: z
           .string()

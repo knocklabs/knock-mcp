@@ -1,6 +1,7 @@
 import * as jose from "jose";
 
 import { siteFromKnockAccessToken, type KnockSiteId } from "./knock-sites";
+import { grantFromClaims, type ConsentGrant } from "./consent-grant";
 
 /**
  * Verifies access tokens that AuthKit (signin.knock.app) issues to MCP clients
@@ -13,6 +14,8 @@ export interface AuthKitTokenIdentity {
   /** The MCP client the token was issued to (Claude, Cursor, …). */
   clientId: string;
   site: KnockSiteId;
+  /** What the person allowed this client on AuthKit's consent screen. */
+  grant: ConsentGrant;
 }
 
 type JwksResolver = ReturnType<typeof jose.createRemoteJWKSet>;
@@ -93,6 +96,7 @@ export async function verifyAuthKitToken(
     userId: payload.sub,
     clientId,
     site,
+    grant: grantFromClaims(payload),
     ...(email ? { email } : {}),
   };
 }
