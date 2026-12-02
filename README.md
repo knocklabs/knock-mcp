@@ -92,7 +92,6 @@ If you need to run the MCP server yourself (e.g. for development or custom deplo
 
 ```bash
 npm install
-npm install --prefix client
 ```
 
 The root [`.npmrc`](.npmrc) sets `legacy-peer-deps=true` because `agents` declares optional peer packages (for example `ai`) that this Worker does not use. `@modelcontextprotocol/server` is pinned to the version `agents` requires.
@@ -123,9 +122,7 @@ cp .dev.vars.example .dev.vars
 | Variable | Description |
 |---|---|
 | `KNOCK_AUTH_URL` | Your Knock AuthKit domain (e.g. `https://your-app.authkit.app`) |
-| `KNOCK_DASHBOARD_URL` | Knock dashboard URL (e.g. `https://dashboard.knock.app`) |
 | `KNOCK_CONTROL_URL` | Management API control plane (e.g. `https://control.knock.app`) — used for Code Mode OpenAPI fetch and `execute_mapi_read` / `execute_mapi_write` |
-| `COOKIE_ENCRYPTION_KEY` | Random 32-byte hex string — generate with `openssl rand -hex 32` |
 | `DEV_ORIGIN` | Set to `http://localhost:8788` for local dev only |
 | `POSTHOG_PROJECT_TOKEN` | PostHog project token (`phc_…`) for MCP analytics; leave unset to disable analytics |
 | `POSTHOG_HOST` | PostHog ingestion host; defaults to `https://us.i.posthog.com` (use `https://eu.i.posthog.com` for EU projects) |
@@ -136,14 +133,6 @@ cp .dev.vars.example .dev.vars
 
 Production URLs are set in [`wrangler.jsonc`](wrangler.jsonc) under `vars`. Override them
 for other deployment environments as needed.
-
-**`COOKIE_ENCRYPTION_KEY` must be a Wrangler secret** — do not add it to `vars`. Cloudflare rejects the same binding name as both a var and a secret.
-
-```bash
-wrangler secret put COOKIE_ENCRYPTION_KEY
-```
-
-Use a random 32-byte hex value (e.g. `openssl rand -hex 32`).
 
 **`SENTRY_DSN` should be a Wrangler secret** in any environment where errors are reported:
 
@@ -167,12 +156,11 @@ data in tool parameters and responses is not automatically removed; use PostHog'
 [`beforeSend` guidance](https://posthog.com/docs/mcp-analytics/privacy) if your deployment
 requires stricter payload filtering.
 
-The generated [`worker-configuration.d.ts`](worker-configuration.d.ts) (from `wrangler types`) types `Env` including secrets such as `COOKIE_ENCRYPTION_KEY` and `POSTHOG_PROJECT_TOKEN`, plus optional `.dev.vars` entries. See [`src/env.d.ts`](src/env.d.ts) for notes. You do not need a production `DEV_ORIGIN` unless you use the same origin-rewrite pattern as local dev.
+The generated [`worker-configuration.d.ts`](worker-configuration.d.ts) (from `wrangler types`) types `Env` including secrets such as `KNOCK_OAUTH_CLIENT_SECRET` and `POSTHOG_PROJECT_TOKEN`, plus optional `.dev.vars` entries. See [`src/env.d.ts`](src/env.d.ts) for notes. You do not need a production `DEV_ORIGIN` unless you use the same origin-rewrite pattern as local dev.
 
 ### 4. Run locally
 
 ```bash
-npm run build:client
 npm run dev
 ```
 
@@ -182,10 +170,9 @@ The worker serves MCP at `http://localhost:8788/mcp`. Ensure `.dev.vars` sets `D
 
 The repo includes [`mcp-inspector.json`](mcp-inspector.json), which points the [MCP Inspector](https://github.com/modelcontextprotocol/inspector) at your local Streamable HTTP endpoint.
 
-1. **Terminal A** — run the worker (after a client build, if assets changed):
+1. **Terminal A** — run the worker:
 
    ```bash
-   npm run build:client
    npm run dev
    ```
 
@@ -197,7 +184,7 @@ The repo includes [`mcp-inspector.json`](mcp-inspector.json), which points the [
 
 3. Open **http://localhost:6274** in your browser. The UI should open with **Streamable HTTP** and `http://localhost:8788/mcp` already selected (from the config).
 
-4. Click **Connect**. Complete the Knock OAuth and tool-selection flow in the browser when prompted.
+4. Click **Connect** and sign in to Knock through AuthKit when prompted.
 
 The inspector also runs an MCP proxy on **http://localhost:6277** by default. Override ports if needed, for example:
 
@@ -213,7 +200,7 @@ CLIENT_PORT=8080 SERVER_PORT=9000 npm run inspector
 npm run deploy
 ```
 
-This builds the client UI and deploys to Cloudflare Workers. Update `wrangler.jsonc` with your custom domain:
+This deploys to Cloudflare Workers. Update `wrangler.jsonc` with your custom domain:
 
 ```jsonc
 "routes": [
@@ -231,7 +218,6 @@ This builds the client UI and deploys to Cloudflare Workers. Update `wrangler.js
 Deploy the eu1 deployment before the US one, since the service binding needs it to exist:
 
 ```bash
-npm run build:client
 npx wrangler deploy --env eu1
 npx wrangler secret put KNOCK_OAUTH_CLIENT_SECRET --env eu1   # eu1 Control's MCP_OAUTH_CLIENT_SECRET
 npx wrangler secret put POSTHOG_PROJECT_TOKEN --env eu1       # the PostHog EU project's token
@@ -257,11 +243,11 @@ wrangler secret put KNOCK_OAUTH_CLIENT_SECRET --env dev
 ```
 MCP Client (e.g. Cursor, Claude Desktop)
     │
-    ▼ OAuth 2.1 + PKCE
-Cloudflare Worker (this repo)
-    │  ├─ /mcp          — MCP endpoint (stateless)
-    │  ├─ /authorize    — OAuth consent + tool selection UI
-    │  └─ /callback     — Token exchange with Knock AuthKit
+    │  OAuth 2.1 + PKCE with Knock AuthKit (signin.knock.app)
+    ▼  AuthKit access token as a bearer
+Cloudflare Worker (this repo) — resource server
+    │  ├─ /mcp                                      — MCP endpoint (stateless)
+    │  ├─ /.well-known/oauth-protected-resource     — points clients at AuthKit
     │       search_mapi / execute_mapi_read / execute_mapi_write  — Code Mode
     │       optional classic toolkit tools
     │
@@ -269,7 +255,7 @@ Cloudflare Worker (this repo)
 Knock Management API (control.knock.app) and other Knock APIs
 ```
 
-The worker is deployed on Cloudflare Workers and serves MCP 2026-07-28 and the 2025-era protocols from one stateless endpoint: each request builds its own server, and nothing is kept between requests. The `KnockMCP` Durable Object that used to hold sessions is empty, and stays only so a rollback works. It acts as both the OAuth authorization server (to MCP clients) and an OAuth client (to Knock's AuthKit). Dynamic client registration means the worker registers itself with AuthKit at runtime — no static client IDs or pre-registered redirect URIs needed. **Code Mode** uses [`@cloudflare/codemode`](https://github.com/cloudflare/agents/tree/main/packages/codemode) with a [Worker Loader](https://developers.cloudflare.com/workers/runtime-apis/bindings/worker-loader/) so LLM-generated code runs in an isolated sub-worker; `mapi.request()` on the host applies your OAuth token to `https://control.knock.app`.
+The worker is deployed on Cloudflare Workers and serves MCP 2026-07-28 and the 2025-era protocols from one stateless endpoint: each request builds its own server, and nothing is kept between requests. The `KnockMCP` Durable Object that used to hold sessions is empty, and stays only so a rollback works. It is an OAuth resource server only: MCP clients register, sign in and consent with AuthKit directly, and the worker swaps each AuthKit token for a short-lived Control token (RFC 8693 token exchange). **Code Mode** uses [`@cloudflare/codemode`](https://github.com/cloudflare/agents/tree/main/packages/codemode) with a [Worker Loader](https://developers.cloudflare.com/workers/runtime-apis/bindings/worker-loader/) so LLM-generated code runs in an isolated sub-worker; `mapi.request()` on the host applies that Control token to the Management API.
 
 ## License
 

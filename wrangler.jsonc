@@ -42,15 +42,8 @@
       "custom_domain": true
     }
   ],
-  "assets": {
-    "directory": "client/dist",
-    "binding": "ASSETS",
-    "html_handling": "none",
-    "not_found_handling": "none"
-  },
   "vars": {
     "KNOCK_AUTH_URL": "https://signin.knock.app",
-    "KNOCK_DASHBOARD_URL": "https://dashboard.knock.app",
     "INFRA_ENV": "production",
     "KNOCK_CONTROL_URL": "https://control.knock.app",
     "KNOCK_EU1_CONTROL_URL": "https://control.eu.knock.app",
@@ -145,7 +138,6 @@
       "vars": {
         // Must match WORKOS_AUTHKIT_DOMAIN on us1-dev Control.
         "KNOCK_AUTH_URL": "https://masterful-concert-65-development.authkit.app",
-        "KNOCK_DASHBOARD_URL": "https://dashboard.knock-dev.app",
         "INFRA_ENV": "development",
         "KNOCK_CONTROL_URL": "https://control.knock-dev.app",
         "KNOCK_EU1_CONTROL_URL": "https://control.eu.knock-dev.app",
