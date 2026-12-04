@@ -1,6 +1,9 @@
+import type * as jose from "jose";
+
+import { verifiedAuthKitSite } from "./authkit-token";
 import { CORS_HEADERS } from "./cors";
 import {
-  siteFromKnockAccessToken,
+  KNOCK_SITE_IDS,
   servedSites,
   servesSomeSitesOnly,
   type KnockSiteId,
@@ -30,6 +33,8 @@ type SiteHintKv = {
 };
 
 export type SiteForwardingEnv = ServedSitesEnv & {
+  /** AuthKit, whose signature a token needs before its site is trusted for routing. */
+  KNOCK_AUTH_URL: string;
   /** This deployment's own origin. Unset means mcp.knock.app. */
   MCP_ORIGIN?: string;
   /** The eu1 deployment, bound only on the deployment behind mcp.knock.app. */
@@ -52,12 +57,19 @@ export function requestOrigin(
 
 /**
  * The site an AuthKit token's account is on, when this deployment doesn't
- * serve that site. Reads the claim without checking the token, since only
- * the site's own deployment trusts it.
+ * serve that site. Only a token AuthKit signed is routed on its claim; the
+ * site's own deployment still checks it fully. Rethrows failures to fetch
+ * AuthKit's keys.
  */
-export function siteToForward(token: string, env: ServedSitesEnv): KnockSiteId | undefined {
-  const site = siteFromKnockAccessToken(token);
-  return site && !servedSites(env).includes(site) ? site : undefined;
+export async function siteToForward(
+  token: string,
+  env: ServedSitesEnv & { KNOCK_AUTH_URL: string },
+  options: { jwks?: jose.JWTVerifyGetKey } = {},
+): Promise<KnockSiteId | undefined> {
+  const served = servedSites(env);
+  if (served.length === KNOCK_SITE_IDS.length) return undefined;
+  const site = await verifiedAuthKitSite(token, { authUrl: env.KNOCK_AUTH_URL, ...options });
+  return site && !served.includes(site) ? site : undefined;
 }
 
 function siteWorker(env: SiteForwardingEnv, site: KnockSiteId): Fetcher | undefined {
@@ -83,7 +95,9 @@ export function wrongRegionResponse(): Response {
  * The deployment to offer a service token that none of this deployment's sites
  * accepted. A service token doesn't say its site, so only asking tells.
  */
-export function serviceTokenFallbackWorker(env: SiteForwardingEnv): Fetcher | undefined {
+export function serviceTokenFallbackWorker(
+  env: Pick<SiteForwardingEnv, keyof ServedSitesEnv | "EU1_MCP">,
+): Fetcher | undefined {
   return env.EU1_MCP && !servedSites(env).includes("eu1") ? env.EU1_MCP : undefined;
 }
 
@@ -104,9 +118,15 @@ export async function routeMcpRequest(
   request: Request,
   env: SiteForwardingEnv,
   handlers: McpRouteHandlers,
+  options: { jwks?: jose.JWTVerifyGetKey } = {},
 ): Promise<Response> {
   const token = bearerToken(request);
-  const site = token ? siteToForward(token, env) : undefined;
+  let site: KnockSiteId | undefined;
+  try {
+    site = token ? await siteToForward(token, env, options) : undefined;
+  } catch (error) {
+    return handlers.unavailable(error);
+  }
   if (site) {
     const worker = siteWorker(env, site);
     return worker ? sendTo(worker, request, handlers) : wrongRegionResponse();

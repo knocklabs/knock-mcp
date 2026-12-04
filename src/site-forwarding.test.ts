@@ -1,17 +1,46 @@
 import * as jose from "jose";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { servedSites } from "./knock-sites";
 import type { Props } from "./types";
 import {
   requestOrigin,
-  routeMcpRequest,
+  routeMcpRequest as route,
   serviceTokenFallbackWorker,
-  siteToForward,
+  siteToForward as siteFor,
 } from "./site-forwarding";
 
-const tokenFor = (account: string) =>
-  new jose.UnsecuredJWT({ "urn:knock:account": account }).encode();
+const AUTH_URL = "https://signin.knock.test";
+
+let privateKey: CryptoKey;
+let jwks: jose.JWTVerifyGetKey;
+
+beforeAll(async () => {
+  const pair = await jose.generateKeyPair("RS256");
+  privateKey = pair.privateKey;
+  const publicJwk = await jose.exportJWK(pair.publicKey);
+  jwks = jose.createLocalJWKSet({ keys: [{ ...publicJwk, alg: "RS256", kid: "k1" }] });
+});
+
+const tokenFor = (account: string, key: CryptoKey = privateKey) =>
+  new jose.SignJWT({ "urn:knock:account": account })
+    .setProtectedHeader({ alg: "RS256", kid: "k1" })
+    .setIssuer(AUTH_URL)
+    .setAudience("https://mcp.knock.app/mcp")
+    .setExpirationTime("5m")
+    .sign(key);
+
+const forgedTokenFor = (account: string) =>
+  new jose.UnsecuredJWT({ "urn:knock:account": account })
+    .setIssuer(AUTH_URL)
+    .setExpirationTime("5m")
+    .encode();
+
+const siteToForward = (token: string, env: Parameters<typeof siteFor>[1]) =>
+  siteFor(token, env, { jwks });
+
+const routeMcpRequest = (...[request, env, h]: Parameters<typeof route>) =>
+  route(request, env, h, { jwks });
 
 const fakeWorker = (response?: Response) => {
   const fetch = vi.fn(async (_request: Request) => response?.clone() ?? new Response("from eu1"));
@@ -39,23 +68,33 @@ describe("servedSites", () => {
 });
 
 describe("siteToForward", () => {
-  const usDeployment = { KNOCK_SERVED_SITES: "us1" };
+  const usDeployment = { KNOCK_SERVED_SITES: "us1", KNOCK_AUTH_URL: AUTH_URL };
 
-  it("names the site of a token from a site this deployment doesn't serve", () => {
-    expect(siteToForward(tokenFor("eu1:acct_1"), usDeployment)).toBe("eu1");
+  it("names the site of a token from a site this deployment doesn't serve", async () => {
+    expect(await siteToForward(await tokenFor("eu1:acct_1"), usDeployment)).toBe("eu1");
   });
 
-  it("keeps a token from a served site", () => {
-    expect(siteToForward(tokenFor("acct_1"), usDeployment)).toBeUndefined();
+  it("keeps a token from a served site", async () => {
+    expect(await siteToForward(await tokenFor("acct_1"), usDeployment)).toBeUndefined();
   });
 
-  it("keeps tokens that aren't AuthKit tokens, so they're checked here", () => {
-    expect(siteToForward("knock_st_abc", usDeployment)).toBeUndefined();
-    expect(siteToForward(tokenFor("ap9:acct_1"), usDeployment)).toBeUndefined();
+  it("keeps tokens that aren't AuthKit tokens, so they're checked here", async () => {
+    expect(await siteToForward("knock_st_abc", usDeployment)).toBeUndefined();
+    expect(await siteToForward(await tokenFor("ap9:acct_1"), usDeployment)).toBeUndefined();
   });
 
-  it("forwards nothing when the deployment serves every site", () => {
-    expect(siteToForward(tokenFor("eu1:acct_1"), {})).toBeUndefined();
+  it("doesn't trust the site of a token AuthKit didn't sign", async () => {
+    const other = await jose.generateKeyPair("RS256");
+    expect(await siteToForward(forgedTokenFor("eu1:acct_1"), usDeployment)).toBeUndefined();
+    expect(
+      await siteToForward(await tokenFor("eu1:acct_1", other.privateKey), usDeployment),
+    ).toBeUndefined();
+  });
+
+  it("forwards nothing when the deployment serves every site", async () => {
+    expect(
+      await siteToForward(await tokenFor("eu1:acct_1"), { KNOCK_AUTH_URL: AUTH_URL }),
+    ).toBeUndefined();
   });
 });
 
@@ -87,14 +126,15 @@ const mcpRequest = (token: string, url = "https://mcp.knock.app/mcp") =>
 describe("routeMcpRequest", () => {
   const usDeployment = (worker: Fetcher, kv = memoryKv()) => ({
     KNOCK_SERVED_SITES: "us1",
+    KNOCK_AUTH_URL: AUTH_URL,
     EU1_MCP: worker,
     OAUTH_KV: kv,
   });
 
-  it("hands an eu1 AuthKit token to the eu1 deployment without checking it here", async () => {
+  it("hands an eu1 AuthKit token to the eu1 deployment without authenticating it here", async () => {
     const worker = fakeWorker();
     const h = handlers(async () => servedProps);
-    const request = mcpRequest(tokenFor("eu1:acct_1"));
+    const request = mcpRequest(await tokenFor("eu1:acct_1"));
 
     const response = await routeMcpRequest(request, usDeployment(worker), h);
 
@@ -103,11 +143,48 @@ describe("routeMcpRequest", () => {
     expect(h.authenticate).not.toHaveBeenCalled();
   });
 
+  it("checks a forged eu1 token here instead of forwarding it", async () => {
+    const worker = fakeWorker();
+    const h = handlers(async () => null);
+
+    const response = await routeMcpRequest(
+      mcpRequest(forgedTokenFor("eu1:acct_1")),
+      usDeployment(worker),
+      h,
+    );
+
+    expect(response.status).toBe(401);
+    expect(worker.fetch).not.toHaveBeenCalled();
+    expect(h.authenticate).toHaveBeenCalled();
+  });
+
+  it("reports an outage when AuthKit's keys can't be fetched to route a token", async () => {
+    const worker = fakeWorker();
+    const h = handlers(async () => servedProps);
+    const outage: jose.JWTVerifyGetKey = async () => {
+      throw new jose.errors.JWKSTimeout();
+    };
+
+    const response = await route(
+      mcpRequest(await tokenFor("eu1:acct_1")),
+      usDeployment(worker),
+      h,
+      { jwks: outage },
+    );
+
+    expect(response.status).toBe(503);
+    expect(worker.fetch).not.toHaveBeenCalled();
+  });
+
   it("serves a us1 AuthKit token here", async () => {
     const worker = fakeWorker();
     const h = handlers(async () => servedProps);
 
-    const response = await routeMcpRequest(mcpRequest(tokenFor("acct_1")), usDeployment(worker), h);
+    const response = await routeMcpRequest(
+      mcpRequest(await tokenFor("acct_1")),
+      usDeployment(worker),
+      h,
+    );
 
     expect(await response.text()).toBe("served here");
     expect(worker.fetch).not.toHaveBeenCalled();
@@ -172,7 +249,7 @@ describe("routeMcpRequest", () => {
     const h = handlers(async () => servedProps);
 
     const response = await routeMcpRequest(
-      mcpRequest(tokenFor("eu1:acct_1")),
+      mcpRequest(await tokenFor("eu1:acct_1")),
       usDeployment(worker),
       h,
     );
@@ -182,10 +259,14 @@ describe("routeMcpRequest", () => {
   });
 
   it("points another region's tokens at mcp.knock.app on a site deployment", async () => {
-    const euDeployment = { KNOCK_SERVED_SITES: "eu1", OAUTH_KV: memoryKv() };
+    const euDeployment = {
+      KNOCK_SERVED_SITES: "eu1",
+      KNOCK_AUTH_URL: AUTH_URL,
+      OAUTH_KV: memoryKv(),
+    };
 
     const authKit = await routeMcpRequest(
-      mcpRequest(tokenFor("acct_1"), "https://mcp.eu.knock.app/mcp"),
+      mcpRequest(await tokenFor("acct_1"), "https://mcp.eu.knock.app/mcp"),
       euDeployment,
       handlers(async () => servedProps),
     );
@@ -219,19 +300,11 @@ describe("routeMcpRequest", () => {
 describe("serviceTokenFallbackWorker", () => {
   it("is the eu1 deployment when this one doesn't serve eu1", () => {
     const worker = fakeWorker();
-    expect(
-      serviceTokenFallbackWorker({
-        KNOCK_SERVED_SITES: "us1",
-        EU1_MCP: worker,
-        OAUTH_KV: memoryKv(),
-      }),
-    ).toBe(worker);
+    expect(serviceTokenFallbackWorker({ KNOCK_SERVED_SITES: "us1", EU1_MCP: worker })).toBe(worker);
   });
 
   it("is nothing on a deployment that serves eu1 itself", () => {
-    expect(
-      serviceTokenFallbackWorker({ EU1_MCP: fakeWorker(), OAUTH_KV: memoryKv() }),
-    ).toBeUndefined();
+    expect(serviceTokenFallbackWorker({ EU1_MCP: fakeWorker() })).toBeUndefined();
   });
 });
 
