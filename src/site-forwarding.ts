@@ -121,6 +121,8 @@ export async function routeMcpRequest(
   options: { jwks?: jose.JWTVerifyGetKey } = {},
 ): Promise<Response> {
   const token = bearerToken(request);
+  // A bad KNOCK_SERVED_SITES is a config error, not an AuthKit outage: let it throw here.
+  servedSites(env);
   let site: KnockSiteId | undefined;
   try {
     site = token ? await siteToForward(token, env, options) : undefined;

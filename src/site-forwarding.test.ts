@@ -60,6 +60,10 @@ describe("servedSites", () => {
     expect(() => servedSites({ KNOCK_SERVED_SITES: "US1" })).toThrow("unknown sites: US1");
   });
 
+  it("lists each site once", () => {
+    expect(servedSites({ KNOCK_SERVED_SITES: "us1, us1" })).toEqual(["us1"]);
+  });
+
   it("serves every site in local development", () => {
     expect(servedSites({ KNOCK_SERVED_SITES: "us1", DEV_ORIGIN: "http://localhost:8788" })).toEqual(
       ["us1", "eu1"],
@@ -89,6 +93,15 @@ describe("siteToForward", () => {
     expect(
       await siteToForward(await tokenFor("eu1:acct_1", other.privateKey), usDeployment),
     ).toBeUndefined();
+  });
+
+  it("still forwards eu1 tokens when the site list repeats a site", async () => {
+    expect(
+      await siteToForward(await tokenFor("eu1:acct_1"), {
+        KNOCK_SERVED_SITES: "us1,us1",
+        KNOCK_AUTH_URL: AUTH_URL,
+      }),
+    ).toBe("eu1");
   });
 
   it("forwards nothing when the deployment serves every site", async () => {
@@ -174,6 +187,16 @@ describe("routeMcpRequest", () => {
 
     expect(response.status).toBe(503);
     expect(worker.fetch).not.toHaveBeenCalled();
+  });
+
+  it("throws on a bad site list instead of reporting an AuthKit outage", async () => {
+    const h = handlers(async () => servedProps);
+    const env = { ...usDeployment(fakeWorker()), KNOCK_SERVED_SITES: "us1,ap9" };
+
+    await expect(routeMcpRequest(mcpRequest(await tokenFor("eu1:acct_1")), env, h)).rejects.toThrow(
+      "unknown sites: ap9",
+    );
+    expect(h.unavailable).not.toHaveBeenCalled();
   });
 
   it("serves a us1 AuthKit token here", async () => {

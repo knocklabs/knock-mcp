@@ -41,7 +41,7 @@ export type ServedSitesEnv = {
 
 /**
  * Sites whose accounts this deployment serves itself, rather than forwarding
- * them on. Throws on a site it doesn't know, since quietly serving every site
+ * them on, each listed once. Throws on a site it doesn't know, since quietly serving every site
  * would cache another region's accounts here.
  */
 export function servedSites(env: ServedSitesEnv): KnockSiteId[] {
@@ -55,7 +55,7 @@ export function servedSites(env: ServedSitesEnv): KnockSiteId[] {
   if (unknown.length > 0) {
     throw new Error(`KNOCK_SERVED_SITES names unknown sites: ${unknown.join(", ")}`);
   }
-  return listed.filter(isKnockSiteId);
+  return [...new Set(listed.filter(isKnockSiteId))];
 }
 
 /** Whether this deployment leaves some sites to other deployments. */
