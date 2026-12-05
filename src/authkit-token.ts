@@ -1,6 +1,6 @@
 import * as jose from "jose";
 
-import { siteFromKnockAccessToken, type KnockSiteId } from "./knock-sites";
+import { siteFromVerifiedClaims, type KnockSiteId } from "./knock-sites";
 import { grantFromClaims, type ConsentGrant } from "./consent-grant";
 
 /**
@@ -70,23 +70,13 @@ export async function verifyAuthKitToken(
   token: string,
   options: { authUrl: string; resource: string; jwks?: jose.JWTVerifyGetKey },
 ): Promise<AuthKitTokenIdentity | null> {
-  const issuer = authKitIssuer(options.authUrl);
-  let payload: jose.JWTPayload;
-  try {
-    ({ payload } = await jose.jwtVerify(token, options.jwks ?? jwksFor(issuer), {
-      issuer,
-      audience: options.resource,
-      algorithms: ["RS256"],
-    }));
-  } catch (error) {
-    if (INVALID_TOKEN_ERRORS.some((type) => error instanceof type)) return null;
-    throw error;
-  }
+  const payload = await verifiedPayload(token, options);
+  if (!payload) return null;
 
   const clientId = stringClaim(payload.client_id) ?? stringClaim(payload.azp);
   if (!payload.sub || !clientId) return null;
 
-  const site = siteFromKnockAccessToken(token);
+  const site = siteFromVerifiedClaims(payload);
   if (!site) throw new NoKnockAccountError();
 
   // Keep the email of people on other sites out of US analytics and error tracking.
@@ -99,6 +89,38 @@ export async function verifyAuthKitToken(
     grant: grantFromClaims(payload),
     ...(email ? { email } : {}),
   };
+}
+
+/**
+ * The site named by a token AuthKit signed, for any resource. Returns
+ * undefined when the token is bad or names no known site, and rethrows
+ * failures to fetch AuthKit's keys. Callers must still verify the token for
+ * their own resource before trusting anything else in it.
+ */
+export async function verifiedAuthKitSite(
+  token: string,
+  options: { authUrl: string; jwks?: jose.JWTVerifyGetKey },
+): Promise<KnockSiteId | undefined> {
+  const payload = await verifiedPayload(token, options);
+  return payload ? siteFromVerifiedClaims(payload) : undefined;
+}
+
+async function verifiedPayload(
+  token: string,
+  options: { authUrl: string; resource?: string; jwks?: jose.JWTVerifyGetKey },
+): Promise<jose.JWTPayload | null> {
+  const issuer = authKitIssuer(options.authUrl);
+  try {
+    const { payload } = await jose.jwtVerify(token, options.jwks ?? jwksFor(issuer), {
+      issuer,
+      ...(options.resource !== undefined ? { audience: options.resource } : {}),
+      algorithms: ["RS256"],
+    });
+    return payload;
+  } catch (error) {
+    if (INVALID_TOKEN_ERRORS.some((type) => error instanceof type)) return null;
+    throw error;
+  }
 }
 
 const stringClaim = (value: unknown): string | undefined =>

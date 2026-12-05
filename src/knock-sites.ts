@@ -4,8 +4,6 @@
  * so the AuthKit token's `urn:knock:account` claim says which site owns the
  * account: a bare account id on us1, `<site>:<account id>` elsewhere.
  */
-import * as jose from "jose";
-
 export const KNOCK_SITE_IDS = ["us1", "eu1"] as const;
 
 export type KnockSiteId = (typeof KNOCK_SITE_IDS)[number];
@@ -19,16 +17,12 @@ export function isKnockSiteId(value: unknown): value is KnockSiteId {
 }
 
 /**
- * Site named by an AuthKit access token. Returns undefined when the token is
- * not a JWT, has no account claim, or names a site this worker doesn't know.
+ * Site named by the claims of a verified AuthKit access token. Returns
+ * undefined when there is no account claim or it names a site this worker
+ * doesn't know.
  */
-export function siteFromKnockAccessToken(accessToken: string): KnockSiteId | undefined {
-  let claim: unknown;
-  try {
-    claim = jose.decodeJwt(accessToken)[ACCOUNT_CLAIM];
-  } catch {
-    return undefined;
-  }
+export function siteFromVerifiedClaims(claims: Record<string, unknown>): KnockSiteId | undefined {
+  const claim = claims[ACCOUNT_CLAIM];
   if (typeof claim !== "string" || claim === "") return undefined;
 
   const separator = claim.indexOf(":");
@@ -47,7 +41,7 @@ export type ServedSitesEnv = {
 
 /**
  * Sites whose accounts this deployment serves itself, rather than forwarding
- * them on. Throws on a site it doesn't know, since quietly serving every site
+ * them on, each listed once. Throws on a site it doesn't know, since quietly serving every site
  * would cache another region's accounts here.
  */
 export function servedSites(env: ServedSitesEnv): KnockSiteId[] {
@@ -61,7 +55,7 @@ export function servedSites(env: ServedSitesEnv): KnockSiteId[] {
   if (unknown.length > 0) {
     throw new Error(`KNOCK_SERVED_SITES names unknown sites: ${unknown.join(", ")}`);
   }
-  return listed.filter(isKnockSiteId);
+  return [...new Set(listed.filter(isKnockSiteId))];
 }
 
 /** Whether this deployment leaves some sites to other deployments. */
