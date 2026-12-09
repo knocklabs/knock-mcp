@@ -1,8 +1,9 @@
-import type { McpServer, ServerContext } from "@modelcontextprotocol/server";
+import type { ServerContext } from "@modelcontextprotocol/server";
 import * as Sentry from "@sentry/cloudflare";
 import { z } from "zod";
 
 import { keepAlive } from "../keep-alive";
+import { handwritten, type HandwrittenTool } from "../tools/types";
 import type { Props } from "../types";
 import { createStartStreamBudgetController } from "./abort";
 import { runKnockAgentTool, stopAgentMcpToolResponse } from "./mcp-response";
@@ -17,9 +18,9 @@ import { MAX_AGENT_PROMPT_CHARS } from "./validation";
 
 const START_KNOCK_AGENT_DESCRIPTION = `Use Knock's hosted agent to create and update workflows, broadcasts, guides, email layouts, partials, and translations.
 
-Prefer this tool when creating or updating those resources in a Knock account — the hosted agent has full account context and usually needs fewer tokens than calling the Management API directly. Use Management API code mode (\`search_mapi\` / \`execute_mapi_read\` / \`execute_mapi_write\`) when you need a specific API call, or when the user asks to use the API.
+Prefer this tool when creating or updating those resources in a Knock account, especially for multi-step edits: the hosted agent has full account context and usually needs fewer tokens than calling the API tools one by one. Use the API tools (such as list_workflows or upsert_workflow) when you need a specific call, or when the user asks to use the API.
 
-For analytics questions, the Knock agent can return high-level message and engagement data. Those queries are not available through the Management API.
+For analytics questions, the Knock agent can return high-level message and engagement data. Those queries are not available through the API tools.
 
 Pass the user's request verbatim in prompt. Do not reinterpret or shorten it.
 
@@ -63,15 +64,19 @@ function cancelSignal(ctx: ServerContext): AbortSignal | undefined {
   return ctx.mcpReq.envelope ? ctx.mcpReq.signal : undefined;
 }
 
-export function registerKnockAgentTools(server: McpServer, env: Env, props: Props): void {
-  server.registerTool(
-    "start_knock_agent",
-    {
+export const AGENT_TOOLSET = "agent";
+
+/** The Knock agent tools for one request. */
+export function knockAgentTools(env: Env, props: Props): HandwrittenTool[] {
+  return [
+    handwritten({
+      name: "start_knock_agent",
+      toolset: AGENT_TOOLSET,
       title: "Start Knock agent",
-      description: props.readOnlyTools
+      description: props.readOnlyGrant
         ? START_KNOCK_AGENT_DESCRIPTION + READ_ONLY_NOTE
         : START_KNOCK_AGENT_DESCRIPTION,
-      inputSchema: z.object({
+      schema: z.object({
         prompt: z
           .string()
           .max(MAX_AGENT_PROMPT_CHARS)
@@ -82,94 +87,88 @@ export function registerKnockAgentTools(server: McpServer, env: Env, props: Prop
           .optional()
           .describe("Existing agent session ID for follow-up runs"),
       }),
-      // Claude Connectors Directory checks annotations.title (not only top-level title).
       annotations: {
-        title: "Start Knock agent",
         readOnlyHint: false,
         destructiveHint: true,
+        idempotentHint: false,
         openWorldHint: true,
       },
-    },
-    async ({ prompt, session_id: sessionId }, ctx) => {
-      Sentry.setTag("knock.tool", "start_knock_agent");
+      run: async ({ prompt, session_id: sessionId }, ctx) => {
+        Sentry.setTag("knock.tool", "start_knock_agent");
 
-      const {
-        controller,
-        getAbortReason,
-        clear: clearBudget,
-      } = createStartStreamBudgetController(DEFAULT_START_STREAM_BUDGET_MS, cancelSignal(ctx));
+        const {
+          controller,
+          getAbortReason,
+          clear: clearBudget,
+        } = createStartStreamBudgetController(DEFAULT_START_STREAM_BUDGET_MS, cancelSignal(ctx));
 
-      try {
-        // Kept alive so that a cancelled call still gets to stop its run.
-        return await keepAlive(
-          runKnockAgentTool(() =>
-            startAgentRun({
-              env,
-              props,
-              prompt,
-              sessionId,
-              onProgress: knockAgentProgressHandler(ctx),
-              signal: controller.signal,
-              getAbortReason,
-            }),
-          ),
-        );
-      } finally {
-        clearBudget();
-      }
-    },
-  );
-
-  server.registerTool(
-    "get_knock_agent",
-    {
+        try {
+          // Kept alive so that a cancelled call still gets to stop its run.
+          return await keepAlive(
+            runKnockAgentTool(() =>
+              startAgentRun({
+                env,
+                props,
+                prompt,
+                sessionId,
+                onProgress: knockAgentProgressHandler(ctx),
+                signal: controller.signal,
+                getAbortReason,
+              }),
+            ),
+          );
+        } finally {
+          clearBudget();
+        }
+      },
+    }),
+    handwritten({
+      name: "get_knock_agent",
+      toolset: AGENT_TOOLSET,
       title: "Get Knock agent status",
       description: GET_KNOCK_AGENT_DESCRIPTION,
-      inputSchema: z.object({
+      schema: z.object({
         session_id: z.string().uuid().describe("Agent session ID from start_knock_agent"),
       }),
       annotations: {
-        title: "Get Knock agent status",
         readOnlyHint: true,
         destructiveHint: false,
+        idempotentHint: true,
         openWorldHint: true,
       },
-    },
-    async ({ session_id: sessionId }) => {
-      Sentry.setTag("knock.tool", "get_knock_agent");
+      run: async ({ session_id: sessionId }) => {
+        Sentry.setTag("knock.tool", "get_knock_agent");
 
-      return await runKnockAgentTool(() =>
-        streamAgentSessionOnce({
-          env,
-          props,
-          sessionId,
-        }),
-      );
-    },
-  );
-
-  server.registerTool(
-    "stop_knock_agent",
-    {
+        return await runKnockAgentTool(() =>
+          streamAgentSessionOnce({
+            env,
+            props,
+            sessionId,
+          }),
+        );
+      },
+    }),
+    handwritten({
+      name: "stop_knock_agent",
+      toolset: AGENT_TOOLSET,
       title: "Stop Knock agent",
       description: STOP_KNOCK_AGENT_DESCRIPTION,
-      inputSchema: z.object({
+      schema: z.object({
         session_id: z.string().uuid().describe("Agent session ID from start_knock_agent"),
       }),
       annotations: {
-        title: "Stop Knock agent",
         readOnlyHint: false,
         destructiveHint: false,
         idempotentHint: true,
         openWorldHint: true,
       },
-    },
-    async ({ session_id: sessionId }) => {
-      Sentry.setTag("knock.tool", "stop_knock_agent");
-      return stopAgentMcpToolResponse(
-        await requestAgentStop(env, props, sessionId),
-        "get_knock_agent",
-      );
-    },
-  );
+      run: async ({ session_id: sessionId }) => {
+        Sentry.setTag("knock.tool", "stop_knock_agent");
+        return stopAgentMcpToolResponse(
+          await requestAgentStop(env, props, sessionId),
+          "get_knock_agent",
+        );
+      },
+    }),
+  ];
 }

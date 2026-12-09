@@ -64,11 +64,11 @@ describe("authenticateMcpRequest", () => {
       subjectToken: "authkit-jwt",
       clientId: "client_claude",
       site: "eu1",
-      selectedGroups: ["debug"],
     });
+    expect(props?.readOnlyGrant).toBeUndefined();
   });
 
-  it("narrows a read-only session's tools", async () => {
+  it("marks a read-only grant", async () => {
     vi.mocked(verifyAuthKitToken).mockResolvedValue({
       userId: "user_1",
       clientId: "client_claude",
@@ -78,7 +78,7 @@ describe("authenticateMcpRequest", () => {
 
     const props = await authenticateMcpRequest(request("Bearer authkit-jwt"), env, RESOURCE);
 
-    expect(props?.mapiAccessMode).toBe("read");
+    expect(props?.readOnlyGrant).toBe(true);
   });
 
   it("returns null when the AuthKit token does not verify", async () => {

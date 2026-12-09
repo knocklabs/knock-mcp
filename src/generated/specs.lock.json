@@ -1,0 +1,10 @@
+{
+  "mapi": {
+    "source": "https://raw.githubusercontent.com/knocklabs/docs/main/data/specs/mapi/openapi.yml",
+    "sha256": "0a3cfc5bcb4370ae1ce1c4dde8e659f5e7220dfec4bf57fbcfee55728d8645cf"
+  },
+  "api": {
+    "source": "https://raw.githubusercontent.com/knocklabs/docs/main/data/specs/api/openapi.yml",
+    "sha256": "5a8d3cb3a2b9e6099af7e3a7238d44c99c8f1319bf1fe2a0d9b8cc8ffd91f306"
+  }
+}

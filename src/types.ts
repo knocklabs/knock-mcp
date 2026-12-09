@@ -3,9 +3,6 @@ import type { KnockSiteId } from "./knock-sites";
 
 export type { KnockClientApplicationInfo };
 
-/** Management API access chosen for code mode. */
-export type MapiAccessMode = "read" | "read_write";
-
 export type AuthKind = "oauth" | "service_token";
 
 /**
@@ -26,11 +23,11 @@ export interface Props extends Record<string, unknown> {
   clientId: string;
   userId?: string;
   email?: string;
-  selectedGroups?: string[];
-  /** Set when Management API (code mode) is enabled; defaults to read_write for legacy sessions. */
-  mapiAccessMode?: MapiAccessMode;
-  /** The consent grant is read-only, so only the toolkit's read-tier tools are listed. */
-  readOnlyTools?: boolean;
+  /**
+   * The user granted this client read-only access on AuthKit's consent screen.
+   * Control enforces it; the worker lists only read-only tools to match.
+   */
+  readOnlyGrant?: boolean;
   /** OAuth MCP client (e.g. Cursor, Claude Desktop) for partner attribution on outbound API calls. */
   clientApplication?: KnockClientApplicationInfo;
   /** How this MCP session authenticated. */

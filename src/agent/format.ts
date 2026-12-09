@@ -1,5 +1,5 @@
 import type { AgentRunResult } from "./events";
-import { truncateCodeModeResponse } from "../code-mode/utils";
+import { truncateResponse } from "../http/truncate";
 
 export type AgentMcpToolResponse = {
   content: [{ type: "text"; text: string }];
@@ -72,7 +72,7 @@ export function formatAgentResult(result: AgentRunResult): AgentMcpToolResponse 
   const isError = result.status === "error" || result.status === "timeout";
 
   return {
-    content: [{ type: "text", text: truncateCodeModeResponse(sections.join("\n")) }],
+    content: [{ type: "text", text: truncateResponse(sections.join("\n")) }],
     ...(isError ? { isError: true } : {}),
   };
 }

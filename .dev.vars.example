@@ -6,8 +6,11 @@ DEV_ORIGIN=http://localhost:8788
 # Knock auth server URL (e.g. https://signin.knock.app)
 KNOCK_AUTH_URL=https://signin.knock.app
 
-# Knock Management API control plane (OpenAPI + execute_mapi requests)
+# Knock Management API control plane (Management API tools, token exchange, API key exchange)
 KNOCK_CONTROL_URL=https://control.knock.app
+
+# Knock public API (public API tools)
+KNOCK_API_URL=https://api.knock.app
 
 # Production splits us1 and eu1 across two deployments (KNOCK_SERVED_SITES). With DEV_ORIGIN
 # set, one local worker serves both.

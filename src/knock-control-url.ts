@@ -20,6 +20,22 @@ export function getKnockControlBaseUrl(
   return url.replace(/\/$/, "");
 }
 
-export function getKnockControlOpenApiUrl(env: KnockControlUrlEnv): string {
-  return `${getKnockControlBaseUrl(env)}/v1/openapi`;
+export type KnockApiUrlEnv = {
+  KNOCK_API_URL?: string;
+  KNOCK_EU1_API_URL?: string;
+};
+
+const DEFAULT_API_URL = "https://api.knock.app";
+const DEFAULT_EU1_API_URL = "https://api.eu.knock.app";
+
+/** Public API base URL for a site, e.g. https://api.knock.app. */
+export function getKnockApiBaseUrl(
+  env: KnockApiUrlEnv,
+  site: KnockSiteId = DEFAULT_KNOCK_SITE,
+): string {
+  const url =
+    site === "eu1"
+      ? env.KNOCK_EU1_API_URL || DEFAULT_EU1_API_URL
+      : env.KNOCK_API_URL || DEFAULT_API_URL;
+  return url.replace(/\/$/, "");
 }

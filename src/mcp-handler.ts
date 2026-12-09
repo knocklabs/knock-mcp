@@ -12,6 +12,8 @@ export const MCP_ROUTE = "/mcp";
 export interface BuildServerInput {
   env: Env;
   props: Props;
+  /** The MCP request; its URL and headers choose the tools (see session-config.ts). */
+  request: Request;
   /** Keeps the Worker alive for work that outlasts the response, such as analytics. */
   waitUntil: (promise: Promise<unknown>) => void;
 }
@@ -40,7 +42,7 @@ export function createMcpApiHandler(buildServer: (input: BuildServerInput) => Mc
           const version = request.headers.get("mcp-protocol-version");
           if (version) Sentry.setTag("mcp.protocol_version", version);
           try {
-            return buildServer({ env, props, waitUntil });
+            return buildServer({ env, props, request, waitUntil });
           } catch (error) {
             // The handler answers with a generic 500, so this is the only place the cause shows up.
             Sentry.captureException(error);
