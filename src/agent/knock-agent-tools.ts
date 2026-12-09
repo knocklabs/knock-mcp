@@ -32,6 +32,11 @@ Cancelling this call may leave the run going. To stop it, call stop_agent_sessio
 
 Agents can support follow-up runs by passing in the returned session_id. Use a follow-up run only for related edits or questions about a resource you just modified. Otherwise, use the Management API or start a new agent session.`;
 
+// Control runs the agent in Ask mode for a read-only consent grant, so it can only answer questions.
+const READ_ONLY_NOTE = `
+
+This session is read-only, so the Knock agent runs in Ask mode: it can inspect resources and answer questions, but it can't create, update, commit, or promote anything.`;
+
 const ANALYTICS_WITH_TOOL =
   "For questions about message volume, delivery, engagement or how a workflow, broadcast or guide is performing, use analytics_query instead.";
 const ANALYTICS_WITHOUT_TOOL =
@@ -155,10 +160,11 @@ export function registerKnockAgentTools(
     "start_agent_session",
     {
       title: "Start Knock agent",
-      description: START_KNOCK_AGENT_DESCRIPTION.replace(
-        "{{ANALYTICS}}",
-        names.has("analytics_query") ? ANALYTICS_WITH_TOOL : ANALYTICS_WITHOUT_TOOL,
-      ),
+      description:
+        START_KNOCK_AGENT_DESCRIPTION.replace(
+          "{{ANALYTICS}}",
+          names.has("analytics_query") ? ANALYTICS_WITH_TOOL : ANALYTICS_WITHOUT_TOOL,
+        ) + (props.readOnlyTools ? READ_ONLY_NOTE : ""),
       inputSchema: z.object({
         prompt: z
           .string()

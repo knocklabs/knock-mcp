@@ -107,7 +107,9 @@ describe("resolveSessionConfig", () => {
     });
     expect(tools.splitWrites).toBe(false);
     expect(tools.warnings).toContain("Ignored split_writes: it only applies in exec mode");
-    expect(resolveSessionConfig({ selectedGroups: ["code-mode-mapi"] }).splitWrites).toBe(true);
+    expect(resolveSessionConfig({ mcpConfig: { groups: ["code-mode-mapi"] } }).splitWrites).toBe(
+      true,
+    );
   });
 
   it("expands all and drops unknown toolsets with a warning", () => {
@@ -125,15 +127,17 @@ describe("resolveSessionConfig", () => {
     ]);
   });
 
-  it("maps a v1 code-mode grant onto exec mode when the URL sets nothing", () => {
+  it("maps v1 code-mode groups onto exec mode when no v2 setting is present", () => {
     const config = resolveSessionConfig({
-      selectedGroups: ["code-mode-mapi", "knock-agent", "debug", "documentation"],
-      mapiAccessMode: "read",
+      mcpConfig: {
+        groups: ["code-mode-mapi", "knock-agent", "debug", "documentation"],
+        mapi: "read",
+      },
     });
     expect(config).toMatchObject({
       mode: "exec",
       readonly: true,
-      source: "v1_grant",
+      source: "v1_groups",
       keepEvenIfReadonly: [
         "start_agent_session",
         "analytics_query",
@@ -147,8 +151,8 @@ describe("resolveSessionConfig", () => {
     expect(config.toolsets).not.toContain("recipients");
   });
 
-  it("treats v1 code mode without an access mode as read and write", () => {
-    expect(resolveSessionConfig({ selectedGroups: ["code-mode-mapi"] })).toMatchObject({
+  it("treats v1 code mode without mapi=read as read and write", () => {
+    expect(resolveSessionConfig({ mcpConfig: { groups: ["code-mode-mapi"] } })).toMatchObject({
       readonly: false,
       mode: "exec",
     });
@@ -156,7 +160,7 @@ describe("resolveSessionConfig", () => {
 
   it("maps v1 toolkit groups onto tools mode", () => {
     expect(
-      resolveSessionConfig({ selectedGroups: ["manage-data", "documentation"] }),
+      resolveSessionConfig({ mcpConfig: { groups: ["manage-data", "documentation"] } }),
     ).toMatchObject({
       toolsets: ["recipients", "docs"],
       readonly: false,
@@ -164,17 +168,28 @@ describe("resolveSessionConfig", () => {
     });
   });
 
-  it("lets any URL parameter replace a v1 selection", () => {
+  it("lets any v2 parameter replace v1 groups", () => {
     expect(
-      resolveSessionConfig({ selectedGroups: ["code-mode-mapi"], mcpConfig: { readonly: true } }),
+      resolveSessionConfig({ mcpConfig: { groups: ["code-mode-mapi"], readonly: true } }),
     ).toMatchObject({ source: "url", toolsets: DEFAULT_TOOLSETS, mode: "exec", readonly: true });
   });
 
-  it("ignores stale tool groups on service-token sessions", () => {
-    expect(
-      resolveSessionConfig({ authKind: "service_token", selectedGroups: ["code-mode-mapi"] })
-        .source,
-    ).toBe("default");
+  it("falls back to the defaults when no v1 group is known", () => {
+    expect(resolveSessionConfig({ mcpConfig: { groups: ["nope"] } })).toMatchObject({
+      source: "default",
+      toolsets: DEFAULT_TOOLSETS,
+    });
+  });
+
+  it("makes a read-only grant's session read-only, whatever the URL says", () => {
+    for (const mcpConfig of [{}, { readonly: false }, { groups: ["manage-resources"] }]) {
+      expect(resolveSessionConfig({ mcpConfig, readOnlyTools: true })).toMatchObject({
+        readonly: true,
+        readOnlyGrant: true,
+        keepEvenIfReadonly: ["start_agent_session", "get_agent_session", "stop_agent_session"],
+      });
+    }
+    expect(resolveSessionConfig({}).readOnlyGrant).toBe(false);
   });
 });
 
@@ -193,6 +208,7 @@ describe("selectTools", () => {
     splitWrites: false,
     mode: "tools",
     keepEvenIfReadonly: [],
+    readOnlyGrant: false,
     source: "url",
     warnings: [],
     ...overrides,

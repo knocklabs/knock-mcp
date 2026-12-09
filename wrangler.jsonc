@@ -41,7 +41,13 @@
     "KNOCK_AUTH_URL": "https://signin.knock.app",
     "INFRA_ENV": "production",
     "KNOCK_CONTROL_URL": "https://control.knock.app",
+    "KNOCK_EU1_CONTROL_URL": "https://control.eu.knock.app",
     "KNOCK_API_URL": "https://api.knock.app",
+    "KNOCK_EU1_API_URL": "https://api.eu.knock.app",
+    "KNOCK_DASHBOARD_URL": "https://dashboard.knock.app",
+    "KNOCK_EU1_DASHBOARD_URL": "https://dashboard.eu.knock.app",
+    "KNOCK_SERVED_SITES": "us1",
+    "MCP_ORIGIN": "https://mcp.knock.app",
     "POSTHOG_HOST": "https://us.i.posthog.com"
   },
   "observability": {
@@ -61,11 +67,6 @@
         "mode": "targeted",
         "region": "aws:eu-central-1"
       },
-      "worker_loaders": [
-        {
-          "binding": "LOADER"
-        }
-      ],
       "durable_objects": {
         "bindings": [
           {
@@ -92,6 +93,10 @@
         "INFRA_ENV": "production",
         "KNOCK_CONTROL_URL": "https://control.knock.app",
         "KNOCK_EU1_CONTROL_URL": "https://control.eu.knock.app",
+        "KNOCK_API_URL": "https://api.knock.app",
+        "KNOCK_EU1_API_URL": "https://api.eu.knock.app",
+        "KNOCK_DASHBOARD_URL": "https://dashboard.knock.app",
+        "KNOCK_EU1_DASHBOARD_URL": "https://dashboard.eu.knock.app",
         "KNOCK_SERVED_SITES": "eu1",
         "MCP_ORIGIN": "https://mcp.eu.knock.app",
         "POSTHOG_HOST": "https://eu.i.posthog.com"
@@ -102,11 +107,6 @@
     // every site itself, so it has no KNOCK_SERVED_SITES or EU1_MCP binding.
     "dev": {
       "name": "knock-mcp-dev",
-      "worker_loaders": [
-        {
-          "binding": "LOADER"
-        }
-      ],
       "durable_objects": {
         "bindings": [
           {
@@ -134,6 +134,10 @@
         "INFRA_ENV": "development",
         "KNOCK_CONTROL_URL": "https://control.knock-dev.app",
         "KNOCK_EU1_CONTROL_URL": "https://control.eu.knock-dev.app",
+        "KNOCK_API_URL": "https://api.knock-dev.app",
+        "KNOCK_EU1_API_URL": "https://api.eu.knock-dev.app",
+        "KNOCK_DASHBOARD_URL": "https://dashboard.knock-dev.app",
+        "KNOCK_EU1_DASHBOARD_URL": "https://dashboard.eu.knock-dev.app",
         "MCP_ORIGIN": "https://mcp.knock-dev.app",
         "POSTHOG_HOST": "https://us.i.posthog.com"
       }

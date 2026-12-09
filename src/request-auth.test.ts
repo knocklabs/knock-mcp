@@ -14,8 +14,8 @@ const env = {
   OAUTH_KV: { get: async () => null, put: async () => {} },
 } as unknown as Env;
 
-const request = (authorization?: string, query = "") =>
-  new Request(`https://mcp.knock.test/mcp${query}`, {
+const request = (authorization?: string) =>
+  new Request("https://mcp.knock.test/mcp", {
     method: "POST",
     headers: authorization ? { Authorization: authorization } : {},
   });
@@ -40,7 +40,7 @@ describe("authenticateMcpRequest", () => {
     expect(verifyAuthKitToken).not.toHaveBeenCalled();
   });
 
-  it("builds OAuth props from a verified AuthKit token and the URL's tool groups", async () => {
+  it("builds OAuth props from a verified AuthKit token", async () => {
     vi.mocked(verifyAuthKitToken).mockResolvedValue({
       userId: "user_1",
       clientId: "client_claude",
@@ -49,26 +49,23 @@ describe("authenticateMcpRequest", () => {
       grant: FULL_GRANT,
     });
 
-    const props = await authenticateMcpRequest(
-      request("Bearer authkit-jwt", "?groups=debug"),
-      env,
-      RESOURCE,
-    );
+    const props = await authenticateMcpRequest(request("Bearer authkit-jwt"), env, RESOURCE);
 
     expect(verifyAuthKitToken).toHaveBeenCalledWith("authkit-jwt", {
       authUrl: "https://signin.knock.test",
       resource: RESOURCE,
     });
-    expect(props).toMatchObject({
+    expect(props).toEqual({
       authKind: "oauth",
       subjectToken: "authkit-jwt",
       clientId: "client_claude",
       site: "eu1",
-      selectedGroups: ["debug"],
+      userId: "user_1",
+      email: "dev@example.com",
     });
   });
 
-  it("narrows a read-only session's tools", async () => {
+  it("marks a read-only grant's session read-only", async () => {
     vi.mocked(verifyAuthKitToken).mockResolvedValue({
       userId: "user_1",
       clientId: "client_claude",
@@ -78,7 +75,7 @@ describe("authenticateMcpRequest", () => {
 
     const props = await authenticateMcpRequest(request("Bearer authkit-jwt"), env, RESOURCE);
 
-    expect(props?.mapiAccessMode).toBe("read");
+    expect(props?.readOnlyTools).toBe(true);
   });
 
   it("returns null when the AuthKit token does not verify", async () => {

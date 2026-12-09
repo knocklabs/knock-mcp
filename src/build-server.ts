@@ -12,7 +12,11 @@ import { accountSlugLookup } from "./http/dashboard-links";
 import { IsolateCache } from "./http/isolate-cache";
 import { sendRequest, type ExecutorContext } from "./http/executor";
 import { buildKnockMcpClientHeaders } from "./knock-client-user-agent";
-import { getKnockApiBaseUrl, getKnockControlBaseUrl } from "./knock-control-url";
+import {
+  getKnockApiBaseUrl,
+  getKnockControlBaseUrl,
+  getKnockDashboardBaseUrl,
+} from "./knock-control-url";
 import { KNOCK_MCP_SERVER_VERSION } from "./mcp-server-version";
 import { getRegistry, type JsonSchema, type Registry, type RegisteredTool } from "./registry";
 import { resolveSessionConfig, selectTools, type SessionConfig } from "./session-config";
@@ -38,7 +42,7 @@ export interface SessionTools {
   handwritten: Set<string>;
 }
 
-/** Works out which tools a session gets from its props (URL settings or a v1 grant). */
+/** Works out which tools a session gets from its props (URL settings and its consent grant). */
 function resolveSessionTools(props: Props, registry: Registry = getRegistry()): SessionTools {
   const config = resolveSessionConfig(props);
   const handwritten = HANDWRITTEN_TOOLS.map((tool) => ({ ...tool, generated: undefined }));
@@ -78,11 +82,6 @@ function withAgentPolling(handwritten: Set<string>, config: SessionConfig): Set<
   return handwritten;
 }
 
-/** KNOCK_DASHBOARD_URL without trailing slashes; undefined when links are off. */
-function dashboardBase(env: Env): string | undefined {
-  return env.KNOCK_DASHBOARD_URL?.replace(/\/+$/, "") || undefined;
-}
-
 /** What an isolate keeps between requests, each value under the credential it belongs to. */
 export interface IsolateCaches {
   apiKeys: IsolateCache<string>;
@@ -97,7 +96,7 @@ const isolateCaches = createIsolateCaches();
 
 function createExecutor(env: Env, props: Props, caches: IsolateCaches): ExecutorContext {
   const ownKey = () => credentialKey(props);
-  const controlBaseUrl = getKnockControlBaseUrl(env);
+  const controlBaseUrl = getKnockControlBaseUrl(env, props.site);
   const clientHeaders = buildKnockMcpClientHeaders(props.clientApplication);
   const mapiHeaders = async () => ({
     ...clientHeaders,
@@ -106,7 +105,7 @@ function createExecutor(env: Env, props: Props, caches: IsolateCaches): Executor
   });
   const executor: ExecutorContext = {
     controlBaseUrl,
-    apiBaseUrl: getKnockApiBaseUrl(env),
+    apiBaseUrl: getKnockApiBaseUrl(env, props.site),
     mapiHeaders,
     clientHeaders,
     apiKeys: new ApiKeyCache({
@@ -119,7 +118,7 @@ function createExecutor(env: Env, props: Props, caches: IsolateCaches): Executor
       caller: () => confirmationCaller(props),
     }),
   };
-  const dashboardUrl = dashboardBase(env);
+  const dashboardUrl = getKnockDashboardBaseUrl(env, props.site);
   if (dashboardUrl) {
     const known = props.accountSlug;
     executor.dashboard = {
@@ -192,7 +191,7 @@ export function buildKnockServer(input: {
           execOnlyHidden: session.execOnlyHidden,
           execTools,
           learn: session.handwritten.has("learn"),
-          dashboardLinks: Boolean(dashboardBase(env)),
+          dashboardLinks: Boolean(getKnockDashboardBaseUrl(env, props.site)),
         }),
       },
     ),
