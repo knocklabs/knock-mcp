@@ -1,11 +1,16 @@
-import type { McpServer, ServerContext } from "@modelcontextprotocol/server";
+import type { CallToolResult, McpServer, ServerContext } from "@modelcontextprotocol/server";
 import * as Sentry from "@sentry/cloudflare";
 import { z } from "zod";
 
 import { keepAlive } from "../keep-alive";
 import type { Props } from "../types";
 import { createStartStreamBudgetController } from "./abort";
-import { runKnockAgentTool, stopAgentMcpToolResponse } from "./mcp-response";
+import { toAgentNetworkError } from "./errors";
+import {
+  runKnockAgentTool,
+  stopAgentMcpToolResponse,
+  toAgentMcpToolResponse,
+} from "./mcp-response";
 import { knockAgentProgressHandler } from "./progress";
 import {
   DEFAULT_START_STREAM_BUDGET_MS,
@@ -13,7 +18,14 @@ import {
   startAgentRun,
   streamAgentSessionOnce,
 } from "./stream";
+import {
+  clientSupportsTasks,
+  createTaskResult,
+  registerAgentTaskHandlers,
+  TASK_START_BUDGET_MS,
+} from "./tasks";
 import { MAX_AGENT_PROMPT_CHARS } from "./validation";
+import { Result } from "better-result";
 
 const START_KNOCK_AGENT_DESCRIPTION = `Use Knock's hosted agent to create and update workflows, broadcasts, guides, email layouts, partials, and translations.
 
@@ -127,20 +139,29 @@ export function registerKnockAgentTools(
       ? (server.registerTool as (...args: unknown[]) => unknown).call(server, name, ...rest)
       : undefined) as typeof server.registerTool;
 
-  /** Starts a run and waits for it within the start budget (start_agent_session, analytics_query). */
+  /**
+   * Starts a run and waits for it within the start budget (start_agent_session, analytics_query).
+   * A client with the Tasks extension gets a task after a short wait instead, and follows the run
+   * with tasks/get; others get Status: running after the full budget and poll get_agent_session.
+   */
   const startRun = async (
     run: { prompt: string; sessionId?: string; environment?: string },
     ctx: ServerContext,
   ) => {
+    const asTask = clientSupportsTasks(ctx);
+    const createdAt = new Date();
     const {
       controller,
       getAbortReason,
       clear: clearBudget,
-    } = createStartStreamBudgetController(DEFAULT_START_STREAM_BUDGET_MS, cancelSignal(ctx));
+    } = createStartStreamBudgetController(
+      asTask ? TASK_START_BUDGET_MS : DEFAULT_START_STREAM_BUDGET_MS,
+      cancelSignal(ctx),
+    );
     try {
       // Kept alive so that a cancelled call still gets to stop its run.
-      return await keepAlive(
-        runKnockAgentTool(() =>
+      const result = await keepAlive(
+        Result.tryPromise(() =>
           startAgentRun({
             env,
             props,
@@ -151,6 +172,16 @@ export function registerKnockAgentTools(
           }),
         ),
       );
+      if (Result.isError(result)) {
+        return toAgentMcpToolResponse(Result.err(toAgentNetworkError(result.error)));
+      }
+      const outcome = result.value;
+      if (asTask && Result.isOk(outcome) && outcome.value.status === "running") {
+        // The SDK types tools/call results as CallToolResult, and adds an empty `content` to this
+        // one on the way out; clients tell a task apart by its resultType.
+        return createTaskResult(outcome.value, createdAt) as unknown as CallToolResult;
+      }
+      return toAgentMcpToolResponse(outcome);
     } finally {
       clearBudget();
     }
@@ -285,4 +316,8 @@ export function registerKnockAgentTools(
       );
     },
   );
+
+  if (names.has("start_agent_session") || names.has("analytics_query")) {
+    registerAgentTaskHandlers(server, env, props);
+  }
 }
