@@ -3,12 +3,10 @@ import * as Sentry from "@sentry/cloudflare";
 import { z } from "zod";
 
 import { executeTool, type ExecutorContext } from "../http/executor";
-import { pruneDefs } from "../overrides/schema";
 import type { JsonSchema, RegisteredTool } from "../registry";
 import { queryWords, resolveName } from "./names";
+import { describeField, describeTool, EXEC_LOOKUP, kind } from "./schema-lookup";
 
-/** Schemas up to this size come back whole from `info` / `schema`; larger ones are summarised. */
-const EXEC_SCHEMA_CHAR_LIMIT = 48_000;
 const SEARCH_LIMIT = 15;
 /** A pattern can match a whole family of tools, so it shows more before cutting off. */
 const PATTERN_SEARCH_LIMIT = 50;
@@ -44,11 +42,6 @@ function text(value: unknown): CallToolResult {
 
 function error(message: string): CallToolResult {
   return { content: [{ type: "text", text: message }], isError: true };
-}
-
-function kind(tool: RegisteredTool): string {
-  if (tool.annotations.readOnlyHint) return "read";
-  return tool.annotations.destructiveHint ? "write, destructive" : "write";
 }
 
 /**
@@ -122,150 +115,6 @@ function searchTools(tools: RegisteredTool[], query: string): RegisteredTool[] {
   return scored.slice(0, SEARCH_LIMIT).map((entry) => entry.tool);
 }
 
-function deref(node: unknown, root: JsonSchema): unknown {
-  let current = node;
-  const seen = new Set<string>();
-  while (
-    isNode(current) &&
-    typeof current.$ref === "string" &&
-    current.$ref.startsWith("#/$defs/")
-  ) {
-    const name = current.$ref.slice("#/$defs/".length);
-    if (seen.has(name)) break;
-    seen.add(name);
-    current = isNode(root.$defs) ? root.$defs[name] : undefined;
-  }
-  return current;
-}
-
-function describeType(node: unknown, root: JsonSchema): string {
-  const resolved = deref(node, root);
-  if (!isNode(resolved)) return "any";
-  if (Array.isArray(resolved.enum))
-    return `one of ${resolved.enum.map((v) => JSON.stringify(v)).join(", ")}`;
-  const variants = (resolved.anyOf ?? resolved.oneOf) as unknown[] | undefined;
-  if (Array.isArray(variants)) return variants.map((v) => describeType(v, root)).join(" | ");
-  if (Array.isArray(resolved.allOf) && resolved.allOf.length === 1)
-    return describeType(resolved.allOf[0], root);
-  const type = Array.isArray(resolved.type)
-    ? resolved.type.join(" | ")
-    : String(resolved.type ?? "object");
-  if (type === "array") return `array of ${describeType(resolved.items, root)}`;
-  return type;
-}
-
-function isComplex(node: unknown, root: JsonSchema): boolean {
-  const resolved = deref(node, root);
-  if (!isNode(resolved)) return false;
-  return Boolean(
-    resolved.properties || resolved.items || resolved.anyOf || resolved.oneOf || resolved.allOf,
-  );
-}
-
-/** A drill-down hint for a field the summary doesn't expand. */
-function next(toolName: string, field: string): string {
-  return `DO NOT GUESS this shape. Run exec with command "schema", tool "${toolName}", field "${field}".`;
-}
-
-function refName(node: unknown): string | undefined {
-  return isNode(node) && typeof node.$ref === "string" && node.$ref.startsWith("#/$defs/")
-    ? node.$ref.slice("#/$defs/".length)
-    : undefined;
-}
-
-/**
- * A compact view of a schema too big to return whole: an object's fields,
- * an array's items or a union's variants, each complex part with a hint
- * naming the field (or `$defs.<Name>`) to ask for next.
- */
-function summarise(node: unknown, root: JsonSchema, toolName: string, path: string): Node {
-  const resolved = deref(node, root);
-  if (!isNode(resolved)) return { type: describeType(node, root) };
-  const prefix = path ? `${path}.` : "";
-
-  const variants = (resolved.anyOf ?? resolved.oneOf) as unknown[] | undefined;
-  if (Array.isArray(variants) && !isNode(resolved.properties)) {
-    return {
-      one_of: variants.map((variant) => {
-        const name = refName(variant);
-        const target = deref(variant, root);
-        const description =
-          isNode(target) && typeof target.description === "string" ? target.description : undefined;
-        return {
-          ...(name ? { def: name } : { type: describeType(variant, root) }),
-          ...(description ? { description: truncate(description) } : {}),
-          ...(name && isComplex(variant, root) ? { next: next(toolName, `$defs.${name}`) } : {}),
-        };
-      }),
-    };
-  }
-
-  if (resolved.items !== undefined && !isNode(resolved.properties)) {
-    return { type: "array", items: summarise(resolved.items, root, toolName, path) };
-  }
-
-  const properties = isNode(resolved.properties) ? resolved.properties : {};
-  const required = new Set(Array.isArray(resolved.required) ? (resolved.required as string[]) : []);
-  const fields: Node = {};
-  for (const [name, schema] of Object.entries(properties)) {
-    const target = deref(schema, root);
-    const field: Node = { type: describeType(schema, root), required: required.has(name) };
-    const description =
-      isNode(schema) && typeof schema.description === "string"
-        ? schema.description
-        : isNode(target) && typeof target.description === "string"
-          ? target.description
-          : undefined;
-    if (description) field.description = truncate(description);
-    if (isComplex(schema, root)) field.next = next(toolName, `${prefix}${name}`);
-    fields[name] = field;
-  }
-  return { summarised: true, fields };
-}
-
-function truncate(value: string): string {
-  return value.length > 300 ? `${value.slice(0, 300)}…` : value;
-}
-
-/**
- * Finds the subschema at a dot path (`workflow.steps`), stepping through refs,
- * arrays and unions. `$defs.<Name>` starts from a named definition.
- */
-function resolveField(root: JsonSchema, path: string): unknown {
-  const segments = path.split(".").filter(Boolean);
-  let node: unknown = root;
-  if (segments[0] === "$defs") {
-    node = isNode(root.$defs) ? root.$defs[segments[1] ?? ""] : undefined;
-    segments.splice(0, 2);
-  }
-  for (const segment of segments) {
-    if (node === undefined) return undefined;
-    node = findProperty(node, segment, root);
-  }
-  return node;
-}
-
-function findProperty(node: unknown, name: string, root: JsonSchema): unknown {
-  const resolved = deref(node, root);
-  if (!isNode(resolved)) return undefined;
-  if (isNode(resolved.properties) && name in resolved.properties) return resolved.properties[name];
-  if (resolved.items !== undefined) return findProperty(resolved.items, name, root);
-  for (const key of ["allOf", "anyOf", "oneOf"]) {
-    const variants = resolved[key];
-    if (!Array.isArray(variants)) continue;
-    for (const variant of variants) {
-      const found = findProperty(variant, name, root);
-      if (found !== undefined) return found;
-    }
-  }
-  return undefined;
-}
-
-function schemaWithDefs(node: unknown, root: JsonSchema): JsonSchema {
-  const base = isNode(node) ? node : {};
-  return pruneDefs({ ...base, $defs: root.$defs });
-}
-
 /** The exec tools a session registers: one `exec`, or `exec_read` (+ `exec_write`) when split. */
 export function execToolNames(split: boolean, canWrite: boolean): string[] {
   if (!split) return ["exec"];
@@ -276,30 +125,6 @@ export function execToolNames(split: boolean, canWrite: boolean): string[] {
 export function execToolFor(tool: RegisteredTool, split: boolean): string {
   if (!split) return "exec";
   return tool.annotations.readOnlyHint ? "exec_read" : "exec_write";
-}
-
-function info(tool: RegisteredTool, split: boolean): unknown {
-  const schema = tool.inputSchema;
-  const whole = JSON.stringify(schema).length <= EXEC_SCHEMA_CHAR_LIMIT;
-  return {
-    name: tool.name,
-    title: tool.title,
-    description: tool.description,
-    toolset: tool.toolset,
-    kind: kind(tool),
-    call_with: execToolFor(tool, split),
-    input_schema: whole ? schema : summarise(schema, schema, tool.name, ""),
-  };
-}
-
-function schemaOf(tool: RegisteredTool, field: string): unknown {
-  const root = tool.inputSchema;
-  const node = resolveField(root, field);
-  if (node === undefined) return undefined;
-  const withDefs = schemaWithDefs(node, root);
-  if (JSON.stringify(withDefs).length <= EXEC_SCHEMA_CHAR_LIMIT)
-    return { tool: tool.name, field, schema: withDefs };
-  return { tool: tool.name, field, schema: summarise(node, root, tool.name, field) };
 }
 
 export interface ExecToolsConfig {
@@ -384,11 +209,14 @@ export function registerExecTools(server: McpServer, config: ExecToolsConfig): v
             `No tool named ${input.tool} on this connection. Run search to find one.`,
         );
 
-      if (input.command === "info") return text(info(tool, config.split));
+      if (input.command === "info")
+        return text(
+          describeTool(tool, EXEC_LOOKUP, { call_with: execToolFor(tool, config.split) }),
+        );
 
       if (input.command === "schema") {
         if (!input.field) return error('schema needs a field, e.g. "workflow.steps".');
-        const result = schemaOf(tool, input.field);
+        const result = describeField(tool, input.field, EXEC_LOOKUP);
         if (result === undefined)
           return error(`${tool.name} has no field ${input.field}. Run info to see its fields.`);
         return text(result);

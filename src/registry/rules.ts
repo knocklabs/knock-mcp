@@ -1,4 +1,5 @@
 import { HANDWRITTEN_TOOLS } from "../tools/handwritten";
+import { SCHEMA_LOOKUP_TOOL } from "./summarize";
 
 /**
  * Claude web and desktop drop any tool whose input schema reaches this many
@@ -16,6 +17,7 @@ export const HANDWRITTEN_TOOL_NAMES = [
   "exec",
   "exec_read",
   "exec_write",
+  SCHEMA_LOOKUP_TOOL,
 ];
 
 export function assertToolName(name: string, where: string): void {

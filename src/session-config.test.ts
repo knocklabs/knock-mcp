@@ -69,17 +69,17 @@ describe("parseUrlConfig split_writes", () => {
 });
 
 describe("resolveSessionConfig", () => {
-  it("defaults to every toolset in exec mode with writes on", () => {
+  it("defaults to every toolset listed in tools mode with writes on", () => {
     expect(resolveSessionConfig({})).toMatchObject({
       toolsets: DEFAULT_TOOLSETS,
       readonly: false,
-      mode: "exec",
+      mode: "tools",
       source: "default",
       warnings: [],
     });
   });
 
-  it("lists tools individually when the URL names toolsets or tools, unless it sets mode", () => {
+  it("lists tools individually unless the URL sets mode=exec", () => {
     expect(resolveSessionConfig({ mcpConfig: { toolsets: ["workflows"] } })).toMatchObject({
       toolsets: ["workflows"],
       mode: "tools",
@@ -92,18 +92,22 @@ describe("resolveSessionConfig", () => {
     expect(
       resolveSessionConfig({ mcpConfig: { toolsets: ["workflows"], mode: "exec" } }).mode,
     ).toBe("exec");
-    expect(resolveSessionConfig({ mcpConfig: { mode: "tools" } })).toMatchObject({
+    expect(resolveSessionConfig({ mcpConfig: { mode: "exec" } })).toMatchObject({
       toolsets: DEFAULT_TOOLSETS,
-      mode: "tools",
+      mode: "exec",
     });
-    expect(resolveSessionConfig({ mcpConfig: { readonly: true } }).mode).toBe("exec");
+    expect(resolveSessionConfig({ mcpConfig: { readonly: true } }).mode).toBe("tools");
   });
 
   it("splits exec into read and write tools only when asked, and only in exec mode", () => {
     expect(resolveSessionConfig({}).splitWrites).toBe(false);
-    expect(resolveSessionConfig({ mcpConfig: { splitWrites: true } }).splitWrites).toBe(true);
+    // split_writes on its own asks for exec mode, the only place it means anything.
+    expect(resolveSessionConfig({ mcpConfig: { splitWrites: true } })).toMatchObject({
+      mode: "exec",
+      splitWrites: true,
+    });
     const tools = resolveSessionConfig({
-      mcpConfig: { toolsets: ["workflows"], splitWrites: true },
+      mcpConfig: { toolsets: ["workflows"], mode: "tools", splitWrites: true },
     });
     expect(tools.splitWrites).toBe(false);
     expect(tools.warnings).toContain("Ignored split_writes: it only applies in exec mode");
@@ -171,7 +175,7 @@ describe("resolveSessionConfig", () => {
   it("lets any v2 parameter replace v1 groups", () => {
     expect(
       resolveSessionConfig({ mcpConfig: { groups: ["code-mode-mapi"], readonly: true } }),
-    ).toMatchObject({ source: "url", toolsets: DEFAULT_TOOLSETS, mode: "exec", readonly: true });
+    ).toMatchObject({ source: "url", toolsets: DEFAULT_TOOLSETS, mode: "tools", readonly: true });
   });
 
   it("falls back to the defaults when no v1 group is known", () => {

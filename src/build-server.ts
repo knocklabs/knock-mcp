@@ -25,6 +25,7 @@ import { confirmationCaller, credentialKey, resolveKnockAccessToken } from "./se
 import { registerDocsTools } from "./tools/docs";
 import { execToolNames, registerExecTools } from "./tools/exec";
 import { registerLearnResources, registerLearnTool } from "./tools/learn";
+import { registerSchemaLookupTool } from "./tools/schema-lookup";
 import { advertiseJsonSchemas, registerGeneratedTools } from "./tools/generated";
 import { HANDWRITTEN_TOOLS } from "./tools/handwritten";
 import { installRedirects, whereIsMessage } from "./tools/redirects";
@@ -170,6 +171,8 @@ export function buildKnockServer(input: {
     config.mode === "exec" && selected.length
       ? execToolNames(config.splitWrites, execCanWrite)
       : [];
+  // Tools mode lists summarized schemas for a few large tools; get_tool_schema serves them whole.
+  const schemaLookup = listed.some((t) => t.summarizedFields?.length);
 
   Sentry.setTag("knock.mode", config.mode);
   Sentry.setTag("knock.config_source", config.source);
@@ -190,6 +193,7 @@ export function buildKnockServer(input: {
           listed,
           execOnlyHidden: session.execOnlyHidden,
           execTools,
+          schemaLookup,
           learn: session.handwritten.has("learn"),
           dashboardLinks: Boolean(getKnockDashboardBaseUrl(env, props.site)),
         }),
@@ -215,6 +219,7 @@ export function buildKnockServer(input: {
     }
   } else {
     registerGeneratedTools(server, listed, executor);
+    if (schemaLookup) registerSchemaLookupTool(server, listed);
   }
 
   if (session.handwritten.has("search_documentation")) registerDocsTools(server);

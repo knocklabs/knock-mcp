@@ -5,8 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ANALYTICS_PROMPT_PREFIX } from "./agent/knock-agent-tools";
 import { buildKnockServer, createIsolateCaches } from "./build-server";
 import { skills } from "./generated/skills";
-import { DEFAULT_SESSION_TOKEN_BUDGET, DEFAULT_TOOLSETS } from "./overrides/toolsets";
-import { getRegistry } from "./registry";
+import {
+  DEFAULT_SESSION_TOKEN_BUDGET,
+  DEFAULT_TOOLSETS,
+  EXEC_SESSION_TOKEN_BUDGET,
+} from "./overrides/toolsets";
+import { fullInputSchema, getRegistry } from "./registry";
 import type { Props } from "./types";
 
 const env = {
@@ -24,8 +28,11 @@ const serviceTokenProps = (extra: Partial<Props> = {}): Props => ({
   ...extra,
 });
 
-/** A session whose URL sets nothing: every toolset, in exec mode. */
+/** A session whose URL sets nothing: every tool, listed. */
 const defaultProps = (): Props => serviceTokenProps({ mcpConfig: undefined });
+
+/** Every toolset through one exec tool (mode=exec). */
+const execProps = (): Props => serviceTokenProps({ mcpConfig: { mode: "exec" } });
 
 async function connect(props: Props, serverEnv: Env = env) {
   const { server, session } = buildKnockServer({
@@ -70,14 +77,83 @@ afterEach(() => {
 });
 
 describe("tools mode", () => {
-  it("gives a session with no URL settings every toolset through exec, inside the token budget", async () => {
-    const { client, session } = await connect(defaultProps());
+  it("lists every tool for a session with no URL settings, inside the token budget", async () => {
+    const { client, session, instructions } = await connect(defaultProps());
     const { tools } = await client.listTools();
     expect(Math.round(JSON.stringify(tools).length / 4)).toBeLessThan(DEFAULT_SESSION_TOKEN_BUDGET);
+    expect(session.config).toMatchObject({ mode: "tools", toolsets: DEFAULT_TOOLSETS });
+    const names = tools.map((t) => t.name);
+    expect(names).toEqual(expect.arrayContaining(["list_workflows", "get_tool_schema", "learn"]));
+    expect(names).not.toContain("exec");
+    expect(names).toHaveLength(session.listed.length + session.handwritten.size + 2);
+    // A bare URL lists everything on purpose, so the instructions don't nag about it.
+    expect(instructions).not.toContain("Consider mode=exec");
+  });
+
+  it("summarizes large fields, serves them through get_tool_schema, and checks calls against the full schema", async () => {
+    respond = () => Response.json({ workflow: { key: "welcome" } });
+    const { client, instructions } = await connect(serviceTokenProps());
+    const { tools } = await client.listTools();
+    expect(instructions).toContain("get_tool_schema");
+
+    const upsert = tools.find((t) => t.name === "upsert_workflow")!;
+    const workflow = (upsert.inputSchema.properties as Record<string, Record<string, unknown>>)
+      .workflow as { properties: Record<string, { description: string; $ref?: string }> };
+    const triggers = workflow.properties.trigger_events;
+    expect(triggers.description).toContain(
+      'call get_tool_schema with {"tool": "upsert_workflow", "field": "workflow.trigger_events"}',
+    );
+    expect(triggers.$ref).toBeUndefined();
+
+    const field = JSON.parse(
+      text(
+        await client.callTool({
+          name: "get_tool_schema",
+          arguments: { tool: "upsert_workflow", field: "workflow.trigger_events" },
+        }),
+      ),
+    );
+    expect(field).toMatchObject({ tool: "upsert_workflow", field: "workflow.trigger_events" });
+    expect(JSON.stringify(field.schema)).toContain("AudienceTrigger");
+
+    const definition = JSON.parse(
+      text(
+        await client.callTool({
+          name: "get_tool_schema",
+          arguments: { tool: "upsert_workflow", definition: "AudienceTrigger" },
+        }),
+      ),
+    );
+    expect(definition.schema).toMatchObject({ type: "object" });
+
+    const missing = (await client.callTool({
+      name: "get_tool_schema",
+      arguments: { tool: "upsert_workflow", field: "workflow.nope" },
+    })) as CallToolResult;
+    expect(missing.isError).toBe(true);
+
+    // The summarized field is still validated against its full shape.
+    const invalid = (await client.callTool({
+      name: "upsert_workflow",
+      arguments: {
+        workflow_key: "welcome",
+        workflow: { name: "Welcome", steps: [], trigger_events: [{ type: "not_a_trigger" }] },
+      },
+    })) as CallToolResult;
+    expect(invalid.isError).toBe(true);
+    expect(text(invalid)).toContain("Invalid arguments for upsert_workflow");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("keeps a mode=exec session's tools/list small, and finds tools through exec", async () => {
+    const { client, session } = await connect(execProps());
+    const { tools } = await client.listTools();
+    expect(Math.round(JSON.stringify(tools).length / 4)).toBeLessThan(EXEC_SESSION_TOKEN_BUDGET);
     expect(session.config).toMatchObject({ mode: "exec", toolsets: DEFAULT_TOOLSETS });
     const names = tools.map((t) => t.name);
     expect(names).toEqual(expect.arrayContaining(["exec"]));
     expect(names).not.toContain("list_workflows");
+    expect(names).not.toContain("get_tool_schema");
 
     const search = text(
       await client.callTool({
@@ -432,7 +508,10 @@ describe("exec mode", () => {
         }),
       ),
     );
-    expect(info.input_schema).toEqual(getRegistry().byName.get("upsert_workflow")?.inputSchema);
+    // exec serves the full schema: the trimmed one, not tools mode's summary of it.
+    expect(info.input_schema).toEqual(
+      fullInputSchema(getRegistry().byName.get("upsert_workflow")!),
+    );
     expect(info.input_schema.$defs.WorkflowStep.description).toContain(
       'learn with topic "workflows"',
     );
@@ -453,9 +532,9 @@ describe("exec mode", () => {
     expect(calls).toHaveLength(0);
   });
 
-  it("registers one exec tool by default that reads and writes", async () => {
+  it("registers one exec tool for mode=exec that reads and writes", async () => {
     respond = () => Response.json({ workflow: { key: "welcome" } });
-    const { client, instructions } = await connect(defaultProps());
+    const { client, instructions } = await connect(execProps());
     const tools = (await client.listTools()).tools;
     const exec = tools.find((t) => t.name === "exec");
     expect(tools.map((t) => t.name)).not.toContain("exec_read");
@@ -969,7 +1048,7 @@ describe("tool names", () => {
   });
 
   it("lists every tool name by toolset, and searches by regex", async () => {
-    const { client } = await connect(defaultProps());
+    const { client } = await connect(execProps());
     const exec = async (args: Record<string, unknown>) =>
       text(await client.callTool({ name: "exec", arguments: args }));
 
@@ -995,7 +1074,7 @@ describe("tool names", () => {
   });
 
   it("only suggests exec tools the session has", async () => {
-    const single = await connect(defaultProps());
+    const single = await connect(execProps());
     const typo = text(await single.client.callTool({ name: "exec_raed", arguments: {} }));
     expect(typo).toContain("Closest: exec");
     expect(typo).not.toContain("exec_read");
@@ -1018,7 +1097,7 @@ describe("tool names", () => {
 
   it("matches names the same way inside exec", async () => {
     respond = () => Response.json({ entries: [] });
-    const { client } = await connect(defaultProps());
+    const { client } = await connect(execProps());
 
     const ok = (await client.callTool({
       name: "exec",

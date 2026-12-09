@@ -1,23 +1,31 @@
 /**
  * Generates one MCP tool definition per OpenAPI operation.
  *
- *   npm run generate              # regenerate from the committed snapshots in openapi/
- *   npm run generate -- --refresh # fetch fresh specs first, then regenerate
+ *   npm run generate              # fetch the specs and regenerate
  *   npm run generate -- --check   # fail if src/generated differs from what would be generated
  *
- * Output is data only: src/generated/<api>/<tool>.ts plus an index per API.
+ * Output is data only: src/generated/<api>/<tool>.ts plus an index per API,
+ * and the definitions summarized tools share in src/generated/defs.
  * Hand-tuned behaviour (names, descriptions, hints, toolsets, schema trims)
- * lives in src/overrides/ and is applied here, so each generated file is the
- * tool exactly as clients see it.
+ * lives in src/overrides/ and is applied here, then large fields are
+ * summarized (src/registry/summarize.ts), so each generated file is the tool
+ * exactly as clients see it.
  *
- * Generation never touches the network unless --refresh is passed, so the
- * output is deterministic and spec changes show up as reviewable diffs.
+ * The specs are fetched on demand and never committed: only the output is,
+ * so every change clients see, from a spec or an override, is a diff to it.
+ * src/generated/specs.lock.json records each spec's source and hash, and a
+ * run says which specs changed since the last one. Set KNOCK_MAPI_OPENAPI_URL
+ * or KNOCK_API_OPENAPI_URL to generate from another copy (a URL or a local
+ * path, JSON or YAML).
+ *
  * Runs on Node 26 type stripping, with scripts/resolve-ts.mjs resolving the
  * extensionless imports in src/ (see the generate script in package.json).
  */
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parse as parseYaml } from "yaml";
 
 import { apiOverrides, trimApiSchema } from "../src/overrides/api";
 import { mapiOverrides, trimMapiSchema } from "../src/overrides/mapi";
@@ -28,7 +36,14 @@ import {
   INPUT_SCHEMA_CHAR_LIMIT,
   assertToolName,
 } from "../src/registry/rules";
-import type { GeneratedSkill, GeneratedTool, HttpMethod, JsonSchema } from "../src/registry/types";
+import { summarizeSchema } from "../src/registry/summarize";
+import type {
+  GeneratedSkill,
+  GeneratedTool,
+  HttpMethod,
+  JsonSchema,
+  SharedDefs,
+} from "../src/registry/types";
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 type JsonObject = { [key: string]: Json };
@@ -38,6 +53,8 @@ type ApiId = "mapi" | "api";
 interface ApiConfig {
   id: ApiId;
   specUrl: string;
+  /** Points at another copy of the spec: a URL or a local path, JSON or YAML. */
+  specEnvVar: string;
   /** Extra exclusions beyond duplicates and deprecated operations. */
   exclude: Record<string, string>;
   /** Query params never shown to the model. */
@@ -56,6 +73,7 @@ const APIS: ApiConfig[] = [
   {
     id: "mapi",
     specUrl: "https://control.knock.app/v1/openapi",
+    specEnvVar: "KNOCK_MAPI_OPENAPI_URL",
     exclude: {
       exchangeForApiKey: "Returns a secret API key to the model",
       createHeadlessAccount: "Headless-account onboarding, not for agents in an existing account",
@@ -73,6 +91,7 @@ const APIS: ApiConfig[] = [
   {
     id: "api",
     specUrl: "https://api.knock.app/v1/openapi",
+    specEnvVar: "KNOCK_API_OPENAPI_URL",
     exclude: {
       processCensusRpcRequest: "Census RPC endpoint, called by Census rather than by users",
       processHightouchRpcRequest:
@@ -523,14 +542,53 @@ function collectDefs(
   return Object.fromEntries(Object.entries(defs).sort(([a], [b]) => a.localeCompare(b)));
 }
 
-export function readSpec(id: ApiId): SpecReader {
-  return new SpecReader(
-    JSON.parse(readFileSync(join(ROOT, "openapi", `${id}.json`), "utf8")) as JsonObject,
-  );
+export interface SpecLock {
+  source: string;
+  sha256: string;
 }
 
-function readSpecTools(api: ApiConfig): { tools: SpecTool[]; excluded: Excluded[] } {
-  const reader = readSpec(api.id);
+/** Fetches a spec, from its live URL unless the environment points at another copy. */
+export async function loadSpec(
+  api: Pick<ApiConfig, "specUrl" | "specEnvVar">,
+): Promise<{ reader: SpecReader; lock: SpecLock }> {
+  const source = process.env[api.specEnvVar] || api.specUrl;
+  let text: string;
+  if (/^https?:\/\//.test(source)) {
+    const response = await fetch(source, { headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error(`Fetching ${source} failed with ${response.status}`);
+    text = await response.text();
+  } else {
+    text = readFileSync(source, "utf8");
+  }
+  const spec = (
+    text.trimStart().startsWith("{") ? JSON.parse(text) : parseYaml(text)
+  ) as JsonObject;
+  // Hash the parsed spec, so JSON and YAML copies of one spec match.
+  const sha256 = createHash("sha256").update(JSON.stringify(spec)).digest("hex");
+  return { reader: new SpecReader(spec), lock: { source, sha256 } };
+}
+
+const LOCK_FILE = join("src", "generated", "specs.lock.json");
+
+/** Says which specs changed since the last run, from the lock file. */
+function compareLock(locks: Record<ApiId, SpecLock>): void {
+  const path = join(ROOT, LOCK_FILE);
+  const previous = existsSync(path)
+    ? (JSON.parse(readFileSync(path, "utf8")) as Partial<Record<ApiId, SpecLock>>)
+    : {};
+  for (const api of APIS) {
+    const before = previous[api.id];
+    const now = locks[api.id];
+    if (!before) console.log(`${api.id} spec: read from ${now.source} (no earlier lock)`);
+    else if (before.sha256 === now.sha256) console.log(`${api.id} spec: unchanged (${now.source})`);
+    else console.log(`${api.id} spec: CHANGED since the last generate (${now.source})`);
+  }
+}
+
+function readSpecTools(
+  api: ApiConfig,
+  reader: SpecReader,
+): { tools: SpecTool[]; excluded: Excluded[] } {
   const spec = reader.spec;
   const tools: SpecTool[] = [];
   const excluded: Excluded[] = [];
@@ -702,6 +760,44 @@ export function applyOverrides(
   return { tools, excluded };
 }
 
+/**
+ * Summarizes a tool's large fields for tools/list (see src/registry/summarize.ts),
+ * keeping the full schema for tools/call and get_tool_schema. Runs after the
+ * overrides, so it only catches what their trims leave large.
+ */
+export function summarizeTool(tool: GeneratedTool): GeneratedTool {
+  const { schema, summarized } = summarizeSchema(tool.name, tool.inputSchema);
+  if (!summarized.length) return tool;
+  return {
+    ...tool,
+    inputSchema: schema,
+    execOnly: JSON.stringify(schema).length >= INPUT_SCHEMA_CHAR_LIMIT,
+    summarizedFields: summarized,
+    fullInputSchema: tool.inputSchema,
+  };
+}
+
+/**
+ * Moves the `$defs` of summarized tools' full schemas into `defs`, written
+ * once per API, and names the ones each tool uses. Overrides trim per tool,
+ * so two tools can hold different definitions under one name: a tool whose
+ * definitions disagree with ones already shared keeps its own inline.
+ */
+export function shareDefs(tools: GeneratedTool[], api: ApiId, defs: SharedDefs): GeneratedTool[] {
+  return tools.map((tool) => {
+    if (!tool.fullInputSchema) return tool;
+    const { $defs, ...full } = tool.fullInputSchema as { $defs?: Record<string, JsonSchema> };
+    if (!$defs) return tool;
+    const shared = defs[api];
+    const agrees = Object.entries($defs).every(
+      ([name, def]) => !shared[name] || JSON.stringify(shared[name]) === JSON.stringify(def),
+    );
+    if (!agrees) return tool;
+    for (const [name, def] of Object.entries($defs)) shared[name] = def;
+    return { ...tool, fullInputSchema: full, definitions: Object.keys($defs).sort() };
+  });
+}
+
 /** Skill files the learn tool returns whole, so keep each one readable in a single result. */
 // Embedded schemas are compact JSON: the model reads it as well as indented JSON, for fewer tokens.
 const MAX_SKILL_FILE_CHARS = 40_000;
@@ -781,7 +877,7 @@ function parseFrontmatter(
 /**
  * Bundles skills/<name>/ into Agent Skills the learn tool serves: SKILL.md
  * (frontmatter name and description) plus any other files, with schema
- * directives expanded from the committed specs so embedded shapes stay in
+ * directives expanded from the specs so embedded shapes stay in
  * sync with the API.
  */
 export function buildSkills(
@@ -924,15 +1020,20 @@ export function buildSkills(
 type Output = Map<string, string>;
 
 /** Directories generation owns outright: files in them that it didn't render are stale. */
-const OWNED_DIRS = ["mapi", "api"].map((api) => join("src", "generated", api));
+const OWNED_DIRS = ["mapi", "api", "defs"].map((dir) => join("src", "generated", dir));
+/** Owned directories whose files --check compares (defs keeps its definitions a level down). */
+const CHECKED_DIRS = [
+  ...OWNED_DIRS,
+  ...["mapi", "api"].map((api) => join("src", "generated", "defs", api)),
+];
 
 function renderSkills(skills: GeneratedSkill[], out: Output): void {
-  const body = `// Generated by scripts/generate-tools.ts from skills/ and openapi/. Do not edit.\n// Change the SKILL.md files in skills/ instead.\nimport type { GeneratedSkill } from "../registry/types";\n\nexport const skills: GeneratedSkill[] = ${JSON.stringify(skills, null, 2)};\n`;
+  const body = `// Generated by scripts/generate-tools.ts from skills/ and the OpenAPI specs. Do not edit.\n// Change the SKILL.md files in skills/ instead.\nimport type { GeneratedSkill } from "../registry/types";\n\nexport const skills: GeneratedSkill[] = ${JSON.stringify(skills, null, 2)};\n`;
   out.set(join("src", "generated", "skills.ts"), body);
 }
 
 const HEADER = (api: ApiId) =>
-  `// Generated by scripts/generate-tools.ts from openapi/${api}.json and src/overrides/${api}.ts. Do not edit.\n// Change behaviour in src/overrides/ instead.\n`;
+  `// Generated by scripts/generate-tools.ts from the ${api} OpenAPI spec and src/overrides/${api}.ts. Do not edit.\n// Change behaviour in src/overrides/ instead.\n`;
 
 function renderApi(api: ApiId, tools: GeneratedTool[], excluded: Excluded[], out: Output): void {
   const dir = join("src", "generated", api);
@@ -946,6 +1047,30 @@ function renderApi(api: ApiId, tools: GeneratedTool[], excluded: Excluded[], out
   const excludedList = JSON.stringify(excluded, null, 2);
   const index = `${HEADER(api)}import type { ExcludedOperation, GeneratedTool } from "../../registry/types";\n\n${imports}\n\nexport const tools: GeneratedTool[] = [\n${list}\n];\n\n/** Operations the generator leaves out, with the reason. */\nexport const excluded: ExcludedOperation[] = ${excludedList};\n`;
   out.set(join(dir, "index.ts"), index);
+}
+
+const DEFS_HEADER =
+  "// Generated by scripts/generate-tools.ts from the OpenAPI specs and src/overrides. Do not edit.\n";
+
+/** Shared definitions, one file each, and an index the registry loads. */
+function renderDefs(defs: SharedDefs, out: Output): void {
+  const dir = join("src", "generated", "defs");
+  const imports: string[] = [];
+  const maps = APIS.map(({ id }) => {
+    const names = Object.keys(defs[id]).sort();
+    for (const name of names) {
+      out.set(
+        join(dir, id, `${name}.ts`),
+        `${DEFS_HEADER}import type { JsonSchema } from "../../../registry/types";\n\nconst def: JsonSchema = ${JSON.stringify(defs[id][name], null, 2)};\n\nexport default def;\n`,
+      );
+      imports.push(`import ${id}_${name} from "./${id}/${name}";`);
+    }
+    return `  ${id}: {${names.map((name) => `\n    ${JSON.stringify(name)}: ${id}_${name},`).join("")}${names.length ? "\n  " : ""}},`;
+  });
+  out.set(
+    join(dir, "index.ts"),
+    `${DEFS_HEADER}import type { SharedDefs } from "../../registry/types";\n${imports.length ? "\n" : ""}${imports.join("\n")}\n\n/** Schema definitions shared by summarized tools' full schemas. */\nexport const sharedDefs: SharedDefs = {\n${maps.join("\n")}\n};\n`,
+  );
 }
 
 function writeOutput(out: Output): void {
@@ -964,49 +1089,49 @@ function diffOutput(out: Output): string[] {
     if (!existsSync(file)) problems.push(`missing: ${path}`);
     else if (readFileSync(file, "utf8") !== body) problems.push(`out of date: ${path}`);
   }
-  for (const dir of OWNED_DIRS) {
+  for (const dir of CHECKED_DIRS) {
     if (!existsSync(join(ROOT, dir))) continue;
-    for (const file of readdirSync(join(ROOT, dir)).sort()) {
-      const path = join(dir, file);
+    for (const entry of readdirSync(join(ROOT, dir), { withFileTypes: true })) {
+      if (entry.isDirectory()) continue;
+      const path = join(dir, entry.name);
       if (!out.has(path)) problems.push(`stale: ${path}`);
     }
   }
   return problems;
 }
 
-async function refreshSpecs(): Promise<void> {
-  for (const api of APIS) {
-    const response = await fetch(api.specUrl);
-    if (!response.ok) throw new Error(`Fetching ${api.specUrl} failed with ${response.status}`);
-    const spec = await response.json();
-    writeFileSync(join(ROOT, "openapi", `${api.id}.json`), `${JSON.stringify(spec, null, 2)}\n`);
-    console.log(`Refreshed openapi/${api.id}.json`);
-  }
-}
-
 async function main(): Promise<void> {
   const check = process.argv.includes("--check");
-  if (check && process.argv.includes("--refresh")) {
-    throw new Error(
-      "--check compares against the committed specs; don't combine it with --refresh",
-    );
-  }
-  if (process.argv.includes("--refresh")) await refreshSpecs();
-
   const out: Output = new Map();
 
-  const owners = new Map(HANDWRITTEN_TOOL_NAMES.map((n) => [n, "hand-written tools"]));
+  const readers = {} as Record<ApiId, SpecReader>;
+  const locks = {} as Record<ApiId, SpecLock>;
   for (const api of APIS) {
-    const spec = readSpecTools(api);
+    const { reader, lock } = await loadSpec(api);
+    readers[api.id] = reader;
+    locks[api.id] = lock;
+  }
+  compareLock(locks);
+  out.set(LOCK_FILE, `${JSON.stringify(locks, null, 2)}\n`);
+
+  const owners = new Map(HANDWRITTEN_TOOL_NAMES.map((n) => [n, "hand-written tools"]));
+  const defs: SharedDefs = { mapi: {}, api: {} };
+  for (const api of APIS) {
+    const spec = readSpecTools(api, readers[api.id]);
     const merged = applyOverrides(api, spec.tools, owners);
+    const tools = shareDefs(merged.tools.map(summarizeTool), api.id, defs);
     const excluded = [...spec.excluded, ...merged.excluded].sort((a, b) =>
       a.operationId.localeCompare(b.operationId),
     );
-    renderApi(api.id, merged.tools, excluded, out);
-    console.log(`${api.id}: ${merged.tools.length} tools, ${excluded.length} excluded`);
+    renderApi(api.id, tools, excluded, out);
+    const summarized = tools.filter((t) => t.summarizedFields).length;
+    console.log(
+      `${api.id}: ${tools.length} tools (${summarized} summarized), ${excluded.length} excluded`,
+    );
   }
+  renderDefs(defs, out);
 
-  const skills = buildSkills({ mapi: readSpec("mapi"), api: readSpec("api") });
+  const skills = buildSkills(readers);
   renderSkills(skills, out);
   console.log(`skills: ${skills.map((skill) => skill.name).join(", ") || "none"}`);
 

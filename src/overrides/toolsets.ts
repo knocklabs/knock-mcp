@@ -152,8 +152,14 @@ export const TOOLSETS: ToolsetDefinition[] = [
  */
 export const DEFAULT_TOOLSETS = TOOLSETS.map((t) => t.key);
 
-/** A build-server test keeps a default (exec mode) session's tools/list under this. */
-export const DEFAULT_SESSION_TOKEN_BUDGET = 10_000;
+/**
+ * A build-server test keeps a default session's tools/list (every tool, listed)
+ * under this. Clients that search tools rather than load them don't pay it.
+ */
+export const DEFAULT_SESSION_TOKEN_BUDGET = 100_000;
+
+/** A build-server test keeps a mode=exec session's tools/list under this. */
+export const EXEC_SESSION_TOKEN_BUDGET = 10_000;
 
 export function toolsetForTag(source: ApiId, tag: string): string {
   const match = TOOLSETS.find((t) => t.source === source && t.tags.includes(tag));

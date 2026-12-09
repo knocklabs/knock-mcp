@@ -38,6 +38,7 @@ function manifest(api: "mapi" | "api"): string {
     const notes = [
       t.name !== t.specName && !t.prepares ? `renamed from ${t.specName}` : "",
       t.trimmed ? "schema trimmed" : "",
+      t.summarizedFields ? `summarized: ${t.summarizedFields.join(", ")}` : "",
       t.execOnly ? "exec-only" : "",
       t.confirm ? `needs confirmation (${t.name}_prepare)` : "",
       t.prepares ? `prepares ${t.prepares}` : "",

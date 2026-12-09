@@ -8,12 +8,18 @@ import {
   applyOverrides,
   buildSkills,
   deriveAnnotations,
+  loadSpec,
+  shareDefs,
   SpecReader,
+  summarizeTool,
   type SpecTool,
   toSnakeCase,
 } from "../../scripts/generate-tools";
 import type { Overrides, SchemaTrim } from "../overrides/types";
+import { fullInputSchema } from "./index";
 import { INPUT_SCHEMA_CHAR_LIMIT } from "./rules";
+import { SUMMARIZE_SCHEMA_CHARS } from "./summarize";
+import type { GeneratedTool, SharedDefs } from "./types";
 
 describe("toSnakeCase", () => {
   it.each([
@@ -352,5 +358,127 @@ describe("buildSkills", () => {
     expect(branch.$defs.Step.description).toBe('Described by the learn topic "steps".');
     const delay = JSON.parse(steps.files["references/DelayStep.json"]);
     expect(delay.description).toBe("A delay step. More detail.");
+  });
+});
+
+describe("summarizeTool and shareDefs", () => {
+  const filler = "x".repeat(200);
+  const bigDef = (label: string) => ({
+    type: "object",
+    description: `A ${label}. ${filler}`,
+    properties: Object.fromEntries(
+      Array.from({ length: 20 }, (_, i) => [`field_${i}`, { type: "string", description: filler }]),
+    ),
+  });
+  const tool = (name: string, defs: Record<string, unknown>): GeneratedTool => ({
+    name,
+    specName: name,
+    api: "mapi",
+    operationId: name,
+    method: "PUT",
+    path: `/v1/${name}`,
+    title: name,
+    description: name,
+    toolset: "workflows",
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+    inputSchema: {
+      type: "object",
+      required: ["key"],
+      properties: {
+        key: { type: "string", description: "The key." },
+        steps: {
+          type: "array",
+          description: 'The steps. Call learn with topic "workflows" for each type.',
+          items: { $ref: "#/$defs/Step" },
+        },
+        trigger: { $ref: "#/$defs/Trigger" },
+      },
+      $defs: defs,
+    },
+    args: {
+      path: [],
+      query: [],
+      body: ["key", "steps", "trigger"],
+      bodyMode: "flat",
+      environment: false,
+    },
+    trimmed: false,
+    execOnly: false,
+  });
+
+  it("leaves small schemas alone", () => {
+    const small = tool("small", {});
+    small.inputSchema = { type: "object", properties: { key: { type: "string" } } };
+    expect(summarizeTool(small)).toBe(small);
+  });
+
+  it("replaces large fields with typed placeholders that name get_tool_schema and the learn topic", () => {
+    const big = tool("upsert_big", { Step: bigDef("step"), Trigger: bigDef("trigger") });
+    expect(JSON.stringify(big.inputSchema).length).toBeGreaterThan(SUMMARIZE_SCHEMA_CHARS);
+    const summarized = summarizeTool(big);
+    // An object field is opened up a level instead, when its own fields are small.
+    expect(summarized.summarizedFields).toEqual(["steps"]);
+    expect(summarized.fullInputSchema).toEqual(big.inputSchema);
+    const properties = summarized.inputSchema.properties as Record<string, Record<string, unknown>>;
+    expect(properties.key).toEqual({ type: "string", description: "The key." });
+    expect(properties.steps).toMatchObject({ type: "array", items: { type: "object" } });
+    expect(properties.steps.description).toContain(
+      'call get_tool_schema with {"tool": "upsert_big", "field": "steps"}',
+    );
+    expect(properties.steps.description).toContain('learn with topic "workflows"');
+    expect(Object.keys(properties.trigger.properties as object)).toHaveLength(20);
+    expect(summarized.inputSchema.$defs).toBeUndefined();
+    expect(summarized.inputSchema.required).toEqual(["key"]);
+  });
+
+  it("shares the definitions of summarized tools, and keeps disagreeing ones inline", () => {
+    const defs: SharedDefs = { mapi: {}, api: {} };
+    const first = summarizeTool(
+      tool("first", { Step: bigDef("step"), Trigger: bigDef("trigger") }),
+    );
+    const same = summarizeTool(tool("same", { Step: bigDef("step"), Trigger: bigDef("trigger") }));
+    const other = summarizeTool(
+      tool("other", { Step: bigDef("other step"), Trigger: bigDef("trigger") }),
+    );
+    const [a, b, c] = shareDefs([first, same, other], "mapi", defs);
+
+    expect(Object.keys(defs.mapi).sort()).toEqual(["Step", "Trigger"]);
+    expect(a.definitions).toEqual(["Step", "Trigger"]);
+    expect(a.fullInputSchema?.$defs).toBeUndefined();
+    expect(b.definitions).toEqual(["Step", "Trigger"]);
+    expect(c.definitions).toBeUndefined();
+    expect((c.fullInputSchema?.$defs as Record<string, unknown>).Step).toEqual(
+      bigDef("other step"),
+    );
+
+    // The registry puts shared definitions back.
+    expect(fullInputSchema(a, defs)).toEqual(first.fullInputSchema);
+    expect(fullInputSchema(c, defs)).toEqual(other.fullInputSchema);
+  });
+});
+
+describe("loadSpec", () => {
+  it("reads JSON or YAML from a local path, and hashes the parsed spec", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "spec-"));
+    writeFileSync(join(dir, "spec.json"), JSON.stringify({ openapi: "3.1.0", paths: {} }));
+    writeFileSync(join(dir, "spec.yml"), "openapi: 3.1.0\npaths: {}\n");
+    const load = (file: string) => {
+      process.env.TEST_SPEC_URL = join(dir, file);
+      return loadSpec({ specUrl: "https://example.invalid/openapi", specEnvVar: "TEST_SPEC_URL" });
+    };
+    try {
+      const json = await load("spec.json");
+      const yaml = await load("spec.yml");
+      expect(json.reader.spec).toEqual({ openapi: "3.1.0", paths: {} });
+      expect(json.lock.source).toBe(join(dir, "spec.json"));
+      expect(yaml.lock.sha256).toBe(json.lock.sha256);
+    } finally {
+      delete process.env.TEST_SPEC_URL;
+    }
   });
 });
