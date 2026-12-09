@@ -45,11 +45,27 @@ function error(message: string): CallToolResult {
 }
 
 /**
+ * Whether a pattern could take exponential time against a description: a
+ * backreference, or a repeated group that itself repeats or alternates, such
+ * as `(a+)+` or `(a|aa)*`. Tool search never needs either.
+ */
+export function mayBacktrack(pattern: string): boolean {
+  return (
+    /\\[1-9]|\\k</.test(pattern) ||
+    /\((?:\\.|[^\\()])*(?:[+*?}]|\|)(?:\\.|[^\\()])*\)\s*(?:[+*]|\{\d*,)/.test(pattern) ||
+    // A repeated group with another group inside it.
+    /\([^)]*\([^)]*\)[^)]*\)\s*(?:[+*]|\{\d*,)/.test(pattern)
+  );
+}
+
+/**
  * Tools matching `query` as a case-insensitive regular expression against
  * their name (with `_` or `-`), title and description, name matches first.
- * Undefined when the query isn't a valid pattern.
+ * Undefined when the query isn't a valid pattern, or is one that could backtrack
+ * catastrophically (then its words are ranked instead).
  */
 function patternSearch(tools: RegisteredTool[], query: string): RegisteredTool[] | undefined {
+  if (mayBacktrack(query)) return undefined;
   let pattern: RegExp;
   try {
     pattern = new RegExp(query.trim(), "i");

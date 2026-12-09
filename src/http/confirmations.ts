@@ -30,14 +30,15 @@ export function argsDigest(args: Record<string, unknown>): string {
     if (value && typeof value === "object") {
       return Object.fromEntries(
         Object.keys(value as Record<string, unknown>)
-          .filter((key) => key !== "confirmation_token")
           .sort()
           .map((key) => [key, sort((value as Record<string, unknown>)[key])]),
       );
     }
     return value;
   };
-  return JSON.stringify(sort(args));
+  // Only the top-level token is left out: a nested field with that name is part of the request.
+  const { confirmation_token: _, ...rest } = args;
+  return JSON.stringify(sort(rest));
 }
 
 /** The server's signing key is missing or too short, so tokens can't be issued or checked. */

@@ -172,6 +172,29 @@ describe("resolveSessionConfig", () => {
     });
   });
 
+  it("keeps v1 read-only code mode read-only outside a write group's own toolsets", () => {
+    const config = resolveSessionConfig({
+      mcpConfig: { groups: ["code-mode-mapi", "manage-data"], mapi: "read" },
+    });
+    expect(config.readonly).toBe(false);
+    expect(config.readonlyToolsets).toContain("workflows");
+    expect(config.readonlyToolsets).not.toContain("recipients");
+    const tool = (name: string, toolset: string, readOnlyHint: boolean) => ({
+      name,
+      toolset,
+      annotations: { readOnlyHint },
+    });
+    const { tools } = selectTools(
+      [
+        tool("upsert_workflow", "workflows", false),
+        tool("get_workflow", "workflows", true),
+        tool("set_user", "recipients", false),
+      ],
+      config,
+    );
+    expect(tools.map((t) => t.name)).toEqual(["get_workflow", "set_user"]);
+  });
+
   it("lets any v2 parameter replace v1 groups", () => {
     expect(
       resolveSessionConfig({ mcpConfig: { groups: ["code-mode-mapi"], readonly: true } }),

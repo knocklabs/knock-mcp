@@ -82,7 +82,8 @@ export function dashboardPath(
 
   const item = resourceIn(body);
   if (item) {
-    const environment = str(item.environment) ?? requested;
+    // A branch is its own dashboard environment; the resource reports the environment it sits under.
+    const environment = str(args.branch) ?? str(item.environment) ?? requested;
     return environment ? `${segment(environment)}/${section}/${segment(item.key)}` : undefined;
   }
   if (tool.method === "GET" && !action && Array.isArray(body.entries)) {

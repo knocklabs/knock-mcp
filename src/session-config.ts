@@ -34,6 +34,11 @@ export interface SessionConfig {
   splitWrites: boolean;
   /** Tools kept even under `readonly` (only v1 groups and a read-only consent grant set this). */
   keepEvenIfReadonly: string[];
+  /**
+   * Toolsets whose tools that change data are hidden even when `readonly` is
+   * false (v1 read-only code mode alongside a write group).
+   */
+  readonlyToolsets?: string[];
   /** The consent grant is read-only, so `readonly` holds whatever the URL says. */
   readOnlyGrant: boolean;
   source: "url" | "v1_groups" | "default";
@@ -142,12 +147,24 @@ function configFromV1Groups(groups: string[], mapi: string | undefined): Session
   const writeGroups = known.some((group) => V1_WRITE_GROUPS.includes(group));
   // v1 code mode was read_write unless the URL said mapi=read.
   const readonly = codeMode ? mapi === "read" && !writeGroups : !writeGroups;
+  // v1 mapi=read kept code mode's Management API access read-only even when a write group
+  // was on, so only the write groups' own toolsets may change data.
+  const writableToolsets = new Set(
+    known
+      .filter((group) => V1_WRITE_GROUPS.includes(group))
+      .flatMap((group) => V1_GROUP_TOOLSETS[group]),
+  );
+  const readonlyToolsets =
+    codeMode && mapi === "read" && writeGroups
+      ? MAPI_TOOLSETS.filter((key) => !writableToolsets.has(key))
+      : [];
 
   return {
     toolsets,
     tools: [],
     excludeTools: [],
     readonly,
+    ...(readonlyToolsets.length ? { readonlyToolsets } : {}),
     mode: codeMode ? "exec" : "tools",
     // v1 code mode had separate read and write tools (execute_mapi_read / _write).
     splitWrites: codeMode,
@@ -251,11 +268,13 @@ export function selectTools<T extends SelectableTool>(
   const extra = new Set(config.tools);
   const excluded = new Set(config.excludeTools);
   const keep = new Set(config.keepEvenIfReadonly);
+  const readonlyToolsets = new Set(config.readonlyToolsets ?? []);
 
   const tools = all.filter((tool) => {
     if (excluded.has(tool.name)) return false;
     if (!toolsets.has(tool.toolset) && !extra.has(tool.name)) return false;
-    if (config.readonly && !tool.annotations.readOnlyHint && !keep.has(tool.name)) return false;
+    const readonly = config.readonly || readonlyToolsets.has(tool.toolset);
+    if (readonly && !tool.annotations.readOnlyHint && !keep.has(tool.name)) return false;
     return true;
   });
   return { tools, warnings };
