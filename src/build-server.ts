@@ -25,6 +25,7 @@ import { confirmationCaller, credentialKey, resolveKnockAccessToken } from "./se
 import { registerDocsTools } from "./tools/docs";
 import { execToolNames, registerExecTools } from "./tools/exec";
 import { registerLearnResources, registerLearnTool } from "./tools/learn";
+import { registerSkillsExtension } from "./tools/skills-extension";
 import { registerSchemaLookupTool } from "./tools/schema-lookup";
 import { advertiseJsonSchemas, registerGeneratedTools } from "./tools/generated";
 import { HANDWRITTEN_TOOLS } from "./tools/handwritten";
@@ -226,6 +227,7 @@ export function buildKnockServer(input: {
   if (session.handwritten.has("learn")) {
     registerLearnTool(server);
     registerLearnResources(server);
+    registerSkillsExtension(server);
   }
   const agentTools = new Set(
     KNOCK_AGENT_TOOL_NAMES.filter((name) => session.handwritten.has(name)),

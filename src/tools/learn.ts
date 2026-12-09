@@ -249,8 +249,8 @@ function mimeTypeOf(file: string): string {
 /**
  * Serves the same topics as MCP resources, for clients that let the user
  * attach a resource or read them on their own. URIs follow the MCP Skills
- * extension (`skill://<topic>/SKILL.md`, files beside it), so the extension's
- * skills/list and skills/get can be added later without changing them.
+ * extension (`skill://<topic>/SKILL.md`, files beside it); skills/list and
+ * skills/get (./skills-extension.ts) describe them with digests.
  * Each topic's SKILL.md is listed; its files (`skill://<topic>/references/<file>`)
  * are read through a template and left out of resources/list, which would otherwise hold ~55 schema
  * and how-to files.
@@ -263,8 +263,9 @@ export function registerLearnResources(
 
   for (const skill of skills) {
     const uri = learnResourceUri(skill.name);
+    // The Skills extension names a SKILL.md resource after its skill.
     server.registerResource(
-      `learn-${skill.name}`,
+      skill.name,
       uri,
       { title: `Knock: ${skill.name}`, description: skill.description, mimeType: "text/markdown" },
       async () => {
