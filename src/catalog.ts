@@ -3,7 +3,7 @@
  * from src/generated/tools, built ahead of time with their overrides applied
  * (see scripts/generator/merge.ts); hand-written tools join them here.
  */
-import type { BuiltTool, JSONSchema, ToolAnnotations, ToolRequest } from "./tool-types";
+import type { BuiltTool, JSONSchema, SharedDefs, ToolAnnotations, ToolRequest } from "./tool-types";
 
 /**
  * Claude web and desktop drop any tool whose input schema reaches this many
@@ -61,15 +61,28 @@ export function sized<T extends Omit<CatalogEntry, SizedFields>>(
   };
 }
 
+/** A full schema with its shared definitions put back. */
+function fullSchema(tool: BuiltTool, defs: SharedDefs): JSONSchema {
+  if (!tool.fullInputSchema) return tool.inputSchema;
+  if (!tool.definitions?.length) return tool.fullInputSchema;
+  const shared = defs[tool.request.api];
+  const $defs: Record<string, JSONSchema> = {};
+  for (const name of tool.definitions) {
+    if (!shared[name]) throw new Error(`${tool.name}: missing shared definition ${name}`);
+    $defs[name] = shared[name];
+  }
+  return { ...tool.fullInputSchema, $defs };
+}
+
 /** A built tool's catalog entry. */
-export function builtEntry(tool: BuiltTool): CatalogEntry {
+export function builtEntry(tool: BuiltTool, defs: SharedDefs): CatalogEntry {
   return sized({
     name: tool.name,
     title: tool.title,
     description: tool.description,
     toolset: tool.toolset,
     annotations: tool.annotations,
-    inputSchema: tool.fullInputSchema ?? tool.inputSchema,
+    inputSchema: fullSchema(tool, defs),
     listedSchema: tool.inputSchema,
     summarizedFields: tool.summarizedFields ?? [],
     request: tool.request,

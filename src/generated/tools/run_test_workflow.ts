@@ -156,66 +156,12 @@ const tool: BuiltTool = {
     },
     "required": [
       "workflow_key"
-    ],
-    "$defs": {
-      "InlineIdentifyUserRequest": {
-        "additionalProperties": false,
-        "description": "A user recipient with optional identify properties. When email or name are provided, the user is created or updated as part of the workflow run. The collection is always `$users` and should not be sent.",
-        "properties": {
-          "email": {
-            "description": "The email address to set on the user.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "id": {
-            "description": "The ID of the user.",
-            "type": "string"
-          },
-          "name": {
-            "description": "The display name to set on the user.",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "type": "object"
-      },
-      "RecipientReference": {
-        "description": "A recipient reference, used when referencing a recipient by either their ID (for a user), or by a reference for an object.",
-        "oneOf": [
-          {
-            "description": "A user ID.",
-            "type": "string"
-          },
-          {
-            "description": "An object reference.",
-            "properties": {
-              "collection": {
-                "description": "The collection of the object.",
-                "type": "string"
-              },
-              "id": {
-                "description": "The ID of the object.",
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "collection"
-            ],
-            "type": "object"
-          }
-        ],
-        "type": "object"
-      }
-    }
+    ]
   },
+  "definitions": [
+    "InlineIdentifyUserRequest",
+    "RecipientReference"
+  ],
   "request": {
     "api": "mapi",
     "operationId": "runWorkflow",

@@ -6,6 +6,9 @@
 /** A JSON Schema, as tools/list serves it. Loosely typed on purpose. */
 export type JSONSchema = { [key: string]: unknown };
 
+/** Shared schema definitions, by API and name. */
+export type SharedDefs = Record<KnockApi, Record<string, JSONSchema>>;
+
 /** The API a generated tool calls. */
 export type KnockApi = "mapi" | "api";
 
@@ -75,7 +78,12 @@ export interface BuiltTool {
   inputSchema: JSONSchema;
   /** Fields summarized in inputSchema, served in full by get_tool_schema. */
   summarizedFields?: string[];
-  /** The full input schema, when inputSchema is summarized: what tools/call validates. */
+  /**
+   * The full input schema, when inputSchema is summarized: what tools/call
+   * validates. Its `$defs` are left out and shared across tools, in
+   * src/generated/defs; `definitions` names the ones it uses.
+   */
   fullInputSchema?: JSONSchema;
+  definitions?: string[];
   request: ToolRequest;
 }

@@ -11,6 +11,7 @@ import { z } from "zod";
 
 import { knockAgentTools } from "./agent/knock-agent-tools";
 import { builtEntry, handwrittenEntry, type CatalogEntry } from "./catalog";
+import { sharedDefs } from "./generated/defs";
 import { builtTools } from "./generated/tools";
 import { errorResult, executeGeneratedTool, type ExecutorEnv } from "./http/executor";
 import type { SessionConfig } from "./session-config";
@@ -25,7 +26,7 @@ let catalog: CatalogEntry[] | undefined;
 
 /** The built tools' catalog entries, once per isolate. */
 export function getGeneratedCatalog(): CatalogEntry[] {
-  catalog ??= builtTools.map(builtEntry);
+  catalog ??= builtTools.map((tool) => builtEntry(tool, sharedDefs));
   return catalog;
 }
 

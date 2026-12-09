@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_SCHEMA_CHARS, builtEntry } from "../../src/catalog";
 import { builtTools } from "../../src/generated/tools";
 import { UPSERT } from "../../src/overrides/helpers";
-import type { GeneratedTool, KnockApi } from "../../src/tool-types";
+import type { GeneratedTool, KnockApi, SharedDefs } from "../../src/tool-types";
 import { mergeAll, mergeTool, toBuiltTool } from "./merge";
 
 const rawDir = join(__dirname, "../../src/generated/raw");
@@ -38,7 +38,28 @@ describe("mergeAll", () => {
     expect(builtTools.map((t) => t.name).sort()).toEqual(listed.map((e) => e.name).sort());
     const upsert = listed.find((e) => e.name === "upsert_workflow")!;
     const { source: _, excluded: __, ...runtime } = upsert;
-    expect(builtEntry(toBuiltTool(upsert))).toEqual(runtime);
+    const defs: SharedDefs = { mapi: {}, api: {} };
+    const built = toBuiltTool(upsert, defs);
+    expect(built.fullInputSchema?.$defs).toBeUndefined();
+    expect(built.definitions).toContain("WorkflowEmailStep");
+    expect(Object.keys(defs.mapi).sort()).toEqual(built.definitions);
+    expect(builtEntry(built, defs)).toEqual(runtime);
+  });
+
+  it("refuses two tools that disagree on a shared definition", () => {
+    const [a, b] = ["upsert_workflow", "validate_workflow"].map(
+      (name) => catalog.find((e) => e.name === name)!,
+    );
+    const defs: SharedDefs = { mapi: {}, api: {} };
+    toBuiltTool(a, defs);
+    const changed = {
+      ...b,
+      inputSchema: {
+        ...b.inputSchema,
+        $defs: { ...(b.inputSchema.$defs as object), Condition: { type: "string" } },
+      },
+    };
+    expect(() => toBuiltTool(changed, defs)).toThrow(/definition Condition differs/);
   });
 });
 

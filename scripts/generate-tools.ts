@@ -16,12 +16,20 @@
  * spec (JSON or YAML, a URL or a local path) to generate from it instead.
  * `npm run generate -- --check` checks both stages, fetching the specs.
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
 
-import type { BuiltTool, GeneratedTool, KnockApi } from "../src/tool-types";
+import type { BuiltTool, GeneratedTool, JSONSchema, KnockApi, SharedDefs } from "../src/tool-types";
 import { buildTools } from "./generator/build";
 import { renderToolDocs } from "./generator/docs";
 import { mergeAll, toBuiltTool } from "./generator/merge";
@@ -44,6 +52,7 @@ const SOURCES: Record<KnockApi, { name: string; url: string; envVar: string }> =
 
 const RAW_DIR = "src/generated/raw";
 const TOOLS_DIR = "src/generated/tools";
+const DEFS_DIR = "src/generated/defs";
 const APIS: KnockApi[] = ["mapi", "api"];
 
 const TOOL_HEADER =
@@ -115,16 +124,50 @@ ${tools.map((t) => `  ${ident(t.name)},`).join("\n")}
 `;
 }
 
+function renderDef(def: JSONSchema): string {
+  return `${TOOL_HEADER}import type { JSONSchema } from "../../../tool-types";
+
+const def: JSONSchema = ${JSON.stringify(def, null, 2)};
+
+export default def;
+`;
+}
+
+function renderDefsIndex(defs: SharedDefs): string {
+  const imports: string[] = [];
+  const maps = APIS.map((api) => {
+    const names = Object.keys(defs[api]).sort();
+    for (const name of names) imports.push(`import ${api}_${name} from "./${api}/${name}";`);
+    return `  ${api}: {\n${names.map((name) => `    ${JSON.stringify(name)}: ${api}_${name},`).join("\n")}\n  },`;
+  });
+  return `${TOOL_HEADER}import type { SharedDefs } from "../../tool-types";
+
+${imports.join("\n")}
+
+/** Schema definitions shared by the built tools' full schemas. */
+export const sharedDefs: SharedDefs = {
+${maps.join("\n")}
+};
+`;
+}
+
 /** Stage two: the built tools and the docs, from the raw tools and the overrides. */
 function renderBuilt(raw: Record<KnockApi, GeneratedTool[]>): Map<string, string> {
   const files = new Map<string, string>();
   const entries = mergeAll(raw);
+  const defs: SharedDefs = { mapi: {}, api: {} };
   const built = entries
     .filter((entry) => !entry.excluded)
-    .map(toBuiltTool)
+    .map((entry) => toBuiltTool(entry, defs))
     .sort((a, b) => a.name.localeCompare(b.name));
   for (const tool of built) files.set(`${TOOLS_DIR}/${tool.name}.ts`, renderBuiltTool(tool));
   files.set(`${TOOLS_DIR}/index.ts`, renderIndex(built));
+  for (const api of APIS) {
+    for (const [name, def] of Object.entries(defs[api])) {
+      files.set(`${DEFS_DIR}/${api}/${name}.ts`, renderDef(def));
+    }
+  }
+  files.set(`${DEFS_DIR}/index.ts`, renderDefsIndex(defs));
   for (const [path, content] of renderToolDocs(entries)) files.set(path, content);
   return files;
 }
@@ -137,7 +180,7 @@ function staleFiles(files: Map<string, string>, dirs: string[]): string[] {
     if (!existsSync(full)) continue;
     for (const name of readdirSync(full)) {
       const path = `${dir}/${name}`;
-      if (!files.has(path)) stale.push(path);
+      if (!files.has(path) && !statSync(join(ROOT, path)).isDirectory()) stale.push(path);
     }
   }
   return stale;
@@ -148,7 +191,12 @@ async function main(): Promise<void> {
   const offline = flags.has("--offline");
   const raw = offline ? undefined : await renderRaw();
   const files = new Map([...(raw ?? []), ...renderBuilt(readRaw(raw))]);
-  const dirs = [TOOLS_DIR, ...(offline ? [] : APIS.map((api) => `${RAW_DIR}/${api}`))];
+  const dirs = [
+    TOOLS_DIR,
+    `${DEFS_DIR}`,
+    ...APIS.map((api) => `${DEFS_DIR}/${api}`),
+    ...(offline ? [] : APIS.map((api) => `${RAW_DIR}/${api}`)),
+  ];
   const stale = staleFiles(files, dirs);
 
   if (flags.has("--check")) {

@@ -52,13 +52,13 @@ https://mcp.knock.app/mcp?toolsets=workflows,commits&readonly=true
 https://mcp.knock.app/mcp?mode=exec                                # every tool, through exec
 ```
 
-| Parameter | Values | Default |
-|---|---|---|
-| `toolsets` | Toolset keys, comma-separated, or `all` | `all` |
-| `tools` | Tool names, added on top of `toolsets` | None |
-| `exclude_tools` | Tool names, removed last | None |
-| `readonly` | `true` or `false`: only tools that change nothing | `false` |
-| `mode` | `tools` lists each tool; `exec` lists `exec_read` and `exec_write`, which search, describe and call tools on demand | `tools` |
+| Parameter       | Values                                                                                                              | Default |
+| --------------- | ------------------------------------------------------------------------------------------------------------------- | ------- |
+| `toolsets`      | Toolset keys, comma-separated, or `all`                                                                             | `all`   |
+| `tools`         | Tool names, added on top of `toolsets`                                                                              | None    |
+| `exclude_tools` | Tool names, removed last                                                                                            | None    |
+| `readonly`      | `true` or `false`: only tools that change nothing                                                                   | `false` |
+| `mode`          | `tools` lists each tool; `exec` lists `exec_read` and `exec_write`, which search, describe and call tools on demand | `tools` |
 
 Each parameter also works as a header (`X-Knock-Toolsets`, `X-Knock-Tools`, `X-Knock-Exclude-Tools`, `X-Knock-Readonly`, `X-Knock-Mode`); the query string wins when both are set. Unknown toolsets and tool names are ignored and listed in the server instructions. Changing them means editing the connector URL and reconnecting.
 
@@ -136,16 +136,16 @@ Copy the returned `id` into `wrangler.jsonc`:
 cp .dev.vars.example .dev.vars
 ```
 
-| Variable | Description |
-|---|---|
-| `KNOCK_AUTH_URL` | Your Knock AuthKit domain (e.g. `https://your-app.authkit.app`) |
-| `KNOCK_CONTROL_URL` | Management API control plane (e.g. `https://control.knock.app`), for Management API tools and token exchange |
-| `KNOCK_API_URL` | Public API (e.g. `https://api.knock.app`), for public API tools |
-| `DEV_ORIGIN` | Set to `http://localhost:8788` for local dev only |
-| `POSTHOG_PROJECT_TOKEN` | PostHog project token (`phc_…`) for MCP analytics; leave unset to disable analytics |
-| `POSTHOG_HOST` | PostHog ingestion host; defaults to `https://us.i.posthog.com` (use `https://eu.i.posthog.com` for EU projects) |
-| `SENTRY_DSN` | Sentry DSN for error reporting; leave blank to disable |
-| `INFRA_ENV` | Tag attached to Sentry events (`development`, `staging`, `production`) |
+| Variable                | Description                                                                                                     |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `KNOCK_AUTH_URL`        | Your Knock AuthKit domain (e.g. `https://your-app.authkit.app`)                                                 |
+| `KNOCK_CONTROL_URL`     | Management API control plane (e.g. `https://control.knock.app`), for Management API tools and token exchange    |
+| `KNOCK_API_URL`         | Public API (e.g. `https://api.knock.app`), for public API tools                                                 |
+| `DEV_ORIGIN`            | Set to `http://localhost:8788` for local dev only                                                               |
+| `POSTHOG_PROJECT_TOKEN` | PostHog project token (`phc_…`) for MCP analytics; leave unset to disable analytics                             |
+| `POSTHOG_HOST`          | PostHog ingestion host; defaults to `https://us.i.posthog.com` (use `https://eu.i.posthog.com` for EU projects) |
+| `SENTRY_DSN`            | Sentry DSN for error reporting; leave blank to disable                                                          |
+| `INFRA_ENV`             | Tag attached to Sentry events (`development`, `staging`, `production`)                                          |
 
 Production URLs are set in [`wrangler.jsonc`](wrangler.jsonc) under `vars`. Override them
 for other deployment environments as needed.
@@ -285,15 +285,16 @@ npm run generate:check    # fail if the built tools or docs are out of date (npm
 
 The specs come from `control.knock.app/v1/openapi` and `api.knock.app/v1/openapi`. Set `KNOCK_MAPI_OPENAPI_URL` or `KNOCK_API_OPENAPI_URL` to generate from another copy, as a URL or a local path, in JSON or YAML (for example the specs in the docs repo, `https://raw.githubusercontent.com/knocklabs/docs/main/data/specs/mapi/openapi.yml`). `npm run generate -- --check` checks both stages against the live specs.
 
-| Path | What it holds |
-|---|---|
-| `scripts/generate-tools.ts`, `scripts/generator/` | The generator: names, slimmed JSON Schema, argument maps, rule-derived hints (`build.ts`), and the merge with overrides (`merge.ts`) |
-| `src/generated/raw/` | One raw definition per operation, straight from the spec. Don't edit by hand |
-| `src/overrides/` | Per-tool names, descriptions, hints, toolsets and exclusions, and the tag-to-toolset map |
-| `src/generated/tools/` | One built tool per listed operation: exactly what `tools/list` serves (`inputSchema`), the full schema when it was summarized, and where calls go. Don't edit by hand |
-| `src/catalog.ts`, `src/registry.ts` | Load the built tools next to the hand-written ones, and serve `tools/list` and `tools/call` |
-| `src/schema-compact.ts`, `src/tools/schema-lookup.ts` | Summarize large fields at build time, and serve them in full through `get_tool_schema` |
-| `src/http/` | The executor, public API key exchange and response truncation |
+| Path                                                  | What it holds                                                                                                                                                         |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/generate-tools.ts`, `scripts/generator/`     | The generator: names, slimmed JSON Schema, argument maps, rule-derived hints (`build.ts`), and the merge with overrides (`merge.ts`)                                  |
+| `src/generated/raw/`                                  | One raw definition per operation, straight from the spec. Don't edit by hand                                                                                          |
+| `src/overrides/`                                      | Per-tool names, descriptions, hints, toolsets and exclusions, and the tag-to-toolset map                                                                              |
+| `src/generated/tools/`                                | One built tool per listed operation: exactly what `tools/list` serves (`inputSchema`), the full schema when it was summarized, and where calls go. Don't edit by hand |
+| `src/generated/defs/`                                 | Schema definitions shared by the summarized tools' full schemas, written once per API rather than copied into every tool. Don't edit by hand                          |
+| `src/catalog.ts`, `src/registry.ts`                   | Load the built tools next to the hand-written ones, and serve `tools/list` and `tools/call`                                                                           |
+| `src/schema-compact.ts`, `src/tools/schema-lookup.ts` | Summarize large fields at build time, and serve them in full through `get_tool_schema`                                                                                |
+| `src/http/`                                           | The executor, public API key exchange and response truncation                                                                                                         |
 
 A write tool is built only once its entry in `src/overrides/` sets `annotations`: that entry is the review of its hints, so a new write endpoint can't ship with hints nobody checked. A schema over 3,000 characters has each field over 800 characters summarized. A tool whose listed schema still reaches 16,384 characters, the size Claude web and desktop silently drop, would be served through exec mode only; none does today, and a test keeps every listed schema under 6,000.
 

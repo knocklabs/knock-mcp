@@ -15,6 +15,7 @@ import type {
   GeneratedTool,
   JSONSchema,
   KnockApi,
+  SharedDefs,
   ToolAnnotations,
 } from "../../src/tool-types";
 
@@ -97,9 +98,22 @@ export function checkCatalog(entries: MergedEntry[]): void {
   }
 }
 
-/** The file the worker loads for a listed tool. */
-export function toBuiltTool(entry: MergedEntry): BuiltTool {
+/**
+ * The file the worker loads for a listed tool. A summarized tool's full
+ * schema leaves its `$defs` out, adding them to `defs` to be written once.
+ * Throws if two tools of one API disagree on a definition.
+ */
+export function toBuiltTool(entry: MergedEntry, defs: SharedDefs): BuiltTool {
   const summarized = entry.summarizedFields.length > 0;
+  const { $defs, ...full } = entry.inputSchema as { $defs?: Record<string, JSONSchema> };
+  const api = entry.request!.api;
+  for (const [name, def] of Object.entries($defs ?? {})) {
+    const existing = defs[api][name];
+    if (existing && JSON.stringify(existing) !== JSON.stringify(def)) {
+      throw new Error(`${entry.name}: ${api} definition ${name} differs from another tool's`);
+    }
+    if (summarized) defs[api][name] = def;
+  }
   return {
     name: entry.name,
     title: entry.title,
@@ -108,7 +122,11 @@ export function toBuiltTool(entry: MergedEntry): BuiltTool {
     annotations: entry.annotations,
     inputSchema: entry.listedSchema,
     ...(summarized
-      ? { summarizedFields: entry.summarizedFields, fullInputSchema: entry.inputSchema }
+      ? {
+          summarizedFields: entry.summarizedFields,
+          fullInputSchema: full,
+          ...($defs ? { definitions: Object.keys($defs).sort() } : {}),
+        }
       : {}),
     request: entry.request!,
   };
