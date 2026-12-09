@@ -7,7 +7,7 @@ import { registerKnockAgentTools } from "./knock-agent-tools";
 function startDescription(props: Partial<Props>): string {
   const registerTool = vi.fn();
   registerKnockAgentTools({ registerTool } as unknown as McpServer, {} as Env, props as Props);
-  const start = registerTool.mock.calls.find(([name]) => name === "start_knock_agent");
+  const start = registerTool.mock.calls.find(([name]) => name === "start_agent_session");
   return start?.[1].description as string;
 }
 

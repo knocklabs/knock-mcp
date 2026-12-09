@@ -1,10 +1,8 @@
 import type { KnockClientApplicationInfo } from "./knock-client-user-agent";
+import type { KnockSiteId } from "./knock-sites";
 import type { UrlConfig } from "./session-config";
 
 export type { KnockClientApplicationInfo };
-
-/** v1 consent-screen access mode, still read from v1 grants. */
-export type MapiAccessMode = "read" | "read_write";
 
 export type AuthKind = "oauth" | "service_token";
 
@@ -26,12 +24,13 @@ export interface Props extends Record<string, unknown> {
   clientId: string;
   userId?: string;
   email?: string;
-  /** v1 grants only: tool groups chosen on the old consent screen. v2 grants never set it. */
-  selectedGroups?: string[];
-  /** v1 grants only: Read/Manage choice for code mode. */
-  mapiAccessMode?: MapiAccessMode;
   /** Tool settings parsed from the MCP URL or headers on each request (src/session-config.ts). */
   mcpConfig?: UrlConfig;
+  /**
+   * The consent grant is read-only: tools that change data are hidden, whatever
+   * the URL asks for, and control runs the Knock agent in Ask mode.
+   */
+  readOnlyTools?: boolean;
   /** OAuth MCP client (e.g. Cursor, Claude Desktop) for partner attribution on outbound API calls. */
   clientApplication?: KnockClientApplicationInfo;
   /** How this MCP session authenticated. */

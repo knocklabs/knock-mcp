@@ -891,19 +891,18 @@ describe("learn", () => {
   });
 });
 
-describe("v1 grants", () => {
-  it("keeps a read-only code-mode grant read-only in exec mode, with the Knock agent", async () => {
+describe("v1 URL groups", () => {
+  it("keeps read-only code-mode groups read-only in exec mode, with the Knock agent", async () => {
     const { session } = buildKnockServer({
       env,
       props: {
-        tokenId: "token-1",
+        subjectToken: "authkit-jwt",
         clientId: "client-1",
-        selectedGroups: ["code-mode-mapi", "knock-agent", "documentation"],
-        mapiAccessMode: "read",
+        mcpConfig: { groups: ["code-mode-mapi", "knock-agent", "documentation"], mapi: "read" },
       },
     });
 
-    expect(session.config).toMatchObject({ mode: "exec", readonly: true, source: "v1_grant" });
+    expect(session.config).toMatchObject({ mode: "exec", readonly: true, source: "v1_groups" });
     expect(session.selected.every((t) => t.annotations.readOnlyHint)).toBe(true);
     expect([...session.handwritten].sort()).toEqual([
       "analytics_query",
@@ -913,6 +912,26 @@ describe("v1 grants", () => {
       "start_agent_session",
       "stop_agent_session",
     ]);
+  });
+});
+
+describe("read-only consent grants", () => {
+  it("hide write tools and analytics_query, and keep the agent, which runs in Ask mode", async () => {
+    const { session } = buildKnockServer({
+      env,
+      props: {
+        subjectToken: "authkit-jwt",
+        clientId: "client-1",
+        readOnlyTools: true,
+        mcpConfig: { toolsets: ["all"], mode: "exec", readonly: false },
+      },
+    });
+
+    expect(session.config).toMatchObject({ readonly: true, readOnlyGrant: true });
+    expect(session.selected.length).toBeGreaterThan(0);
+    expect(session.selected.every((t) => t.annotations.readOnlyHint)).toBe(true);
+    expect(session.handwritten).toContain("start_agent_session");
+    expect(session.handwritten).not.toContain("analytics_query");
   });
 });
 
@@ -1084,7 +1103,10 @@ describe("v1 tool names", () => {
 });
 
 describe("results", () => {
-  const dashboardEnv = { ...env, KNOCK_DASHBOARD_URL: "https://dashboard.knock.test/" } as Env;
+  const dashboardEnv = {
+    ...env,
+    KNOCK_DASHBOARD_URL: "https://dashboard.knock.test/",
+  } as unknown as Env;
 
   it("only mentions dashboard_url in the instructions when links are on", async () => {
     expect((await connect(serviceTokenProps())).instructions).not.toContain("dashboard_url");

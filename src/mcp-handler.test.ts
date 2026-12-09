@@ -27,10 +27,13 @@ const props = (extra: Partial<Props> = {}): Props => ({
   ...extra,
 });
 
-/** A grant from v1, whose tools its consent screen selected. */
+/** An AuthKit session. */
 const oauthProps = (extra: Partial<Props>): Props => ({
-  tokenId: "token-1",
+  authKind: "oauth",
+  subjectToken: "authkit-jwt",
   clientId: "client-1",
+  site: "us1",
+  userId: "user-1",
   ...extra,
 });
 
@@ -113,22 +116,37 @@ describe.each([
     );
   });
 
-  it("get the tools their v1 grant selected", async () => {
+  it("get the tools their v1 URL groups select", async () => {
     const readOnly = await connect(
       era,
-      oauthProps({ selectedGroups: ["code-mode-mapi"], mapiAccessMode: "read" }),
+      oauthProps({ mcpConfig: { groups: ["code-mode-mapi"], mapi: "read" } }),
     );
     const names = (await readOnly.listTools()).tools.map((t) => t.name);
     expect(names).toContain("exec_read");
     expect(names).not.toContain("exec_write");
   });
 
-  it("get the tools their URL selects, over what the grant selected", async () => {
+  it("get no write tools under a read-only consent grant, whatever the URL says", async () => {
+    const client = await connect(
+      era,
+      oauthProps({ readOnlyTools: true, mcpConfig: { mode: "exec", readonly: false } }),
+    );
+    const names = (await client.listTools()).tools.map((t) => t.name);
+    expect(names).toEqual(expect.arrayContaining(["exec", "start_agent_session"]));
+    expect(names).not.toContain("analytics_query");
+    expect(client.getInstructions()).toContain("This sign-in allows read access only");
+  });
+
+  it("get the tools their URL selects, over v1 groups", async () => {
     const client = await connect(
       era,
       oauthProps({
-        selectedGroups: ["code-mode-mapi"],
-        mcpConfig: { mode: "tools", toolsets: ["broadcasts"], readonly: true },
+        mcpConfig: {
+          groups: ["code-mode-mapi"],
+          mode: "tools",
+          toolsets: ["broadcasts"],
+          readonly: true,
+        },
       }),
     );
     const names = (await client.listTools()).tools.map((t) => t.name);

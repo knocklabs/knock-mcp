@@ -44,7 +44,7 @@ export function buildInstructions(input: {
   execTools?: string[];
   /** Whether the learn tool is registered. */
   learn?: boolean;
-  /** Whether results carry dashboard_url links (KNOCK_DASHBOARD_URL is set). */
+  /** Whether results carry dashboard_url links (the site has a dashboard URL). */
   dashboardLinks?: boolean;
 }): string {
   const { config, warnings, listed, execOnlyHidden } = input;
@@ -73,9 +73,14 @@ export function buildInstructions(input: {
     );
   }
 
-  if (config.source === "v1_grant") {
+  if (config.source === "v1_groups") {
     lines.push(
-      "These settings come from this connection's original authorization. Add URL parameters to choose others.",
+      "These settings come from this connection's groups parameter. Use the parameters below to choose others.",
+    );
+  }
+  if (config.readOnlyGrant) {
+    lines.push(
+      "This sign-in allows read access only, so tools that change data stay hidden whatever the URL says, and the Knock agent runs in Ask mode. To change data, sign in again and allow read and write access.",
     );
   }
 

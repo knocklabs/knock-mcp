@@ -15,6 +15,10 @@ export interface UrlConfig {
   mode?: ToolMode;
   /** Exec mode: exec_read + exec_write instead of one exec tool. */
   splitWrites?: boolean;
+  /** v1 tool groups (`groups=debug,documentation`), used only when no v2 setting is present. */
+  groups?: string[];
+  /** v1 Management API access (`mapi=read`) for the code-mode group. */
+  mapi?: string;
   /** Values that didn't parse, reported back in the server instructions. */
   invalid?: string[];
 }
@@ -28,9 +32,11 @@ export interface SessionConfig {
   mode: ToolMode;
   /** Exec mode: exec_read + exec_write (writes behind their own tool) instead of one exec tool. */
   splitWrites: boolean;
-  /** Tools kept even under `readonly` (only the v1 grant fallback sets this). */
+  /** Tools kept even under `readonly` (only v1 groups and a read-only consent grant set this). */
   keepEvenIfReadonly: string[];
-  source: "url" | "v1_grant" | "default";
+  /** The consent grant is read-only, so `readonly` holds whatever the URL says. */
+  readOnlyGrant: boolean;
+  source: "url" | "v1_groups" | "default";
   warnings: string[];
 }
 
@@ -88,6 +94,12 @@ export function parseUrlConfig(request: Request): UrlConfig {
     else invalid.push(`mode=${mode}`);
   }
 
+  // v1 syntax, query string only: `groups` may repeat.
+  const groups = url.searchParams.getAll("groups");
+  if (groups.length) config.groups = splitList(groups.join(","));
+  const mapi = url.searchParams.get("mapi");
+  if (mapi !== null) config.mapi = mapi;
+
   if (invalid.length) config.invalid = invalid;
   return config;
 }
@@ -119,20 +131,17 @@ const V1_GROUP_TOOLSETS: Record<string, string[]> = {
 const V1_WRITE_GROUPS = ["manage-resources", "commits", "manage-data"];
 
 /**
- * v1 grants stored a tool selection on the consent screen. When the URL sets
- * nothing, keep honouring it: code-mode grants map to exec mode, the closest
- * match to search_mapi / execute_mapi_*.
+ * v1 picked tools with `groups` (and `mapi=read` for read-only code mode) in
+ * the MCP URL. When no v2 setting is present, keep honouring them: code mode
+ * maps to exec mode, the closest match to search_mapi / execute_mapi_*.
  */
-function configFromV1Grant(
-  selectedGroups: string[],
-  mapiAccessMode: Props["mapiAccessMode"],
-): SessionConfig {
-  const known = selectedGroups.filter((group) => group in V1_GROUP_TOOLSETS);
+function configFromV1Groups(groups: string[], mapi: string | undefined): SessionConfig {
+  const known = groups.filter((group) => group in V1_GROUP_TOOLSETS);
   const toolsets = [...new Set(known.flatMap((group) => V1_GROUP_TOOLSETS[group]))];
   const codeMode = known.includes("code-mode-mapi");
   const writeGroups = known.some((group) => V1_WRITE_GROUPS.includes(group));
-  // v1 code mode defaulted to read_write when the access mode is missing.
-  const readonly = codeMode ? mapiAccessMode === "read" && !writeGroups : !writeGroups;
+  // v1 code mode was read_write unless the URL said mapi=read.
+  const readonly = codeMode ? mapi === "read" && !writeGroups : !writeGroups;
 
   return {
     toolsets,
@@ -146,21 +155,47 @@ function configFromV1Grant(
     keepEvenIfReadonly: known.includes("knock-agent")
       ? ["start_agent_session", "analytics_query", "get_agent_session", "stop_agent_session"]
       : [],
-    source: "v1_grant",
+    readOnlyGrant: false,
+    source: "v1_groups",
     warnings: [],
   };
 }
 
-/** Resolves a session's tool settings from its URL config, falling back to a v1 grant or the defaults. */
+/**
+ * Control runs the Knock agent in Ask mode for a read-only consent grant, so a
+ * run can't change anything and these stay. analytics_query doesn't: its
+ * skills need the bash tool that Ask mode leaves out.
+ */
+const READ_ONLY_GRANT_AGENT_TOOLS = [
+  "start_agent_session",
+  "get_agent_session",
+  "stop_agent_session",
+];
+
+/**
+ * Resolves a session's tool settings from its URL config, falling back to v1
+ * groups or the defaults. A read-only consent grant then hides tools that
+ * change data, whatever the URL says; control refuses those calls anyway.
+ */
 export function resolveSessionConfig(
-  props: Pick<Props, "mcpConfig" | "selectedGroups" | "mapiAccessMode" | "authKind">,
+  props: Pick<Props, "mcpConfig" | "readOnlyTools">,
 ): SessionConfig {
-  const url = props.mcpConfig;
+  const config = configFromUrl(props.mcpConfig);
+  if (!props.readOnlyTools) return config;
+  return {
+    ...config,
+    readonly: true,
+    keepEvenIfReadonly: READ_ONLY_GRANT_AGENT_TOOLS,
+    readOnlyGrant: true,
+  };
+}
+
+function configFromUrl(url: UrlConfig | undefined): SessionConfig {
   const warnings = (url?.invalid ?? []).map((value) => `Ignored ${value}: not a valid value`);
 
-  if (!hasSettings(url) && props.authKind !== "service_token" && props.selectedGroups?.length) {
-    const fromGrant = configFromV1Grant(props.selectedGroups, props.mapiAccessMode);
-    if (fromGrant.toolsets.length) return { ...fromGrant, warnings };
+  if (!hasSettings(url) && url?.groups?.length) {
+    const fromGroups = configFromV1Groups(url.groups, url.mapi);
+    if (fromGroups.toolsets.length) return { ...fromGroups, warnings };
   }
 
   // A URL that names tools or toolsets narrows the list: `tools=` alone means just
@@ -184,6 +219,7 @@ export function resolveSessionConfig(
     mode,
     splitWrites: mode === "exec" && (url?.splitWrites ?? false),
     keepEvenIfReadonly: [],
+    readOnlyGrant: false,
     source: hasSettings(url) ? "url" : "default",
     warnings,
   };

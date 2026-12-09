@@ -1,7 +1,8 @@
 import * as Sentry from "@sentry/cloudflare";
 
+import { getControlCredential, type ControlCredentialEnv } from "./control-credential";
+import type { KnockSiteId } from "./knock-sites";
 import { sha256Hex } from "./sha256";
-import { getOrRefreshKnockToken } from "./token-store";
 import type { KnockClientApplicationInfo, Props } from "./types";
 
 export const MISSING_SESSION_CREDENTIALS =
@@ -16,7 +17,7 @@ export type SessionAuth =
   | { kind: "service_token"; serviceToken: string };
 
 export type SessionCredentialFields = Partial<
-  Pick<Props, "serviceToken" | "subjectToken" | "site" | "clientId">
+  Pick<Props, "serviceToken" | "subjectToken" | "site" | "clientId" | "userId">
 >;
 
 export function sessionAuthFromProps(
@@ -39,21 +40,27 @@ export function requireSessionAuth(props: SessionCredentialFields | null | undef
   return auth;
 }
 
-/** Build MCP session props after AuthKit sign-in. Tool settings come from the MCP URL, not the grant. */
+/**
+ * Build MCP session props for a verified AuthKit access token. Tool settings
+ * come from the MCP URL; a read-only consent grant only narrows them.
+ */
 export function buildOauthProps(input: {
   subjectToken: string;
   clientId: string;
   site: KnockSiteId;
   userId?: string;
   email?: string;
+  readOnlyTools?: boolean;
   clientApplication?: KnockClientApplicationInfo;
 }): Props {
   return {
     authKind: "oauth",
     subjectToken: input.subjectToken,
     clientId: input.clientId,
+    site: input.site,
     ...(input.userId !== undefined ? { userId: input.userId } : {}),
     ...(input.email !== undefined ? { email: input.email } : {}),
+    ...(input.readOnlyTools ? { readOnlyTools: true } : {}),
     ...(input.clientApplication ? { clientApplication: input.clientApplication } : {}),
   };
 }
@@ -74,19 +81,30 @@ export async function resolveKnockAccessToken(
 }
 
 /**
- * The credential confirmation tokens are bound to. It only goes into an HMAC,
- * so the service token itself never leaves the server.
+ * Who a confirmation token is bound to. It only goes into an HMAC, so the
+ * credential itself never leaves the server. An OAuth caller is the person and
+ * MCP client at a site rather than their access token, so a confirmation still
+ * works after the client refreshes its token.
  */
 export function confirmationCaller(props: SessionCredentialFields): string {
   const auth = requireSessionAuth(props);
-  return auth.kind === "service_token"
-    ? `service_token:${auth.serviceToken}`
-    : `oauth:${auth.tokenId}`;
+  if (auth.kind === "service_token") return `service_token:${auth.serviceToken}`;
+  if (!props.userId) return `oauth_token:${auth.subjectToken}`;
+  return `oauth:${props.site ?? "us1"}:${props.clientId ?? ""}:${props.userId}`;
 }
 
-/** Names the request's credential in caches that outlast it, without holding the credential itself. */
+/**
+ * Names the request's credential in caches that outlast it, without holding
+ * the credential itself. OAuth sessions are keyed by their access token, so a
+ * value fetched under one consent grant is never served under another.
+ */
 export function credentialKey(props: SessionCredentialFields): Promise<string> {
-  return sha256Hex(confirmationCaller(props));
+  const auth = requireSessionAuth(props);
+  return sha256Hex(
+    auth.kind === "service_token"
+      ? `service_token:${auth.serviceToken}`
+      : `oauth_token:${auth.subjectToken}`,
+  );
 }
 
 /** Tag the current Sentry scope from persisted session props. */

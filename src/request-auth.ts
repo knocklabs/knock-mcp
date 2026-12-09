@@ -1,9 +1,8 @@
 import { verifyAuthKitToken } from "./authkit-token";
 import { resolveClientApplication } from "./client-application";
-import { narrowToolSelection } from "./consent-grant";
+import { isLimitedGrant } from "./consent-grant";
 import { resolveKnockServiceToken } from "./service-token";
 import { buildOauthProps } from "./session-auth";
-import { toolSelectionFromUrl } from "./tool-selection";
 import type { Props } from "./types";
 
 /**
@@ -38,8 +37,8 @@ export async function authenticateMcpRequest(
     site: identity.site,
     userId: identity.userId,
     email: identity.email,
+    readOnlyTools: isLimitedGrant(identity.grant),
     clientApplication,
-    ...narrowToolSelection(toolSelectionFromUrl(new URL(request.url)), identity.grant),
   });
 }
 

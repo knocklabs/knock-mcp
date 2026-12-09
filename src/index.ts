@@ -5,71 +5,20 @@ import { CORS_HEADERS, preflightResponse } from "./cors";
 import { buildMcpServer } from "./knock-mcp";
 import { createMcpApiHandler, MCP_ROUTE, signInAgain } from "./mcp-handler";
 import { OPENAI_APPS_CHALLENGE_PATH, openaiAppsChallengeResponse } from "./openai-apps-challenge";
-import { canonicalMcpResource, withCanonicalMcpResource } from "./mcp-resource";
-import { sentryConfig, shouldCaptureOAuthProviderError } from "./sentry";
-import { resolveKnockServiceToken } from "./service-token";
+import {
+  PROTECTED_RESOURCE_PATHS,
+  authorizationServerMetadata,
+  canonicalMcpResource,
+  protectedResourceMetadata,
+} from "./protected-resource";
+import { authenticateMcpRequest } from "./request-auth";
+import { sentryConfig } from "./sentry";
 import { parseUrlConfig } from "./session-config";
+import { requestOrigin, routeMcpRequest } from "./site-forwarding";
 
 export { KnockMCP } from "./legacy-session";
 
-// The cloudflare:workers env export is typed Cloudflare.Env, which CI's
-// `wrangler types` generates without .dev.vars-only bindings like DEV_ORIGIN.
-// Cast to our global Env, which src/env.d.ts patches with those bindings.
-const origin = (env as Env).DEV_ORIGIN || "https://mcp.knock.app";
-
-const mcpHandler = createMcpApiHandler(buildMcpServer);
-
-/**
- * Tool settings (toolsets, tools, exclude_tools, readonly, mode) come from
- * the MCP URL or headers, for OAuth and service-token sessions alike. Carry
- * them in props so each request's server is built with them.
- */
-const apiHandler = {
-  fetch(request: Request, env: Env, ctx: ExecutionContext) {
-    const props = (ctx as ExecutionContext & { props?: Record<string, unknown> }).props;
-    if (props && typeof props === "object") {
-      props.mcpConfig = parseUrlConfig(request);
-    }
-    return mcpHandler.fetch(request, env, ctx);
-  },
-};
-
-const provider = new OAuthProvider({
-  apiRoute: MCP_ROUTE,
-  apiHandler: apiHandler as any,
-  defaultHandler: AuthHandler as any,
-  authorizeEndpoint: "/authorize",
-  tokenEndpoint: "/token",
-  clientRegistrationEndpoint: "/register",
-  clientIdMetadataDocumentEnabled: true,
-  // RFC 9728: pins grants and access-token audiences to this exact
-  // resource, and controls /.well-known/oauth-protected-resource.
-  resourceMetadata: { resource: canonicalMcpResource(origin) },
-  resolveExternalToken: async ({ token, env }) => {
-    const resolved = await resolveKnockServiceToken(token, env);
-    // 0.10+ rejects external bearers unless audience matches resourceMetadata.resource.
-    return resolved ? { ...resolved, audience: canonicalMcpResource(origin) } : null;
-  },
-  // Surface errors the provider keeps generic on the wire, e.g. CIMD
-  // metadata fetch failures at the token endpoint (internal.category
-  // "client-id-metadata-document"). Expected client 4xxs (invalid_grant,
-  // invalid_token, invalid_target) stay in Cloudflare logs only.
-  onError(error) {
-    const { code, description, status, internal } = error;
-    const log = status >= 500 ? console.error : console.warn;
-    log(`oauth-provider error: ${status} ${code} - ${description}`);
-
-    if (!shouldCaptureOAuthProviderError(error)) {
-      return;
-    }
-
-    Sentry.captureMessage(`oauth-provider error: ${code}`, {
-      level: status >= 500 ? "error" : "warning",
-      tags: { code, status, category: internal?.category },
-      extra: { description, internal },
-    });
-  },
-});
+const mcpApiHandler = createMcpApiHandler(buildMcpServer);
 
 /**
  * A resource server only (RFC 9728). AuthKit at signin.knock.app is the
@@ -106,7 +55,14 @@ const handler = {
 
     return routeMcpRequest(request, env, {
       authenticate: () => authenticateMcpRequest(request, env, canonicalMcpResource(origin)),
-      serve: (props) => mcpApiHandler.fetch(request, env, Object.assign(ctx, { props })),
+      // Tool settings (toolsets, tools, readonly, mode, …) come from the MCP URL
+      // or X-Knock-* headers, for OAuth and service-token sessions alike.
+      serve: (props) =>
+        mcpApiHandler.fetch(
+          request,
+          env,
+          Object.assign(ctx, { props: { ...props, mcpConfig: parseUrlConfig(request) } }),
+        ),
       signIn: () => signInAgain(origin, "Sign in to Knock to use this MCP server."),
       unavailable: authUnavailable,
     });
