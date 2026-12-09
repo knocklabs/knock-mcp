@@ -13,7 +13,7 @@ import {
 import { withDashboardUrl, type DashboardLinks } from "./dashboard-links";
 import { notFoundResult, recoveryHint, retryAfterMs } from "./errors";
 import { appendQuery } from "./query";
-import { formatResult, readBody, truncateResponse } from "./response";
+import { formatResult, readBody, truncateResponse, wrapUntrusted } from "./response";
 
 export interface ExecutorContext {
   controlBaseUrl: string;
@@ -302,8 +302,11 @@ export async function executeTool(
       learnTopics: ctx.learnTopics ?? new Set(),
       now: (ctx.clock ?? realClock).now(),
     });
+    // Public API errors can echo the values the request carried, which the account's users wrote.
+    const detail = truncateResponse(result);
+    const shown = tool.api === "api" || tool.response?.untrusted ? wrapUntrusted(detail) : detail;
     return errorResult(
-      `${tool.method} ${tool.path} failed with ${response.status}:\n${truncateResponse(result)}${hint ? `\n\n${hint}` : ""}`,
+      `${tool.method} ${tool.path} failed with ${response.status}:\n${shown}${hint ? `\n\n${hint}` : ""}`,
     );
   }
   const linked = await withDashboardUrl(

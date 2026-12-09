@@ -12,7 +12,7 @@ import {
 import { mapiOverrides } from "../overrides/mapi";
 import type { RegisteredTool } from "../registry";
 import { buildPath, sendRequest, type ExecutorContext } from "./executor";
-import { readBody } from "./response";
+import { readBody, wrapUntrusted } from "./response";
 
 /** How long a confirmation token stays valid. Keep in sync with CONFIRMATION_MINUTES in the generator. */
 export const CONFIRMATION_TTL_MS = 15 * 60 * 1000;
@@ -218,6 +218,26 @@ export function confirmationSummary(tool: RegisteredTool) {
 const summaryText = (summary: ConfirmationContent): string =>
   typeof summary === "string" ? summary : summary.text;
 
+/** Bounds the Request line of a prepare result; a bulk call can carry thousands of IDs. */
+const MAX_REQUEST_ARGS_CHARS = 2_000;
+
+/**
+ * A summary as the model sees it. Public API summaries quote records that the
+ * account's own users wrote (a user's name or email), so they're wrapped like
+ * any other public API result.
+ */
+function shownSummary(tool: RegisteredTool, summary: ConfirmationContent): string {
+  const text = summaryText(summary);
+  return tool.api === "api" || tool.response?.untrusted ? wrapUntrusted(text) : text;
+}
+
+function requestArgs(args: ConfirmationArgs): string {
+  const json = JSON.stringify(args);
+  return json.length > MAX_REQUEST_ARGS_CHARS
+    ? `${json.slice(0, MAX_REQUEST_ARGS_CHARS)}… (cut; send exactly the arguments you passed)`
+    : json;
+}
+
 /** Turns the failures a summary or the signer can hit into results; anything else is thrown on. */
 function confirmationFailure(error: unknown): CallToolResult {
   if (error instanceof ConfirmationError) return errorResult(error.message);
@@ -260,9 +280,9 @@ export async function prepareAction(
         text: [
           `Confirm before running ${target}:`,
           "",
-          summaryText(summary),
+          shownSummary(tool, summary),
           "",
-          `Request: ${tool.method} ${buildPath(tool, args)} with ${JSON.stringify(args)}`,
+          `Request: ${tool.method} ${buildPath(tool, args)} with ${requestArgs(args)}`,
           "",
           `Show this to the user and ask them to confirm. Only if they do, call ${target} with the same arguments plus "confirmation_token": "${token}". Use it once, with these exact arguments, within ${minutes} minutes.`,
         ].join("\n"),
@@ -294,7 +314,7 @@ export async function refuseUnconfirmed(
       [
         `${tool.name} didn't run: what it would do has changed since the user confirmed. Now:`,
         "",
-        summaryText(summary),
+        shownSummary(tool, summary),
         "",
         `If that is still wanted, call ${tool.name}_prepare again and get the user's confirmation.`,
       ].join("\n"),

@@ -236,6 +236,21 @@ describe("resolveSessionConfig", () => {
     ).toMatchObject({ source: "url", toolsets: DEFAULT_TOOLSETS, mode: "tools", readonly: true });
   });
 
+  it("keeps v1 mapi=read read-only when the URL names no known group", () => {
+    expect(resolveSessionConfig({ mcpConfig: { mapi: "read" } })).toMatchObject({
+      toolsets: DEFAULT_TOOLSETS,
+      readonly: true,
+    });
+    expect(resolveSessionConfig({ mcpConfig: { groups: ["nope"], mapi: "read" } }).readonly).toBe(
+      true,
+    );
+    // An explicit readonly still wins, and mapi=read_write changes nothing.
+    expect(resolveSessionConfig({ mcpConfig: { mapi: "read", readonly: false } }).readonly).toBe(
+      false,
+    );
+    expect(resolveSessionConfig({ mcpConfig: { mapi: "read_write" } }).readonly).toBe(false);
+  });
+
   it("falls back to the defaults when no v1 group is known", () => {
     expect(resolveSessionConfig({ mcpConfig: { groups: ["nope"] } })).toMatchObject({
       source: "default",

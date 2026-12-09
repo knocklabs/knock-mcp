@@ -232,7 +232,9 @@ function configFromUrl(url: UrlConfig | undefined): SessionConfig {
     toolsets: toolsets.filter((key) => TOOLSET_KEYS.has(key)),
     tools: url?.tools ?? [],
     excludeTools: url?.excludeTools ?? [],
-    readonly: url?.readonly ?? false,
+    // v1's mapi=read asked for read-only access even without groups (v1 then used its default
+    // groups); keep a URL that still carries it read-only unless it sets readonly itself.
+    readonly: url?.readonly ?? url?.mapi === "read",
     mode,
     splitWrites: mode === "exec" && (url?.splitWrites ?? false),
     keepEvenIfReadonly: [],
