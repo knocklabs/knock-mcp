@@ -164,14 +164,27 @@ describe("applySessionSentryContext", () => {
 });
 
 describe("confirmationCaller", () => {
-  const oauth = { subjectToken: "jwt-1", clientId: "client-1", site: "eu1" as const, userId: "u1" };
+  const oauth = {
+    subjectToken: "jwt-1",
+    clientId: "client-1",
+    site: "eu1" as const,
+    accountId: "acct-1",
+    userId: "u1",
+  };
 
   it("binds OAuth confirmations to the person and client, not the access token", () => {
-    expect(confirmationCaller(oauth)).toBe("oauth:eu1:client-1:u1");
+    expect(confirmationCaller(oauth)).toBe("oauth:eu1:acct-1:client-1:u1");
     expect(confirmationCaller({ ...oauth, subjectToken: "jwt-2" })).toBe(confirmationCaller(oauth));
     expect(confirmationCaller({ ...oauth, clientId: "client-2" })).not.toBe(
       confirmationCaller(oauth),
     );
+  });
+
+  it("binds OAuth confirmations to the account, which one person can switch between", () => {
+    expect(confirmationCaller({ ...oauth, accountId: "acct-2" })).not.toBe(
+      confirmationCaller(oauth),
+    );
+    expect(confirmationCaller({ ...oauth, accountId: undefined })).toBe("oauth_token:jwt-1");
   });
 
   it("falls back to the access token without a user id, and binds service tokens to the token", () => {

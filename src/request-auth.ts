@@ -35,6 +35,7 @@ export async function authenticateMcpRequest(
     subjectToken: token,
     clientId: identity.clientId,
     site: identity.site,
+    accountId: identity.accountId,
     userId: identity.userId,
     email: identity.email,
     readOnlyTools: isLimitedGrant(identity.grant),

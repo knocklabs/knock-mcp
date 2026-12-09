@@ -1,6 +1,10 @@
 import * as jose from "jose";
 
-import { siteFromVerifiedClaims, type KnockSiteId } from "./knock-sites";
+import {
+  accountIdFromVerifiedClaims,
+  siteFromVerifiedClaims,
+  type KnockSiteId,
+} from "./knock-sites";
 import { grantFromClaims, type ConsentGrant } from "./consent-grant";
 
 /**
@@ -14,6 +18,8 @@ export interface AuthKitTokenIdentity {
   /** The MCP client the token was issued to (Claude, Cursor, …). */
   clientId: string;
   site: KnockSiteId;
+  /** The Knock account the person picked when signing in (urn:knock:account, without the site). */
+  accountId?: string;
   /** What the person allowed this client on AuthKit's consent screen. */
   grant: ConsentGrant;
 }
@@ -86,6 +92,7 @@ export async function verifyAuthKitToken(
     userId: payload.sub,
     clientId,
     site,
+    accountId: accountIdFromVerifiedClaims(payload),
     grant: grantFromClaims(payload),
     ...(email ? { email } : {}),
   };
