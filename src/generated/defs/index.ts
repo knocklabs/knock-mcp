@@ -83,40 +83,18 @@ import mapi_WorkflowWaitForEventWorkflowEvent from "./mapi/WorkflowWaitForEventW
 import mapi_WorkflowWebhookStep from "./mapi/WorkflowWebhookStep";
 import api_AWSSNSPushChannelDataDevicesOnly from "./api/AWSSNSPushChannelDataDevicesOnly";
 import api_AWSSNSPushChannelDataTargetARNsOnly from "./api/AWSSNSPushChannelDataTargetARNsOnly";
-import api_AudienceMemberRequest from "./api/AudienceMemberRequest";
-import api_BulkSetObjectRequest from "./api/BulkSetObjectRequest";
-import api_Condition from "./api/Condition";
 import api_DiscordChannelConnection from "./api/DiscordChannelConnection";
 import api_DiscordChannelData from "./api/DiscordChannelData";
 import api_DiscordIncomingWebhookConnection from "./api/DiscordIncomingWebhookConnection";
-import api_IdentifyUserRequest from "./api/IdentifyUserRequest";
-import api_InlineChannelDataRequest from "./api/InlineChannelDataRequest";
-import api_InlineIdentifyObjectRequest from "./api/InlineIdentifyObjectRequest";
-import api_InlineIdentifyUserRequest from "./api/InlineIdentifyUserRequest";
-import api_InlinePreferenceSetRequest from "./api/InlinePreferenceSetRequest";
-import api_InlineTenantRequest from "./api/InlineTenantRequest";
 import api_MsTeamsChannelData from "./api/MsTeamsChannelData";
 import api_MsTeamsIncomingWebhookConnection from "./api/MsTeamsIncomingWebhookConnection";
 import api_MsTeamsTokenConnection from "./api/MsTeamsTokenConnection";
 import api_OneSignalChannelDataPlayerIdsOnly from "./api/OneSignalChannelDataPlayerIdsOnly";
-import api_PreferenceSetChannelSetting from "./api/PreferenceSetChannelSetting";
-import api_PreferenceSetChannelTypeSetting from "./api/PreferenceSetChannelTypeSetting";
-import api_PreferenceSetChannelTypes from "./api/PreferenceSetChannelTypes";
-import api_PreferenceSetChannels from "./api/PreferenceSetChannels";
-import api_PreferenceSetCommercialSubscribedSetting from "./api/PreferenceSetCommercialSubscribedSetting";
-import api_PreferenceSetRequest from "./api/PreferenceSetRequest";
-import api_PreferenceSetWorkflowCategorySetting from "./api/PreferenceSetWorkflowCategorySetting";
 import api_PushChannelDataDevicesOnly from "./api/PushChannelDataDevicesOnly";
 import api_PushChannelDataTokensOnly from "./api/PushChannelDataTokensOnly";
-import api_RecipientReference from "./api/RecipientReference";
-import api_RecipientRequest from "./api/RecipientRequest";
-import api_ScheduleRepeatRule from "./api/ScheduleRepeatRule";
-import api_SetObjectRequest from "./api/SetObjectRequest";
-import api_SetTenantRequest from "./api/SetTenantRequest";
 import api_SlackChannelData from "./api/SlackChannelData";
 import api_SlackIncomingWebhookConnection from "./api/SlackIncomingWebhookConnection";
 import api_SlackTokenConnection from "./api/SlackTokenConnection";
-import api_TenantRequest from "./api/TenantRequest";
 
 /** Schema definitions shared by the built tools' full schemas. */
 export const sharedDefs: SharedDefs = {
@@ -205,39 +183,17 @@ export const sharedDefs: SharedDefs = {
   api: {
     "AWSSNSPushChannelDataDevicesOnly": api_AWSSNSPushChannelDataDevicesOnly,
     "AWSSNSPushChannelDataTargetARNsOnly": api_AWSSNSPushChannelDataTargetARNsOnly,
-    "AudienceMemberRequest": api_AudienceMemberRequest,
-    "BulkSetObjectRequest": api_BulkSetObjectRequest,
-    "Condition": api_Condition,
     "DiscordChannelConnection": api_DiscordChannelConnection,
     "DiscordChannelData": api_DiscordChannelData,
     "DiscordIncomingWebhookConnection": api_DiscordIncomingWebhookConnection,
-    "IdentifyUserRequest": api_IdentifyUserRequest,
-    "InlineChannelDataRequest": api_InlineChannelDataRequest,
-    "InlineIdentifyObjectRequest": api_InlineIdentifyObjectRequest,
-    "InlineIdentifyUserRequest": api_InlineIdentifyUserRequest,
-    "InlinePreferenceSetRequest": api_InlinePreferenceSetRequest,
-    "InlineTenantRequest": api_InlineTenantRequest,
     "MsTeamsChannelData": api_MsTeamsChannelData,
     "MsTeamsIncomingWebhookConnection": api_MsTeamsIncomingWebhookConnection,
     "MsTeamsTokenConnection": api_MsTeamsTokenConnection,
     "OneSignalChannelDataPlayerIdsOnly": api_OneSignalChannelDataPlayerIdsOnly,
-    "PreferenceSetChannelSetting": api_PreferenceSetChannelSetting,
-    "PreferenceSetChannelTypeSetting": api_PreferenceSetChannelTypeSetting,
-    "PreferenceSetChannelTypes": api_PreferenceSetChannelTypes,
-    "PreferenceSetChannels": api_PreferenceSetChannels,
-    "PreferenceSetCommercialSubscribedSetting": api_PreferenceSetCommercialSubscribedSetting,
-    "PreferenceSetRequest": api_PreferenceSetRequest,
-    "PreferenceSetWorkflowCategorySetting": api_PreferenceSetWorkflowCategorySetting,
     "PushChannelDataDevicesOnly": api_PushChannelDataDevicesOnly,
     "PushChannelDataTokensOnly": api_PushChannelDataTokensOnly,
-    "RecipientReference": api_RecipientReference,
-    "RecipientRequest": api_RecipientRequest,
-    "ScheduleRepeatRule": api_ScheduleRepeatRule,
-    "SetObjectRequest": api_SetObjectRequest,
-    "SetTenantRequest": api_SetTenantRequest,
     "SlackChannelData": api_SlackChannelData,
     "SlackIncomingWebhookConnection": api_SlackIncomingWebhookConnection,
     "SlackTokenConnection": api_SlackTokenConnection,
-    "TenantRequest": api_TenantRequest,
   },
 };

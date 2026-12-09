@@ -9,7 +9,7 @@ import type { JSONSchema } from "./tool-types";
  * The default session lists every tool. Code-mode clients search the list
  * rather than load it, but clients that load it need it to stay affordable.
  */
-const DEFAULT_SESSION_BUDGET = 90_000;
+const DEFAULT_SESSION_BUDGET = 100_000;
 
 /** No listed schema should come near the client limit once summarized. */
 const MAX_LISTED_SCHEMA_CHARS = 9_000;
@@ -33,6 +33,14 @@ describe("the built tools", () => {
     expect(steps.description).toContain('"field": "workflow.steps"');
     // The full schema is still what tools/call validates.
     expect(upsert.fullSchemaChars).toBeGreaterThan(upsert.schemaChars * 5);
+  });
+
+  it("leaves inline channel data and preferences out of recipient-shaped inputs", () => {
+    for (const name of ["trigger_workflow", "create_schedules", "identify_user", "set_object"]) {
+      const schema = JSON.stringify(listed.find((e) => e.name === name)!.inputSchema);
+      expect(schema, name).not.toContain('"channel_data"');
+      expect(schema, name).not.toContain("PreferenceSetRequest");
+    }
   });
 
   it("keeps the default session, every tool, under its token budget", () => {

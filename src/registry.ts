@@ -230,7 +230,7 @@ function unavailableMessage(
   return `Tool ${name} isn't enabled on this connection. Add toolsets=${entry.toolset} (or tools=${name}) to the MCP URL and reconnect.`;
 }
 
-/** Above this, the instructions suggest exec mode. Every tool together is about 81K. */
+/** Above this, the instructions suggest exec mode. Every tool together is about 91K. */
 const TOOLS_MODE_WARNING_TOKENS = 100_000;
 
 function buildInstructions(

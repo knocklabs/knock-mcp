@@ -14,31 +14,6 @@ const tool: BuiltTool = {
   },
   "inputSchema": {
     "type": "object",
-    "required": [
-      "tenants"
-    ],
-    "properties": {
-      "tenants": {
-        "description": "The tenants to be upserted. Full schema: call get_tool_schema with {\"tool\": \"bulk_set_tenants\", \"field\": \"tenants\"} before building this value.",
-        "type": "array",
-        "items": {
-          "type": [
-            "string",
-            "object"
-          ]
-        }
-      },
-      "environment": {
-        "type": "string",
-        "description": "The Knock environment to call, such as development or production. The server uses that environment's secret key. When omitted, the account's default environment is used."
-      }
-    }
-  },
-  "summarizedFields": [
-    "tenants"
-  ],
-  "fullInputSchema": {
-    "type": "object",
     "properties": {
       "tenants": {
         "description": "The tenants to be upserted.",
@@ -54,36 +29,111 @@ const tool: BuiltTool = {
     },
     "required": [
       "tenants"
-    ]
+    ],
+    "$defs": {
+      "InlineTenantRequest": {
+        "description": "An request to set a tenant inline.",
+        "oneOf": [
+          {
+            "description": "The unique identifier for the tenant.",
+            "type": "string"
+          },
+          {
+            "$ref": "#/$defs/TenantRequest"
+          }
+        ]
+      },
+      "TenantRequest": {
+        "additionalProperties": true,
+        "description": "A tenant to be set in the system. You can supply any additional properties on the tenant object. To set channel data, use set_user_channel_data or set_object_channel_data; for preferences, update_user_preference_set or update_object_preference_set.",
+        "properties": {
+          "id": {
+            "description": "The unique identifier for the tenant.",
+            "type": "string"
+          },
+          "name": {
+            "description": "An optional name for the tenant.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "settings": {
+            "description": "The settings for the tenant. Includes branding and preference set.",
+            "properties": {
+              "branding": {
+                "description": "The branding for the tenant.",
+                "properties": {
+                  "dark_icon_url": {
+                    "description": "The icon URL for the tenant in dark mode. Falls back to `icon_url` if unset.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "dark_logo_url": {
+                    "description": "The logo URL for the tenant in dark mode. Falls back to `logo_url` if unset.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "dark_primary_color": {
+                    "description": "The primary color for the tenant in dark mode, provided as a hex value. Defaults to `#FFFFFF`.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "dark_primary_color_contrast": {
+                    "description": "The primary color contrast for the tenant in dark mode, provided as a hex value. Defaults to `#000000`.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "icon_url": {
+                    "description": "The icon URL for the tenant. Must point to a valid image with an image MIME type.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "logo_url": {
+                    "description": "The logo URL for the tenant. Must point to a valid image with an image MIME type.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "primary_color": {
+                    "description": "The primary color for the tenant, provided as a hex value.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "primary_color_contrast": {
+                    "description": "The primary color contrast for the tenant, provided as a hex value.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      }
+    }
   },
-  "definitions": [
-    "AWSSNSPushChannelDataDevicesOnly",
-    "AWSSNSPushChannelDataTargetARNsOnly",
-    "Condition",
-    "DiscordChannelConnection",
-    "DiscordChannelData",
-    "DiscordIncomingWebhookConnection",
-    "InlineChannelDataRequest",
-    "InlinePreferenceSetRequest",
-    "InlineTenantRequest",
-    "MsTeamsChannelData",
-    "MsTeamsIncomingWebhookConnection",
-    "MsTeamsTokenConnection",
-    "OneSignalChannelDataPlayerIdsOnly",
-    "PreferenceSetChannelSetting",
-    "PreferenceSetChannelTypeSetting",
-    "PreferenceSetChannelTypes",
-    "PreferenceSetChannels",
-    "PreferenceSetCommercialSubscribedSetting",
-    "PreferenceSetRequest",
-    "PreferenceSetWorkflowCategorySetting",
-    "PushChannelDataDevicesOnly",
-    "PushChannelDataTokensOnly",
-    "SlackChannelData",
-    "SlackIncomingWebhookConnection",
-    "SlackTokenConnection",
-    "TenantRequest"
-  ],
   "request": {
     "api": "api",
     "operationId": "bulkSetTenants",

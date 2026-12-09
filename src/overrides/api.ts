@@ -2,7 +2,65 @@
  * Public API overrides, keyed by generated tool name. As for mAPI, every
  * write tool needs an entry that sets `annotations` to be listed.
  */
-import { ACTION, CREATE, DELETE, READ, STATE, UPSERT, type ToolOverride } from "./helpers";
+import type { JSONSchema } from "../tool-types";
+import {
+  ACTION,
+  CREATE,
+  DELETE,
+  READ,
+  STATE,
+  UPSERT,
+  pruneDefs,
+  type ToolOverride,
+} from "./helpers";
+
+/**
+ * Definitions that let a call set channel data and preferences inline, on a
+ * recipient, tenant or object (dotted paths reach nested fields). The MCP
+ * server leaves those fields out: they
+ * pull in every provider's channel data and the whole preference set schema,
+ * and agents should use the dedicated tools instead.
+ */
+const INLINE_DATA_DEFS: Record<string, string[]> = {
+  InlineIdentifyUserRequest: ["channel_data", "preferences"],
+  InlineIdentifyObjectRequest: ["channel_data", "preferences"],
+  TenantRequest: ["channel_data", "preferences", "settings.preference_set"],
+  IdentifyUserRequest: ["channel_data", "preferences"],
+  SetObjectRequest: ["channel_data", "preferences"],
+  BulkSetObjectRequest: ["channel_data", "preferences"],
+  SetTenantRequest: ["channel_data"],
+};
+
+const INLINE_DATA_HINT =
+  "To set channel data, use set_user_channel_data or set_object_channel_data; for preferences, update_user_preference_set or update_object_preference_set.";
+
+/** Applied to every public API tool before its override. */
+export function apiSchemaTransform(schema: JSONSchema): JSONSchema {
+  const defs = schema.$defs as Record<string, JSONSchema> | undefined;
+  if (!defs || !Object.keys(INLINE_DATA_DEFS).some((name) => defs[name])) return schema;
+  const next = JSON.parse(JSON.stringify(schema)) as JSONSchema;
+  const nextDefs = next.$defs as Record<string, JSONSchema>;
+  for (const [name, fields] of Object.entries(INLINE_DATA_DEFS)) {
+    const def = nextDefs[name];
+    if (!def) continue;
+    for (const path of fields) {
+      const parts = path.split(".");
+      const last = parts.pop()!;
+      let node: JSONSchema | undefined = def;
+      for (const part of parts) {
+        node = (node?.properties as Record<string, JSONSchema> | undefined)?.[part];
+      }
+      const properties = node?.properties as Record<string, JSONSchema> | undefined;
+      if (!node || !properties?.[last]) throw new Error(`${name} has no field ${path}`);
+      delete properties[last];
+      if (Array.isArray(node.required)) {
+        node.required = (node.required as string[]).filter((r) => r !== last);
+      }
+    }
+    def.description = [def.description, INLINE_DATA_HINT].filter(Boolean).join(" ");
+  }
+  return pruneDefs(next);
+}
 
 export const apiOverrides: Record<string, ToolOverride> = {
   // Workflow runs

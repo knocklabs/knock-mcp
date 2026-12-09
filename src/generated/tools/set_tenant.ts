@@ -14,56 +14,6 @@ const tool: BuiltTool = {
   },
   "inputSchema": {
     "type": "object",
-    "required": [
-      "id",
-      "body"
-    ],
-    "properties": {
-      "id": {
-        "type": "string",
-        "description": "The unique identifier for the tenant."
-      },
-      "resolve_full_preference_settings": {
-        "type": "boolean",
-        "description": "When true, merges environment-level default preferences into the tenant's `settings.preference_set` field before returning the response. Defaults to false."
-      },
-      "body": {
-        "type": "object",
-        "description": "A tenant to be set in the system. You can supply any additional properties on the tenant object.",
-        "additionalProperties": true,
-        "properties": {
-          "channel_data": {
-            "description": "The channel data for the tenant. Full schema: call get_tool_schema with {\"tool\": \"set_tenant\", \"field\": \"body.channel_data\"} before building this value.",
-            "type": [
-              "null",
-              "object"
-            ]
-          },
-          "name": {
-            "description": "An optional name for the tenant.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "settings": {
-            "description": "The settings for the tenant. Includes branding and preference set. Full schema: call get_tool_schema with {\"tool\": \"set_tenant\", \"field\": \"body.settings\"} before building this value.",
-            "type": "object"
-          }
-        }
-      },
-      "environment": {
-        "type": "string",
-        "description": "The Knock environment to call, such as development or production. The server uses that environment's secret key. When omitted, the account's default environment is used."
-      }
-    }
-  },
-  "summarizedFields": [
-    "body.channel_data",
-    "body.settings"
-  ],
-  "fullInputSchema": {
-    "type": "object",
     "properties": {
       "id": {
         "type": "string",
@@ -84,34 +34,389 @@ const tool: BuiltTool = {
     "required": [
       "id",
       "body"
-    ]
+    ],
+    "$defs": {
+      "Condition": {
+        "description": "A condition to be evaluated.",
+        "properties": {
+          "argument": {
+            "description": "The argument value to compare against in the condition.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "operator": {
+            "description": "The operator to use in the condition evaluation.",
+            "enum": [
+              "equal_to",
+              "not_equal_to",
+              "greater_than",
+              "less_than",
+              "greater_than_or_equal_to",
+              "less_than_or_equal_to",
+              "contains",
+              "not_contains",
+              "empty",
+              "not_empty",
+              "exists",
+              "not_exists",
+              "contains_all",
+              "not_contains_all",
+              "is_timestamp",
+              "is_not_timestamp",
+              "is_timestamp_on_or_after",
+              "is_timestamp_before",
+              "is_timestamp_on_or_after_date",
+              "is_timestamp_before_date",
+              "is_timestamp_between",
+              "is_between",
+              "is_audience_member",
+              "is_not_audience_member"
+            ],
+            "type": "string"
+          },
+          "variable": {
+            "description": "The variable to be evaluated in the condition.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variable",
+          "operator",
+          "argument"
+        ],
+        "type": "object"
+      },
+      "PreferenceSetChannelSetting": {
+        "description": "A set of settings for a specific channel. Currently, this can only be a list of conditions to apply.",
+        "properties": {
+          "conditions": {
+            "description": "A list of conditions to apply to a specific channel.",
+            "items": {
+              "$ref": "#/$defs/Condition"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "conditions"
+        ],
+        "type": "object"
+      },
+      "PreferenceSetChannelTypeSetting": {
+        "description": "A set of settings for a channel type. Currently, this can only be a list of conditions to apply.",
+        "properties": {
+          "conditions": {
+            "description": "A list of conditions to apply to a channel type.",
+            "items": {
+              "$ref": "#/$defs/Condition"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "conditions"
+        ],
+        "type": "object"
+      },
+      "PreferenceSetChannelTypes": {
+        "description": "Channel type preferences.",
+        "properties": {
+          "chat": {
+            "description": "Whether the channel type is enabled for the preference set.",
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/PreferenceSetChannelTypeSetting"
+              }
+            ]
+          },
+          "email": {
+            "description": "Whether the channel type is enabled for the preference set.",
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/PreferenceSetChannelTypeSetting"
+              }
+            ]
+          },
+          "http": {
+            "description": "Whether the channel type is enabled for the preference set.",
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/PreferenceSetChannelTypeSetting"
+              }
+            ]
+          },
+          "in_app_feed": {
+            "description": "Whether the channel type is enabled for the preference set.",
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/PreferenceSetChannelTypeSetting"
+              }
+            ]
+          },
+          "push": {
+            "description": "Whether the channel type is enabled for the preference set.",
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/PreferenceSetChannelTypeSetting"
+              }
+            ]
+          },
+          "sms": {
+            "description": "Whether the channel type is enabled for the preference set.",
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/PreferenceSetChannelTypeSetting"
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "PreferenceSetChannels": {
+        "additionalProperties": {
+          "description": "Whether the specific channel (by channel_id) is enabled for the preference set, or a settings object with conditions.",
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/PreferenceSetChannelSetting"
+            }
+          ]
+        },
+        "description": "Channel preferences.",
+        "type": "object"
+      },
+      "PreferenceSetCommercialSubscribedSetting": {
+        "description": "A set of settings for the commercial subscribed preference. Currently, this can only be a list of conditions to apply.",
+        "properties": {
+          "conditions": {
+            "description": "A list of conditions to apply to the commercial subscribed preference.",
+            "items": {
+              "$ref": "#/$defs/Condition"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "conditions"
+        ],
+        "type": "object"
+      },
+      "PreferenceSetRequest": {
+        "description": "A request to set a preference set for a recipient.",
+        "properties": {
+          "__persistence_strategy__": {
+            "description": "Controls how the preference set is persisted. 'replace' will completely replace the preference set, 'merge' will merge with existing preferences.",
+            "enum": [
+              "merge",
+              "replace"
+            ],
+            "type": "string"
+          },
+          "categories": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/$defs/PreferenceSetWorkflowCategorySetting"
+                },
+                "description": "An object where the key is the category and the values are the preference settings for that category.",
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An object where the key is the category and the values are the preference settings for that category."
+          },
+          "channel_types": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PreferenceSetChannelTypes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An object where the key is the channel type and the values are the preference settings for that channel type."
+          },
+          "channels": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/PreferenceSetChannels"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An object where the key is the channel ID and the values are the preference settings for that channel ID."
+          },
+          "commercial_subscribed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/PreferenceSetCommercialSubscribedSetting"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether the recipient is subscribed to commercial communications. When false, the recipient will not receive commercial workflow notifications. Can also be set to a settings object with conditions that are evaluated at notification send time."
+          },
+          "workflows": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/$defs/PreferenceSetWorkflowCategorySetting"
+                },
+                "description": "An object where the key is the workflow key and the values are the preference settings for that workflow.",
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An object where the key is the workflow key and the values are the preference settings for that workflow."
+          }
+        },
+        "type": "object"
+      },
+      "PreferenceSetWorkflowCategorySetting": {
+        "description": "Workflow or category preferences within a preference set",
+        "oneOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "description": "The settings object for a workflow or category, where you can specify channel types or conditions.",
+            "properties": {
+              "channel_types": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/PreferenceSetChannelTypes"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "An object where the key is the channel type and the values are the preference settings for that channel type."
+              },
+              "channels": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/PreferenceSetChannels"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "An object where the key is the channel ID and the values are the preference settings for that channel ID."
+              },
+              "conditions": {
+                "description": "A list of conditions to apply to a channel type.",
+                "items": {
+                  "$ref": "#/$defs/Condition"
+                },
+                "type": [
+                  "array",
+                  "null"
+                ]
+              }
+            },
+            "type": "object"
+          }
+        ],
+        "type": "object"
+      },
+      "SetTenantRequest": {
+        "additionalProperties": true,
+        "description": "A tenant to be set in the system. You can supply any additional properties on the tenant object. To set channel data, use set_user_channel_data or set_object_channel_data; for preferences, update_user_preference_set or update_object_preference_set.",
+        "properties": {
+          "name": {
+            "description": "An optional name for the tenant.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "settings": {
+            "description": "The settings for the tenant. Includes branding and preference set.",
+            "properties": {
+              "branding": {
+                "description": "The branding for the tenant.",
+                "properties": {
+                  "icon_url": {
+                    "description": "The icon URL for the tenant. Must point to a valid image with an image MIME type.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "logo_url": {
+                    "description": "The logo URL for the tenant. Must point to a valid image with an image MIME type.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "primary_color": {
+                    "description": "The primary color for the tenant, provided as a hex value.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "primary_color_contrast": {
+                    "description": "The primary color contrast for the tenant, provided as a hex value.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "preference_set": {
+                "description": "The preference set for the tenant. Used to override the default preference set.",
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/$defs/PreferenceSetRequest"
+                  }
+                ]
+              }
+            },
+            "type": "object"
+          }
+        },
+        "type": "object"
+      }
+    }
   },
-  "definitions": [
-    "AWSSNSPushChannelDataDevicesOnly",
-    "AWSSNSPushChannelDataTargetARNsOnly",
-    "Condition",
-    "DiscordChannelConnection",
-    "DiscordChannelData",
-    "DiscordIncomingWebhookConnection",
-    "InlineChannelDataRequest",
-    "MsTeamsChannelData",
-    "MsTeamsIncomingWebhookConnection",
-    "MsTeamsTokenConnection",
-    "OneSignalChannelDataPlayerIdsOnly",
-    "PreferenceSetChannelSetting",
-    "PreferenceSetChannelTypeSetting",
-    "PreferenceSetChannelTypes",
-    "PreferenceSetChannels",
-    "PreferenceSetCommercialSubscribedSetting",
-    "PreferenceSetRequest",
-    "PreferenceSetWorkflowCategorySetting",
-    "PushChannelDataDevicesOnly",
-    "PushChannelDataTokensOnly",
-    "SetTenantRequest",
-    "SlackChannelData",
-    "SlackIncomingWebhookConnection",
-    "SlackTokenConnection"
-  ],
   "request": {
     "api": "api",
     "operationId": "setTenant",

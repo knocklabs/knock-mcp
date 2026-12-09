@@ -14,68 +14,6 @@ const tool: BuiltTool = {
   },
   "inputSchema": {
     "type": "object",
-    "required": [
-      "collection",
-      "id",
-      "body"
-    ],
-    "properties": {
-      "collection": {
-        "type": "string",
-        "description": "The collection this object belongs to."
-      },
-      "id": {
-        "type": "string",
-        "description": "Unique identifier for the object."
-      },
-      "body": {
-        "type": "object",
-        "description": "A set of parameters to set an object with. Does not include the object id or collection.",
-        "additionalProperties": true,
-        "properties": {
-          "channel_data": {
-            "description": "A request to set channel data for a type of channel inline. Full schema: call get_tool_schema with {\"tool\": \"set_object\", \"field\": \"body.channel_data\"} before building this value.",
-            "type": "object"
-          },
-          "locale": {
-            "description": "The locale of the object. Used for [message localization](https://docs.knock.app/concepts/translations).",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "name": {
-            "description": "An optional name for the object.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "preferences": {
-            "description": "Inline set preferences for a recipient, where the key is the preference set id. Preferences that are set inline will be merged into any existing preferences rather than replacing them. Full schema: call get_tool_schema with {\"tool\": \"set_object\", \"field\": \"body.preferences\"} before building this value.",
-            "type": "object"
-          },
-          "timezone": {
-            "description": "The timezone of the object. Must be a valid [tz database time zone string](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones). Used for [recurring schedules](https://docs.knock.app/concepts/schedules#scheduling-workflows-with-recurring-schedules-for-recipients).",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "environment": {
-        "type": "string",
-        "description": "The Knock environment to call, such as development or production. The server uses that environment's secret key. When omitted, the account's default environment is used."
-      }
-    }
-  },
-  "summarizedFields": [
-    "body.channel_data",
-    "body.preferences"
-  ],
-  "fullInputSchema": {
-    "type": "object",
     "properties": {
       "collection": {
         "type": "string",
@@ -97,35 +35,38 @@ const tool: BuiltTool = {
       "collection",
       "id",
       "body"
-    ]
+    ],
+    "$defs": {
+      "SetObjectRequest": {
+        "additionalProperties": true,
+        "description": "A set of parameters to set an object with. Does not include the object id or collection. To set channel data, use set_user_channel_data or set_object_channel_data; for preferences, update_user_preference_set or update_object_preference_set.",
+        "properties": {
+          "locale": {
+            "description": "The locale of the object. Used for [message localization](https://docs.knock.app/concepts/translations).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "An optional name for the object.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "timezone": {
+            "description": "The timezone of the object. Must be a valid [tz database time zone string](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones). Used for [recurring schedules](https://docs.knock.app/concepts/schedules#scheduling-workflows-with-recurring-schedules-for-recipients).",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      }
+    }
   },
-  "definitions": [
-    "AWSSNSPushChannelDataDevicesOnly",
-    "AWSSNSPushChannelDataTargetARNsOnly",
-    "Condition",
-    "DiscordChannelConnection",
-    "DiscordChannelData",
-    "DiscordIncomingWebhookConnection",
-    "InlineChannelDataRequest",
-    "InlinePreferenceSetRequest",
-    "MsTeamsChannelData",
-    "MsTeamsIncomingWebhookConnection",
-    "MsTeamsTokenConnection",
-    "OneSignalChannelDataPlayerIdsOnly",
-    "PreferenceSetChannelSetting",
-    "PreferenceSetChannelTypeSetting",
-    "PreferenceSetChannelTypes",
-    "PreferenceSetChannels",
-    "PreferenceSetCommercialSubscribedSetting",
-    "PreferenceSetRequest",
-    "PreferenceSetWorkflowCategorySetting",
-    "PushChannelDataDevicesOnly",
-    "PushChannelDataTokensOnly",
-    "SetObjectRequest",
-    "SlackChannelData",
-    "SlackIncomingWebhookConnection",
-    "SlackTokenConnection"
-  ],
   "request": {
     "api": "api",
     "operationId": "setObject",

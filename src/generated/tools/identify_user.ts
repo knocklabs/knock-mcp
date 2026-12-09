@@ -14,19 +14,27 @@ const tool: BuiltTool = {
   },
   "inputSchema": {
     "type": "object",
-    "required": [
-      "user_id",
-      "body"
-    ],
     "properties": {
       "user_id": {
         "type": "string",
         "description": "The unique identifier of the user."
       },
       "body": {
-        "type": "object",
-        "description": "A set of parameters to identify a user with. Does not include the user ID, as that's specified elsewhere in the request. You can supply any additional properties you'd like to upsert for the user.",
+        "$ref": "#/$defs/IdentifyUserRequest"
+      },
+      "environment": {
+        "type": "string",
+        "description": "The Knock environment to call, such as development or production. The server uses that environment's secret key. When omitted, the account's default environment is used."
+      }
+    },
+    "required": [
+      "user_id",
+      "body"
+    ],
+    "$defs": {
+      "IdentifyUserRequest": {
         "additionalProperties": true,
+        "description": "A set of parameters to identify a user with. Does not include the user ID, as that's specified elsewhere in the request. You can supply any additional properties you'd like to upsert for the user. To set channel data, use set_user_channel_data or set_object_channel_data; for preferences, update_user_preference_set or update_object_preference_set.",
         "properties": {
           "avatar": {
             "description": "A URL for the avatar of the user.",
@@ -34,9 +42,6 @@ const tool: BuiltTool = {
               "string",
               "null"
             ]
-          },
-          "channel_data": {
-            "description": "Channel-specific information that's needed to deliver a notification to an end provider. Full schema: call get_tool_schema with {\"tool\": \"identify_user\", \"field\": \"body.channel_data\"} before building this value."
           },
           "created_at": {
             "description": "The creation date of the user from your system.",
@@ -74,9 +79,6 @@ const tool: BuiltTool = {
               "null"
             ]
           },
-          "preferences": {
-            "description": "A set of preferences for the user. Full schema: call get_tool_schema with {\"tool\": \"identify_user\", \"field\": \"body.preferences\"} before building this value."
-          },
           "timezone": {
             "description": "The timezone of the user. Must be a valid [tz database time zone string](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones). Used for [recurring schedules](https://docs.knock.app/concepts/schedules#scheduling-workflows-with-recurring-schedules-for-recipients).",
             "type": [
@@ -84,65 +86,11 @@ const tool: BuiltTool = {
               "null"
             ]
           }
-        }
-      },
-      "environment": {
-        "type": "string",
-        "description": "The Knock environment to call, such as development or production. The server uses that environment's secret key. When omitted, the account's default environment is used."
+        },
+        "type": "object"
       }
     }
   },
-  "summarizedFields": [
-    "body.channel_data",
-    "body.preferences"
-  ],
-  "fullInputSchema": {
-    "type": "object",
-    "properties": {
-      "user_id": {
-        "type": "string",
-        "description": "The unique identifier of the user."
-      },
-      "body": {
-        "$ref": "#/$defs/IdentifyUserRequest"
-      },
-      "environment": {
-        "type": "string",
-        "description": "The Knock environment to call, such as development or production. The server uses that environment's secret key. When omitted, the account's default environment is used."
-      }
-    },
-    "required": [
-      "user_id",
-      "body"
-    ]
-  },
-  "definitions": [
-    "AWSSNSPushChannelDataDevicesOnly",
-    "AWSSNSPushChannelDataTargetARNsOnly",
-    "Condition",
-    "DiscordChannelConnection",
-    "DiscordChannelData",
-    "DiscordIncomingWebhookConnection",
-    "IdentifyUserRequest",
-    "InlineChannelDataRequest",
-    "InlinePreferenceSetRequest",
-    "MsTeamsChannelData",
-    "MsTeamsIncomingWebhookConnection",
-    "MsTeamsTokenConnection",
-    "OneSignalChannelDataPlayerIdsOnly",
-    "PreferenceSetChannelSetting",
-    "PreferenceSetChannelTypeSetting",
-    "PreferenceSetChannelTypes",
-    "PreferenceSetChannels",
-    "PreferenceSetCommercialSubscribedSetting",
-    "PreferenceSetRequest",
-    "PreferenceSetWorkflowCategorySetting",
-    "PushChannelDataDevicesOnly",
-    "PushChannelDataTokensOnly",
-    "SlackChannelData",
-    "SlackIncomingWebhookConnection",
-    "SlackTokenConnection"
-  ],
   "request": {
     "api": "api",
     "operationId": "identifyUser",

@@ -3,7 +3,7 @@
  * summarizes large fields, and produces the built tools the worker serves.
  */
 import { sized, type CatalogEntry, type SizedFields } from "../../src/catalog";
-import { apiOverrides } from "../../src/overrides/api";
+import { apiOverrides, apiSchemaTransform } from "../../src/overrides/api";
 import type { ToolOverride } from "../../src/overrides/helpers";
 import { mapiOverrides } from "../../src/overrides/mapi";
 import { TOOLSETS, toolsetForTags } from "../../src/overrides/toolsets";
@@ -22,6 +22,12 @@ export const OVERRIDES: Record<KnockApi, Record<string, ToolOverride>> = {
   api: apiOverrides,
 };
 
+/** Schema changes applied to every tool of an API, before its own override. */
+export const SCHEMA_TRANSFORMS: Record<KnockApi, (schema: JSONSchema) => JSONSchema> = {
+  mapi: (schema) => schema,
+  api: apiSchemaTransform,
+};
+
 /** A catalog entry with what the build needs to know about where it came from. */
 export interface MergedEntry extends CatalogEntry {
   source: GeneratedTool;
@@ -32,9 +38,10 @@ export interface MergedEntry extends CatalogEntry {
 /** Applies an override to a raw generated tool and summarizes its schema. */
 export function mergeTool(tool: GeneratedTool, override: ToolOverride | undefined): MergedEntry {
   const annotations: ToolAnnotations = { ...tool.annotations, ...override?.annotations };
+  const base = SCHEMA_TRANSFORMS[tool.api](tool.inputSchema);
   const inputSchema = override?.inputSchema
-    ? override.inputSchema(JSON.parse(JSON.stringify(tool.inputSchema)) as JSONSchema)
-    : tool.inputSchema;
+    ? override.inputSchema(JSON.parse(JSON.stringify(base)) as JSONSchema)
+    : base;
 
   let excluded = tool.excluded;
   if (override?.exclude) excluded ??= "Excluded by override";

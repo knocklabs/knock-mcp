@@ -6,22 +6,22 @@
 
 | Toolset | Tools | Read-only | Tokens |
 | --- | ---: | ---: | ---: |
-| `audiences` (Audiences and their members) | 3 | 1 | 773 |
+| `audiences` (Audiences and their members) | 3 | 1 | 1,711 |
 | `bulk_operations` (Bulk operation status) | 1 | 1 | 127 |
 | `channel_data` (Recipient channel data and provider (Slack, Teams) helpers) | 13 | 7 | 2,917 |
 | `messages` (Sent messages, their events and delivery logs, and in-app feeds) | 26 | 11 | 7,365 |
-| `objects` (Objects and their subscriptions) | 13 | 4 | 3,899 |
+| `objects` (Objects and their subscriptions) | 13 | 4 | 7,231 |
 | `preferences` (User and object preferences) | 8 | 4 | 4,442 |
-| `schedules` (Workflow schedules) | 6 | 3 | 2,338 |
-| `tenants` (Tenants) | 6 | 2 | 1,124 |
+| `schedules` (Workflow schedules) | 6 | 3 | 4,404 |
+| `tenants` (Tenants) | 6 | 2 | 3,319 |
 | `user_guides` (Guide engagement for a user) | 6 | 1 | 1,483 |
-| `users` (Users) | 10 | 4 | 3,541 |
-| `workflow_runs` (Trigger and cancel workflows, and inspect workflow runs) | 4 | 2 | 1,849 |
+| `users` (Users) | 10 | 4 | 3,871 |
+| `workflow_runs` (Trigger and cancel workflows, and inspect workflow runs) | 4 | 2 | 2,998 |
 
 | Tool | Route | Toolset | Read-only | Destructive | Idempotent | Tokens | Summarized | Status |
 | --- | --- | --- | --- | --- | --- | ---: | --- | --- |
-| `add_audience_members` | `POST /v1/audiences/{key}/members` | audiences |  |  | yes | 208 | `members` | Listed |
-| `add_subscriptions_for_object` | `POST /v1/objects/{collection}/{object_id}/subscriptions` | objects |  |  | yes | 317 | `recipients` | Listed |
+| `add_audience_members` | `POST /v1/audiences/{key}/members` | audiences |  |  | yes | 677 |  | Listed |
+| `add_subscriptions_for_object` | `POST /v1/objects/{collection}/{object_id}/subscriptions` | objects |  |  | yes | 995 |  | Listed |
 | `archive_message` | `PUT /v1/messages/{message_id}/archived` | messages |  |  | yes | 143 |  | Listed |
 | `batch_get_message_contents` | `GET /v1/messages/batch/content` | messages | yes |  | yes | 131 |  | Listed |
 | `batch_mark_messages_as_archived` | `POST /v1/messages/batch/archived` | messages |  |  | yes | 170 |  | Listed |
@@ -31,20 +31,20 @@
 | `batch_mark_messages_as_unarchived` | `POST /v1/messages/batch/unarchived` | messages |  |  | yes | 180 |  | Listed |
 | `batch_mark_messages_as_unread` | `POST /v1/messages/batch/unread` | messages |  |  | yes | 180 |  | Listed |
 | `batch_mark_messages_as_unseen` | `POST /v1/messages/batch/unseen` | messages |  |  | yes | 180 |  | Listed |
-| `bulk_add_subscriptions` | `POST /v1/objects/{collection}/bulk/subscriptions/add` | objects |  |  | yes | 252 | `subscriptions` | Listed |
-| `bulk_create_schedules` | `POST /v1/schedules/bulk/create` | objects |  |  |  | 202 | `schedules` | Listed |
+| `bulk_add_subscriptions` | `POST /v1/objects/{collection}/bulk/subscriptions/add` | objects |  |  | yes | 1,066 |  | Listed |
+| `bulk_create_schedules` | `POST /v1/schedules/bulk/create` | objects |  |  |  | 2,000 |  | Listed |
 | `bulk_delete_objects` | `POST /v1/objects/{collection}/bulk/delete` | objects |  | yes |  | 148 |  | Listed |
 | `bulk_delete_subscriptions` | `POST /v1/objects/{collection}/bulk/subscriptions/delete` | objects |  | yes |  | 407 |  | Listed |
 | `bulk_delete_tenants` | `POST /v1/tenants/bulk/delete` | tenants |  | yes |  | 134 |  | Listed |
 | `bulk_delete_users` | `POST /v1/users/bulk/delete` | users |  | yes |  | 131 |  | Listed |
-| `bulk_identify_users` | `POST /v1/users/bulk/identify` | users |  | yes | yes | 178 | `users` | Listed |
-| `bulk_set_objects` | `POST /v1/objects/{collection}/bulk/set` | objects |  | yes | yes | 178 | `objects` | Listed |
-| `bulk_set_tenants` | `POST /v1/tenants/bulk/set` | tenants |  | yes | yes | 155 | `tenants` | Listed |
+| `bulk_identify_users` | `POST /v1/users/bulk/identify` | users |  | yes | yes | 564 |  | Listed |
+| `bulk_set_objects` | `POST /v1/objects/{collection}/bulk/set` | objects |  | yes | yes | 315 |  | Listed |
+| `bulk_set_tenants` | `POST /v1/tenants/bulk/set` | tenants |  | yes | yes | 644 |  | Listed |
 | `bulk_set_user_preferences` | `POST /v1/users/bulk/preferences` | users |  | yes | yes | 1,748 |  | Listed |
 | `bulk_update_messages_for_channel` | `POST /v1/channels/{channel_id}/messages/bulk/{action}` | messages |  | yes |  | 624 |  | Listed |
 | `cancel_workflow` | `POST /v1/notify/cancel` | workflow_runs |  | yes |  | 411 |  | Listed |
 | `cancel_workflow_2` | `POST /v1/workflows/{key}/cancel` | workflow_runs |  | yes |  | 454 |  | Excluded: Alias route of another operation |
-| `create_schedules` | `POST /v1/schedules` | schedules |  |  |  | 637 | `actor`, `recipients`, `repeats`, `tenant` | Listed |
+| `create_schedules` | `POST /v1/schedules` | schedules |  |  |  | 2,003 |  | Listed |
 | `delete_object` | `DELETE /v1/objects/{collection}/{id}` | objects |  | yes | yes | 148 |  | Listed |
 | `delete_object_preference_set` | `DELETE /v1/objects/{collection}/{object_id}/preferences/{id}` | preferences |  | yes | yes | 174 |  | Listed |
 | `delete_schedules` | `DELETE /v1/schedules` | schedules |  | yes | yes | 151 |  | Listed |
@@ -66,7 +66,7 @@
 | `get_user_in_app_feed_settings` | `GET /v1/users/{user_id}/feeds/{id}/settings` | messages | yes |  | yes | 140 |  | Listed |
 | `get_user_preference_set` | `GET /v1/users/{user_id}/preferences/{id}` | preferences | yes |  | yes | 172 |  | Listed |
 | `get_workflow_recipient_run` | `GET /v1/workflow_recipient_runs/{id}` | workflow_runs | yes |  | yes | 129 |  | Listed |
-| `identify_user` | `PUT /v1/users/{user_id}` | users |  | yes | yes | 603 | `body.channel_data`, `body.preferences` | Listed |
+| `identify_user` | `PUT /v1/users/{user_id}` | users |  | yes | yes | 547 |  | Listed |
 | `list_audience_members` | `GET /v1/audiences/{key}/members` | audiences | yes |  | yes | 377 |  | Listed |
 | `list_channels_for_ms_teams_provider` | `GET /v1/providers/ms-teams/{channel_id}/channels` | channel_data | yes |  | yes | 302 |  | Listed |
 | `list_channels_for_slack_provider` | `GET /v1/providers/slack/{channel_id}/channels` | channel_data | yes |  | yes | 417 |  | Listed |
@@ -109,15 +109,15 @@
 | `ms_teams_provider_revoke_access` | `PUT /v1/providers/ms-teams/{channel_id}/revoke_access` | channel_data |  | yes |  | 175 |  | Listed |
 | `process_census_rpc_request` | `POST /v1/integrations/census/custom-destination` | channel_data |  | yes |  | 182 |  | Excluded: Integration RPC endpoint, called by Census or Hightouch |
 | `process_hightouch_rpc_request` | `POST /v1/integrations/hightouch/embedded-destination` | channel_data |  | yes |  | 184 |  | Excluded: Integration RPC endpoint, called by Census or Hightouch |
-| `remove_audience_members` | `DELETE /v1/audiences/{key}/members` | audiences |  | yes | yes | 188 | `members` | Listed |
+| `remove_audience_members` | `DELETE /v1/audiences/{key}/members` | audiences |  | yes | yes | 657 |  | Listed |
 | `reset_user_guide_engagement` | `PUT /v1/users/{user_id}/guides/engagements/reset` | user_guides |  | yes |  | 180 |  | Listed |
-| `set_object` | `PUT /v1/objects/{collection}/{id}` | objects |  | yes | yes | 508 | `body.channel_data`, `body.preferences` | Listed |
+| `set_object` | `PUT /v1/objects/{collection}/{id}` | objects |  | yes | yes | 413 |  | Listed |
 | `set_object_channel_data` | `PUT /v1/objects/{collection}/{object_id}/channel_data/{channel_id}` | channel_data |  | yes | yes | 264 | `data` | Listed |
-| `set_tenant` | `PUT /v1/tenants/{id}` | tenants |  | yes | yes | 372 | `body.channel_data`, `body.settings` | Listed |
+| `set_tenant` | `PUT /v1/tenants/{id}` | tenants |  | yes | yes | 2,078 |  | Listed |
 | `set_user_channel_data` | `PUT /v1/users/{user_id}/channel_data/{channel_id}` | channel_data |  | yes | yes | 235 | `data` | Listed |
 | `slack_provider_auth_check` | `GET /v1/providers/slack/{channel_id}/auth_check` | channel_data | yes |  | yes | 156 |  | Listed |
 | `slack_provider_revoke_access` | `PUT /v1/providers/slack/{channel_id}/revoke_access` | channel_data |  | yes |  | 158 |  | Listed |
-| `trigger_workflow` | `POST /v1/workflows/{key}/trigger` | workflow_runs |  | yes |  | 752 | `actor`, `recipients`, `tenant` | Listed |
+| `trigger_workflow` | `POST /v1/workflows/{key}/trigger` | workflow_runs |  | yes |  | 1,901 |  | Listed |
 | `trigger_workflow_2` | `POST /v1/notify` | workflow_runs |  | yes |  | 490 |  | Excluded: Alias route of another operation |
 | `unarchive_message` | `DELETE /v1/messages/{message_id}/unarchived` | messages |  |  | yes | 133 |  | Listed |
 | `unarchive_message_2` | `DELETE /v1/messages/{message_id}/archived` | messages |  | yes | yes | 133 |  | Excluded: Alias route of another operation |
@@ -130,7 +130,7 @@
 | `update_object_preference_set` | `PUT /v1/objects/{collection}/{object_id}/preferences/{id}` | preferences |  | yes | yes | 1,804 |  | Listed |
 | `update_object_preference_workflow` | `PUT /v1/objects/{collection}/{object_id}/preferences/{id}/workflows/{key}` | preferences |  | yes | yes | 139 |  | Excluded: Deprecated |
 | `update_object_preference_workflows` | `PUT /v1/objects/{collection}/{object_id}/preferences/{id}/workflows` | preferences |  | yes | yes | 130 |  | Excluded: Deprecated |
-| `update_schedules` | `PUT /v1/schedules` | schedules |  | yes | yes | 703 | `repeats`, `tenant` | Listed |
+| `update_schedules` | `PUT /v1/schedules` | schedules |  | yes | yes | 1,403 |  | Listed |
 | `update_user_preference_categories` | `PUT /v1/users/{user_id}/preferences/{id}/categories` | preferences |  | yes | yes | 123 |  | Excluded: Deprecated |
 | `update_user_preference_category` | `PUT /v1/users/{user_id}/preferences/{id}/categories/{key}` | preferences |  | yes | yes | 131 |  | Excluded: Deprecated |
 | `update_user_preference_channel_type` | `PUT /v1/users/{user_id}/preferences/{id}/channel_types/{type}` | preferences |  | yes | yes | 134 |  | Excluded: Deprecated |

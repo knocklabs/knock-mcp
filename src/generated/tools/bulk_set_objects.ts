@@ -14,33 +14,6 @@ const tool: BuiltTool = {
   },
   "inputSchema": {
     "type": "object",
-    "required": [
-      "collection",
-      "objects"
-    ],
-    "properties": {
-      "collection": {
-        "type": "string",
-        "description": "The collection this object belongs to."
-      },
-      "objects": {
-        "description": "A list of objects. Full schema: call get_tool_schema with {\"tool\": \"bulk_set_objects\", \"field\": \"objects\"} before building this value.",
-        "type": "array",
-        "items": {
-          "type": "object"
-        }
-      },
-      "environment": {
-        "type": "string",
-        "description": "The Knock environment to call, such as development or production. The server uses that environment's secret key. When omitted, the account's default environment is used."
-      }
-    }
-  },
-  "summarizedFields": [
-    "objects"
-  ],
-  "fullInputSchema": {
-    "type": "object",
     "properties": {
       "collection": {
         "type": "string",
@@ -61,35 +34,39 @@ const tool: BuiltTool = {
     "required": [
       "collection",
       "objects"
-    ]
+    ],
+    "$defs": {
+      "BulkSetObjectRequest": {
+        "additionalProperties": true,
+        "description": "A custom [Object](https://docs.knock.app/concepts/objects) entity which belongs to a collection. To set channel data, use set_user_channel_data or set_object_channel_data; for preferences, update_user_preference_set or update_object_preference_set.",
+        "properties": {
+          "created_at": {
+            "description": "Timestamp when the resource was created.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Unique identifier for the object.",
+            "type": "string"
+          },
+          "name": {
+            "description": "An optional name for the object.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      }
+    }
   },
-  "definitions": [
-    "AWSSNSPushChannelDataDevicesOnly",
-    "AWSSNSPushChannelDataTargetARNsOnly",
-    "BulkSetObjectRequest",
-    "Condition",
-    "DiscordChannelConnection",
-    "DiscordChannelData",
-    "DiscordIncomingWebhookConnection",
-    "InlineChannelDataRequest",
-    "InlinePreferenceSetRequest",
-    "MsTeamsChannelData",
-    "MsTeamsIncomingWebhookConnection",
-    "MsTeamsTokenConnection",
-    "OneSignalChannelDataPlayerIdsOnly",
-    "PreferenceSetChannelSetting",
-    "PreferenceSetChannelTypeSetting",
-    "PreferenceSetChannelTypes",
-    "PreferenceSetChannels",
-    "PreferenceSetCommercialSubscribedSetting",
-    "PreferenceSetRequest",
-    "PreferenceSetWorkflowCategorySetting",
-    "PushChannelDataDevicesOnly",
-    "PushChannelDataTokensOnly",
-    "SlackChannelData",
-    "SlackIncomingWebhookConnection",
-    "SlackTokenConnection"
-  ],
   "request": {
     "api": "api",
     "operationId": "bulkSetObjects",

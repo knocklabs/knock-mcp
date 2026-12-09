@@ -14,82 +14,6 @@ const tool: BuiltTool = {
   },
   "inputSchema": {
     "type": "object",
-    "required": [
-      "workflow",
-      "recipients"
-    ],
-    "properties": {
-      "actor": {
-        "description": "A map of properties describing a user or an object to identify in Knock and mark as who or what performed the action. Full schema: call get_tool_schema with {\"tool\": \"create_schedules\", \"field\": \"actor\"} before building this value.",
-        "type": "object"
-      },
-      "data": {
-        "additionalProperties": true,
-        "description": "An optional map of data to pass into the workflow execution. There is a 10MB limit on the size of the full `data` payload. Any individual string value greater than 1024 bytes in length will be [truncated](https://docs.knock.app/developer-tools/api-logs#log-truncation) in your logs.",
-        "type": [
-          "object",
-          "null"
-        ]
-      },
-      "ending_at": {
-        "description": "The ending date and time for the schedule.",
-        "format": "date-time",
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "recipients": {
-        "description": "The recipients to set the schedule for. Limited to 100 recipients per request. Full schema: call get_tool_schema with {\"tool\": \"create_schedules\", \"field\": \"recipients\"} before building this value.",
-        "type": "array",
-        "items": {
-          "type": [
-            "string",
-            "object"
-          ]
-        }
-      },
-      "repeats": {
-        "description": "The repeat rule for the schedule. Full schema: call get_tool_schema with {\"tool\": \"create_schedules\", \"field\": \"repeats\"} before building this value.",
-        "type": "array",
-        "items": {
-          "type": "object"
-        }
-      },
-      "scheduled_at": {
-        "description": "The starting date and time for the schedule.",
-        "format": "date-time",
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "tenant": {
-        "description": "The tenant to trigger the workflow for. Triggering with a tenant will use any tenant-level overrides associated with the tenant object, and all messages produced from workflow runs will be tagged with the tenant. Full schema: call get_tool_schema with {\"tool\": \"create_schedules\", \"field\": \"tenant\"} before building this value.",
-        "type": [
-          "string",
-          "object",
-          "null"
-        ]
-      },
-      "workflow": {
-        "description": "The key of the workflow.",
-        "type": "string"
-      },
-      "environment": {
-        "type": "string",
-        "description": "The Knock environment to call, such as development or production. The server uses that environment's secret key. When omitted, the account's default environment is used."
-      }
-    }
-  },
-  "summarizedFields": [
-    "actor",
-    "recipients",
-    "repeats",
-    "tenant"
-  ],
-  "fullInputSchema": {
-    "type": "object",
     "properties": {
       "actor": {
         "description": "A map of properties describing a user or an object to identify in Knock and mark as who or what performed the action.",
@@ -164,40 +88,293 @@ const tool: BuiltTool = {
     "required": [
       "workflow",
       "recipients"
-    ]
+    ],
+    "$defs": {
+      "InlineIdentifyObjectRequest": {
+        "additionalProperties": true,
+        "description": "A custom [Object](https://docs.knock.app/concepts/objects) entity which belongs to a collection. To set channel data, use set_user_channel_data or set_object_channel_data; for preferences, update_user_preference_set or update_object_preference_set.",
+        "properties": {
+          "collection": {
+            "description": "The collection this object belongs to.",
+            "type": "string"
+          },
+          "created_at": {
+            "description": "Timestamp when the resource was created.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Unique identifier for the object.",
+            "type": "string"
+          },
+          "name": {
+            "description": "An optional name for the object.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "collection"
+        ],
+        "type": "object"
+      },
+      "InlineIdentifyUserRequest": {
+        "additionalProperties": true,
+        "description": "A set of parameters to inline-identify a user with. Inline identifying the user will ensure that the user is available before the request is executed in Knock. It will perform an upsert for the user you're supplying, replacing any properties specified. To set channel data, use set_user_channel_data or set_object_channel_data; for preferences, update_user_preference_set or update_object_preference_set.",
+        "properties": {
+          "avatar": {
+            "description": "A URL for the avatar of the user.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "description": "The creation date of the user from your system.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "description": "The primary email address for the user.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The unique identifier of the user.",
+            "type": "string"
+          },
+          "locale": {
+            "description": "The locale of the user. Used for [message localization](https://docs.knock.app/concepts/translations).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "Display name of the user.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phone_number": {
+            "description": "The [E.164](https://www.twilio.com/docs/glossary/what-e164) phone number of the user (required for SMS channels).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "timezone": {
+            "description": "The timezone of the user. Must be a valid [tz database time zone string](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones). Used for [recurring schedules](https://docs.knock.app/concepts/schedules#scheduling-workflows-with-recurring-schedules-for-recipients).",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "InlineTenantRequest": {
+        "description": "An request to set a tenant inline.",
+        "oneOf": [
+          {
+            "description": "The unique identifier for the tenant.",
+            "type": "string"
+          },
+          {
+            "$ref": "#/$defs/TenantRequest"
+          }
+        ]
+      },
+      "RecipientRequest": {
+        "description": "Specifies a recipient in a request. This can either be a user identifier (string), an inline user request (object), or an inline object request, which is determined by the presence of a `collection` property.",
+        "oneOf": [
+          {
+            "description": "The ID of the user which is used as the reference for the recipient.",
+            "type": "string"
+          },
+          {
+            "$ref": "#/$defs/InlineIdentifyUserRequest"
+          },
+          {
+            "$ref": "#/$defs/InlineIdentifyObjectRequest"
+          }
+        ]
+      },
+      "ScheduleRepeatRule": {
+        "description": "The repeat rule for the schedule.",
+        "properties": {
+          "__typename": {
+            "description": "The typename of the schema.",
+            "type": "string"
+          },
+          "day_of_month": {
+            "description": "The day of the month to repeat the schedule.",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "days": {
+            "description": "The days of the week to repeat the schedule.",
+            "items": {
+              "description": "An identifier for a day of the week.",
+              "enum": [
+                "mon",
+                "tue",
+                "wed",
+                "thu",
+                "fri",
+                "sat",
+                "sun"
+              ],
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "frequency": {
+            "description": "The frequency of the schedule.",
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly",
+              "hourly"
+            ],
+            "type": "string"
+          },
+          "hours": {
+            "description": "The hour of the day to repeat the schedule.",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "interval": {
+            "default": 1,
+            "description": "The interval of the schedule.",
+            "type": "integer"
+          },
+          "minutes": {
+            "description": "The minute of the hour to repeat the schedule.",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "frequency"
+        ],
+        "type": "object"
+      },
+      "TenantRequest": {
+        "additionalProperties": true,
+        "description": "A tenant to be set in the system. You can supply any additional properties on the tenant object. To set channel data, use set_user_channel_data or set_object_channel_data; for preferences, update_user_preference_set or update_object_preference_set.",
+        "properties": {
+          "id": {
+            "description": "The unique identifier for the tenant.",
+            "type": "string"
+          },
+          "name": {
+            "description": "An optional name for the tenant.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "settings": {
+            "description": "The settings for the tenant. Includes branding and preference set.",
+            "properties": {
+              "branding": {
+                "description": "The branding for the tenant.",
+                "properties": {
+                  "dark_icon_url": {
+                    "description": "The icon URL for the tenant in dark mode. Falls back to `icon_url` if unset.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "dark_logo_url": {
+                    "description": "The logo URL for the tenant in dark mode. Falls back to `logo_url` if unset.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "dark_primary_color": {
+                    "description": "The primary color for the tenant in dark mode, provided as a hex value. Defaults to `#FFFFFF`.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "dark_primary_color_contrast": {
+                    "description": "The primary color contrast for the tenant in dark mode, provided as a hex value. Defaults to `#000000`.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "icon_url": {
+                    "description": "The icon URL for the tenant. Must point to a valid image with an image MIME type.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "logo_url": {
+                    "description": "The logo URL for the tenant. Must point to a valid image with an image MIME type.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "primary_color": {
+                    "description": "The primary color for the tenant, provided as a hex value.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "primary_color_contrast": {
+                    "description": "The primary color contrast for the tenant, provided as a hex value.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      }
+    }
   },
-  "definitions": [
-    "AWSSNSPushChannelDataDevicesOnly",
-    "AWSSNSPushChannelDataTargetARNsOnly",
-    "Condition",
-    "DiscordChannelConnection",
-    "DiscordChannelData",
-    "DiscordIncomingWebhookConnection",
-    "InlineChannelDataRequest",
-    "InlineIdentifyObjectRequest",
-    "InlineIdentifyUserRequest",
-    "InlinePreferenceSetRequest",
-    "InlineTenantRequest",
-    "MsTeamsChannelData",
-    "MsTeamsIncomingWebhookConnection",
-    "MsTeamsTokenConnection",
-    "OneSignalChannelDataPlayerIdsOnly",
-    "PreferenceSetChannelSetting",
-    "PreferenceSetChannelTypeSetting",
-    "PreferenceSetChannelTypes",
-    "PreferenceSetChannels",
-    "PreferenceSetCommercialSubscribedSetting",
-    "PreferenceSetRequest",
-    "PreferenceSetWorkflowCategorySetting",
-    "PushChannelDataDevicesOnly",
-    "PushChannelDataTokensOnly",
-    "RecipientRequest",
-    "ScheduleRepeatRule",
-    "SlackChannelData",
-    "SlackIncomingWebhookConnection",
-    "SlackTokenConnection",
-    "TenantRequest"
-  ],
   "request": {
     "api": "api",
     "operationId": "createSchedules",

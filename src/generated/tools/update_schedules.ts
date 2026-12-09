@@ -14,106 +14,6 @@ const tool: BuiltTool = {
   },
   "inputSchema": {
     "type": "object",
-    "required": [
-      "schedule_ids"
-    ],
-    "properties": {
-      "actor": {
-        "description": "A map of properties describing a user or an object to identify in Knock and mark as who or what performed the action.",
-        "oneOf": [
-          {
-            "$ref": "#/$defs/RecipientReference"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "data": {
-        "additionalProperties": true,
-        "description": "An optional map of data to pass into the workflow execution. There is a 10MB limit on the size of the full `data` payload. Any individual string value greater than 1024 bytes in length will be [truncated](https://docs.knock.app/developer-tools/api-logs#log-truncation) in your logs.",
-        "type": [
-          "object",
-          "null"
-        ]
-      },
-      "ending_at": {
-        "description": "The ending date and time for the schedule.",
-        "format": "date-time",
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "repeats": {
-        "description": "The repeat rule for the schedule. Full schema: call get_tool_schema with {\"tool\": \"update_schedules\", \"field\": \"repeats\"} before building this value.",
-        "type": "array",
-        "items": {
-          "type": "object"
-        }
-      },
-      "schedule_ids": {
-        "description": "A list of schedule IDs.",
-        "items": {
-          "description": "Unique identifier for the schedule.",
-          "format": "uuid",
-          "type": "string"
-        },
-        "type": "array"
-      },
-      "scheduled_at": {
-        "description": "The starting date and time for the schedule.",
-        "format": "date-time",
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "tenant": {
-        "description": "The tenant to trigger the workflow for. Triggering with a tenant will use any tenant-level overrides associated with the tenant object, and all messages produced from workflow runs will be tagged with the tenant. Full schema: call get_tool_schema with {\"tool\": \"update_schedules\", \"field\": \"tenant\"} before building this value.",
-        "type": [
-          "string",
-          "object",
-          "null"
-        ]
-      },
-      "environment": {
-        "type": "string",
-        "description": "The Knock environment to call, such as development or production. The server uses that environment's secret key. When omitted, the account's default environment is used."
-      }
-    },
-    "$defs": {
-      "RecipientReference": {
-        "description": "A reference to a recipient, either a user identifier (string) or an object reference (ID, collection).",
-        "oneOf": [
-          {
-            "description": "The ID of the user which is used as the reference for the recipient.",
-            "type": "string"
-          },
-          {
-            "description": "A reference to a recipient object.",
-            "properties": {
-              "collection": {
-                "description": "The collection the recipient object belongs to.",
-                "type": "string"
-              },
-              "id": {
-                "description": "An identifier for the recipient object.",
-                "type": "string"
-              }
-            },
-            "type": "object"
-          }
-        ]
-      }
-    }
-  },
-  "summarizedFields": [
-    "repeats",
-    "tenant"
-  ],
-  "fullInputSchema": {
-    "type": "object",
     "properties": {
       "actor": {
         "description": "A map of properties describing a user or an object to identify in Knock and mark as who or what performed the action.",
@@ -184,38 +84,203 @@ const tool: BuiltTool = {
     },
     "required": [
       "schedule_ids"
-    ]
+    ],
+    "$defs": {
+      "InlineTenantRequest": {
+        "description": "An request to set a tenant inline.",
+        "oneOf": [
+          {
+            "description": "The unique identifier for the tenant.",
+            "type": "string"
+          },
+          {
+            "$ref": "#/$defs/TenantRequest"
+          }
+        ]
+      },
+      "RecipientReference": {
+        "description": "A reference to a recipient, either a user identifier (string) or an object reference (ID, collection).",
+        "oneOf": [
+          {
+            "description": "The ID of the user which is used as the reference for the recipient.",
+            "type": "string"
+          },
+          {
+            "description": "A reference to a recipient object.",
+            "properties": {
+              "collection": {
+                "description": "The collection the recipient object belongs to.",
+                "type": "string"
+              },
+              "id": {
+                "description": "An identifier for the recipient object.",
+                "type": "string"
+              }
+            },
+            "type": "object"
+          }
+        ]
+      },
+      "ScheduleRepeatRule": {
+        "description": "The repeat rule for the schedule.",
+        "properties": {
+          "__typename": {
+            "description": "The typename of the schema.",
+            "type": "string"
+          },
+          "day_of_month": {
+            "description": "The day of the month to repeat the schedule.",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "days": {
+            "description": "The days of the week to repeat the schedule.",
+            "items": {
+              "description": "An identifier for a day of the week.",
+              "enum": [
+                "mon",
+                "tue",
+                "wed",
+                "thu",
+                "fri",
+                "sat",
+                "sun"
+              ],
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "frequency": {
+            "description": "The frequency of the schedule.",
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly",
+              "hourly"
+            ],
+            "type": "string"
+          },
+          "hours": {
+            "description": "The hour of the day to repeat the schedule.",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "interval": {
+            "default": 1,
+            "description": "The interval of the schedule.",
+            "type": "integer"
+          },
+          "minutes": {
+            "description": "The minute of the hour to repeat the schedule.",
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "frequency"
+        ],
+        "type": "object"
+      },
+      "TenantRequest": {
+        "additionalProperties": true,
+        "description": "A tenant to be set in the system. You can supply any additional properties on the tenant object. To set channel data, use set_user_channel_data or set_object_channel_data; for preferences, update_user_preference_set or update_object_preference_set.",
+        "properties": {
+          "id": {
+            "description": "The unique identifier for the tenant.",
+            "type": "string"
+          },
+          "name": {
+            "description": "An optional name for the tenant.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "settings": {
+            "description": "The settings for the tenant. Includes branding and preference set.",
+            "properties": {
+              "branding": {
+                "description": "The branding for the tenant.",
+                "properties": {
+                  "dark_icon_url": {
+                    "description": "The icon URL for the tenant in dark mode. Falls back to `icon_url` if unset.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "dark_logo_url": {
+                    "description": "The logo URL for the tenant in dark mode. Falls back to `logo_url` if unset.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "dark_primary_color": {
+                    "description": "The primary color for the tenant in dark mode, provided as a hex value. Defaults to `#FFFFFF`.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "dark_primary_color_contrast": {
+                    "description": "The primary color contrast for the tenant in dark mode, provided as a hex value. Defaults to `#000000`.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "icon_url": {
+                    "description": "The icon URL for the tenant. Must point to a valid image with an image MIME type.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "logo_url": {
+                    "description": "The logo URL for the tenant. Must point to a valid image with an image MIME type.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "primary_color": {
+                    "description": "The primary color for the tenant, provided as a hex value.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "primary_color_contrast": {
+                    "description": "The primary color contrast for the tenant, provided as a hex value.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      }
+    }
   },
-  "definitions": [
-    "AWSSNSPushChannelDataDevicesOnly",
-    "AWSSNSPushChannelDataTargetARNsOnly",
-    "Condition",
-    "DiscordChannelConnection",
-    "DiscordChannelData",
-    "DiscordIncomingWebhookConnection",
-    "InlineChannelDataRequest",
-    "InlinePreferenceSetRequest",
-    "InlineTenantRequest",
-    "MsTeamsChannelData",
-    "MsTeamsIncomingWebhookConnection",
-    "MsTeamsTokenConnection",
-    "OneSignalChannelDataPlayerIdsOnly",
-    "PreferenceSetChannelSetting",
-    "PreferenceSetChannelTypeSetting",
-    "PreferenceSetChannelTypes",
-    "PreferenceSetChannels",
-    "PreferenceSetCommercialSubscribedSetting",
-    "PreferenceSetRequest",
-    "PreferenceSetWorkflowCategorySetting",
-    "PushChannelDataDevicesOnly",
-    "PushChannelDataTokensOnly",
-    "RecipientReference",
-    "ScheduleRepeatRule",
-    "SlackChannelData",
-    "SlackIncomingWebhookConnection",
-    "SlackTokenConnection",
-    "TenantRequest"
-  ],
   "request": {
     "api": "api",
     "operationId": "updateSchedules",
