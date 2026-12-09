@@ -1,65 +1,63 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
 import { MAX_SCHEMA_CHARS, builtEntry } from "../../src/catalog";
-import { builtTools } from "../../src/generated/tools";
 import { UPSERT } from "../../src/overrides/helpers";
-import type { GeneratedTool, KnockApi, SharedDefs } from "../../src/tool-types";
+import type { GeneratedTool, SharedDefs } from "../../src/tool-types";
 import { mergeAll, mergeTool, toBuiltTool } from "./merge";
 
-const rawDir = join(__dirname, "../../src/generated/raw");
-const raw = Object.fromEntries(
-  (["mapi", "api"] as const).map((api) => [
-    api,
-    readdirSync(join(rawDir, api))
-      .sort()
-      .map((name) => JSON.parse(readFileSync(join(rawDir, api, name), "utf8")) as GeneratedTool),
-  ]),
-) as Record<KnockApi, GeneratedTool[]>;
-const catalog = mergeAll(raw);
+/** A tool large enough that its steps get summarized. */
+const bigTool = (name: string, stepDescription = "A step."): GeneratedTool => ({
+  api: "mapi",
+  name,
+  operationId: name,
+  method: "PUT",
+  path: "/v1/things/{key}",
+  title: "Upsert a thing",
+  description: "Upserts a thing.",
+  tags: ["Workflows"],
+  inputSchema: {
+    type: "object",
+    required: ["key"],
+    properties: {
+      key: { type: "string" },
+      steps: { type: "array", items: { $ref: "#/$defs/Step" } },
+    },
+    $defs: {
+      Step: {
+        type: "object",
+        description: stepDescription,
+        properties: { c: { $ref: "#/$defs/Condition" } },
+      },
+      Condition: { type: "object", description: "x".repeat(4_000) },
+    },
+  },
+  args: { path: ["key"], query: [], body: { mode: "flat", fields: ["steps"] } },
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: true,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
+});
 
-describe("mergeAll", () => {
-  it("lists every write tool only after its hints were reviewed in an override", () => {
-    for (const entry of catalog
-      .filter((e) => !e.excluded)
-      .filter((e) => !e.annotations.readOnlyHint)) {
-      expect(entry.excluded, entry.name).toBeUndefined();
-    }
-    const unreviewed = catalog.filter(
-      (e) => e.excluded === "Write tool without a reviewed override",
-    );
-    expect(unreviewed.map((e) => e.name)).toEqual([]);
-  });
-
-  it("builds the tools the worker serves, round-tripping through the built files", () => {
-    const listed = catalog.filter((e) => !e.excluded);
-    expect(builtTools.map((t) => t.name).sort()).toEqual(listed.map((e) => e.name).sort());
-    const upsert = listed.find((e) => e.name === "upsert_workflow")!;
-    const { source: _, excluded: __, ...runtime } = upsert;
+describe("toBuiltTool", () => {
+  it("leaves shared definitions out of the built file and round-trips", () => {
+    const merged = mergeTool(bigTool("upsert_thing"), { annotations: UPSERT });
+    expect(merged.summarizedFields).toEqual(["steps"]);
+    const { source: _, excluded: __, ...runtime } = merged;
     const defs: SharedDefs = { mapi: {}, api: {} };
-    const built = toBuiltTool(upsert, defs);
+    const built = toBuiltTool(merged, defs);
     expect(built.fullInputSchema?.$defs).toBeUndefined();
-    expect(built.definitions).toContain("WorkflowEmailStep");
+    expect(built.definitions).toEqual(["Condition", "Step"]);
     expect(Object.keys(defs.mapi).sort()).toEqual(built.definitions);
     expect(builtEntry(built, defs)).toEqual(runtime);
   });
 
   it("refuses two tools that disagree on a shared definition", () => {
-    const [a, b] = ["upsert_workflow", "validate_workflow"].map(
-      (name) => catalog.find((e) => e.name === name)!,
-    );
     const defs: SharedDefs = { mapi: {}, api: {} };
-    toBuiltTool(a, defs);
-    const changed = {
-      ...b,
-      inputSchema: {
-        ...b.inputSchema,
-        $defs: { ...(b.inputSchema.$defs as object), Condition: { type: "string" } },
-      },
-    };
-    expect(() => toBuiltTool(changed, defs)).toThrow(/definition Condition differs/);
+    toBuiltTool(mergeTool(bigTool("upsert_a"), { annotations: UPSERT }), defs);
+    const other = mergeTool(bigTool("upsert_b", "Another step."), { annotations: UPSERT });
+    expect(() => toBuiltTool(other, defs)).toThrow(/definition Step differs/);
   });
 });
 

@@ -275,20 +275,20 @@ The worker is deployed on Cloudflare Workers and serves MCP 2026-07-28 and the 2
 
 ### Generated tools
 
-Tools are generated in two stages, and both outputs are committed. Stage one fetches the OpenAPI specs (never committed) and writes one raw, spec-derived definition per operation to `src/generated/raw/`. Stage two runs offline: it applies `src/overrides/`, summarizes large schemas and writes the tools the worker serves to `src/generated/tools/`, one file per tool, plus `docs/tools-*.md`. A spec change shows up as a diff to the raw tools; any change to what clients see, from a spec or an override, shows up as a diff to the built ones.
+Tools are generated from the OpenAPI specs, fetched on demand and never committed. The generator turns each operation into a spec-derived tool, applies `src/overrides/`, summarizes large schemas, and writes the tools the worker serves to `src/generated/tools/` (one file per tool, with shared definitions in `src/generated/defs/`) plus `docs/tools-*.md`. Only that output is committed, so every change to what clients see, from a spec or an override, shows up as a diff to it.
 
 ```bash
-npm run generate          # fetch the specs, write the raw tools, then build
-npm run generate:tools    # build only, offline: run after editing src/overrides
-npm run generate:check    # fail if the built tools or docs are out of date (npm test runs it)
+npm run generate          # fetch the specs and build the tools; run after editing src/overrides too
+npm run generate:check    # fail if the committed tools or docs are out of date (needs network)
 ```
 
-The specs come from `control.knock.app/v1/openapi` and `api.knock.app/v1/openapi`. Set `KNOCK_MAPI_OPENAPI_URL` or `KNOCK_API_OPENAPI_URL` to generate from another copy, as a URL or a local path, in JSON or YAML (for example the specs in the docs repo, `https://raw.githubusercontent.com/knocklabs/docs/main/data/specs/mapi/openapi.yml`). `npm run generate -- --check` checks both stages against the live specs.
+Every run re-reads the specs, so an override change can pick up upstream spec changes too. `src/generated/specs.lock.json` records each spec's source and hash, and a run says which specs changed since the last one.
+
+The specs come from `control.knock.app/v1/openapi` and `api.knock.app/v1/openapi`. Set `KNOCK_MAPI_OPENAPI_URL` or `KNOCK_API_OPENAPI_URL` to generate from another copy, as a URL or a local path, in JSON or YAML (for example the specs in the docs repo, `https://raw.githubusercontent.com/knocklabs/docs/main/data/specs/mapi/openapi.yml`).
 
 | Path                                                  | What it holds                                                                                                                                                         |
 | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `scripts/generate-tools.ts`, `scripts/generator/`     | The generator: names, slimmed JSON Schema, argument maps, rule-derived hints (`build.ts`), and the merge with overrides (`merge.ts`)                                  |
-| `src/generated/raw/`                                  | One raw definition per operation, straight from the spec. Don't edit by hand                                                                                          |
 | `src/overrides/`                                      | Per-tool names, descriptions, hints, toolsets and exclusions, and the tag-to-toolset map                                                                              |
 | `src/generated/tools/`                                | One built tool per listed operation: exactly what `tools/list` serves (`inputSchema`), the full schema when it was summarized, and where calls go. Don't edit by hand |
 | `src/generated/defs/`                                 | Schema definitions shared by the summarized tools' full schemas, written once per API rather than copied into every tool. Don't edit by hand                          |

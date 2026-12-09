@@ -2,7 +2,7 @@ import type { JSONSchema, ToolAnnotations } from "../tool-types";
 
 /**
  * Per-tool tuning, merged over the raw generated definition at build time
- * (npm run generate:tools writes the result to src/generated/tools). Keyed by
+ * (npm run generate writes the result to src/generated/tools). Keyed by
  * the generated name in src/overrides/{mapi,api}.ts, so a rename doesn't
  * change the key.
  */

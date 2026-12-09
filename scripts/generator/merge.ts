@@ -1,8 +1,6 @@
 /**
- * Build-time merge: applies src/overrides to the raw generated tools,
+ * Build-time merge: applies src/overrides to the spec-derived tools,
  * summarizes large fields, and produces the built tools the worker serves.
- * Runs offline, from the committed raw tools, so editing an override never
- * pulls in a spec change.
  */
 import { sized, type CatalogEntry, type SizedFields } from "../../src/catalog";
 import { apiOverrides } from "../../src/overrides/api";

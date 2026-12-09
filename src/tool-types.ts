@@ -43,7 +43,7 @@ export interface ToolRequest {
 
 /**
  * One tool per OpenAPI operation, spec-derived only. Written by
- * scripts/generate-tools.ts to src/generated/raw; the worker never loads it.
+ * scripts/generate-tools.ts in memory; the worker never loads it.
  */
 export interface GeneratedTool {
   api: KnockApi;
