@@ -195,6 +195,41 @@ describe("resolveSessionConfig", () => {
     expect(tools.map((t) => t.name)).toEqual(["get_workflow", "set_user"]);
   });
 
+  it("keeps the toolsets of v1 groups that didn't write read-only beside a write group", () => {
+    const tool = (name: string, toolset: string, readOnlyHint: boolean) => ({
+      name,
+      toolset,
+      annotations: { readOnlyHint },
+    });
+    const all = [
+      tool("mark_message_read", "messages", false),
+      tool("list_messages", "messages", true),
+      tool("commit_all_changes", "version_control", false),
+      tool("set_user", "recipients", false),
+      tool("upsert_workflow", "workflows", false),
+      tool("start_agent_session", "agent", false),
+    ];
+
+    // v1 debug only read messages and environments; manage-data wrote recipients.
+    const toolkit = resolveSessionConfig({ mcpConfig: { groups: ["debug", "manage-data"] } });
+    expect(toolkit.readonly).toBe(false);
+    expect(selectTools(all, toolkit).tools.map((t) => t.name)).toEqual([
+      "list_messages",
+      "set_user",
+    ]);
+
+    // v1's default groups: read_write code mode covered the Management API, not the public API.
+    const defaults = resolveSessionConfig({
+      mcpConfig: { groups: ["code-mode-mapi", "knock-agent", "debug", "documentation"] },
+    });
+    expect(selectTools(all, defaults).tools.map((t) => t.name)).toEqual([
+      "list_messages",
+      "commit_all_changes",
+      "upsert_workflow",
+      "start_agent_session",
+    ]);
+  });
+
   it("lets any v2 parameter replace v1 groups", () => {
     expect(
       resolveSessionConfig({ mcpConfig: { groups: ["code-mode-mapi"], readonly: true } }),

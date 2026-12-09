@@ -36,7 +36,7 @@ export interface SessionConfig {
   keepEvenIfReadonly: string[];
   /**
    * Toolsets whose tools that change data are hidden even when `readonly` is
-   * false (v1 read-only code mode alongside a write group).
+   * false: v1 groups whose v2 toolsets hold writes v1 didn't offer.
    */
   readonlyToolsets?: string[];
   /** The consent grant is read-only, so `readonly` holds whatever the URL says. */
@@ -147,17 +147,18 @@ function configFromV1Groups(groups: string[], mapi: string | undefined): Session
   const writeGroups = known.some((group) => V1_WRITE_GROUPS.includes(group));
   // v1 code mode was read_write unless the URL said mapi=read.
   const readonly = codeMode ? mapi === "read" && !writeGroups : !writeGroups;
-  // v1 mapi=read kept code mode's Management API access read-only even when a write group
-  // was on, so only the write groups' own toolsets may change data.
-  const writableToolsets = new Set(
-    known
+  // Only what v1 let change data stays writable: the write groups' own toolsets, and the
+  // Management API toolsets when code mode was read_write. The other groups' v2 toolsets
+  // (debug's messages and version_control, for example) carry writes v1 never offered, so
+  // they stay read-only even when readonly is false. The Knock agent's tools are kept by
+  // keepEvenIfReadonly.
+  const writableToolsets = new Set([
+    ...known
       .filter((group) => V1_WRITE_GROUPS.includes(group))
       .flatMap((group) => V1_GROUP_TOOLSETS[group]),
-  );
-  const readonlyToolsets =
-    codeMode && mapi === "read" && writeGroups
-      ? MAPI_TOOLSETS.filter((key) => !writableToolsets.has(key))
-      : [];
+    ...(codeMode && mapi !== "read" ? MAPI_TOOLSETS : []),
+  ]);
+  const readonlyToolsets = readonly ? [] : toolsets.filter((key) => !writableToolsets.has(key));
 
   return {
     toolsets,

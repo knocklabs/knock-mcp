@@ -168,7 +168,8 @@ function resolveField(root: JsonSchema, path: string): unknown {
   const segments = path.split(".").filter(Boolean);
   let node: unknown = root;
   if (segments[0] === "$defs") {
-    node = isNode(root.$defs) ? root.$defs[segments[1] ?? ""] : undefined;
+    const name = segments[1] ?? "";
+    node = isNode(root.$defs) && Object.hasOwn(root.$defs, name) ? root.$defs[name] : undefined;
     segments.splice(0, 2);
   }
   for (const segment of segments) {
@@ -181,7 +182,8 @@ function resolveField(root: JsonSchema, path: string): unknown {
 function findProperty(node: unknown, name: string, root: JsonSchema): unknown {
   const resolved = deref(node, root);
   if (!isNode(resolved)) return undefined;
-  if (isNode(resolved.properties) && name in resolved.properties) return resolved.properties[name];
+  if (isNode(resolved.properties) && Object.hasOwn(resolved.properties, name))
+    return resolved.properties[name];
   if (resolved.items !== undefined) return findProperty(resolved.items, name, root);
   for (const key of ["allOf", "anyOf", "oneOf"]) {
     const variants = resolved[key];

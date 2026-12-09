@@ -50,12 +50,27 @@ function error(message: string): CallToolResult {
  * as `(a+)+` or `(a|aa)*`. Tool search never needs either.
  */
 export function mayBacktrack(pattern: string): boolean {
+  // Counted repeats ({n}, {n,m}) count too: `(.*a){10}` backtracks as badly as `(.*a)+`.
+  const repeat = String.raw`\s*(?:[+*]|\{\d)`;
   return (
     /\\[1-9]|\\k</.test(pattern) ||
-    /\((?:\\.|[^\\()])*(?:[+*?}]|\|)(?:\\.|[^\\()])*\)\s*(?:[+*]|\{\d*,)/.test(pattern) ||
+    new RegExp(String.raw`\((?:\\.|[^\\()])*(?:[+*?}]|\|)(?:\\.|[^\\()])*\)${repeat}`).test(
+      pattern,
+    ) ||
     // A repeated group with another group inside it.
-    /\([^)]*\([^)]*\)[^)]*\)\s*(?:[+*]|\{\d*,)/.test(pattern)
+    new RegExp(String.raw`\([^)]*\([^)]*\)[^)]*\)${repeat}`).test(pattern) ||
+    // Several open-ended quantifiers in a row (`.*.*.*x`) multiply the work per position.
+    openQuantifiers(pattern) > MAX_OPEN_QUANTIFIERS
   );
+}
+
+/** More open-ended quantifiers than this can take seconds per description. */
+const MAX_OPEN_QUANTIFIERS = 2;
+
+/** `*`, `+` and `{n,}` / `{n,m}` outside escapes and character classes. */
+function openQuantifiers(pattern: string): number {
+  const bare = pattern.replace(/\\./g, "").replace(/\[(?:\\.|[^\]\\])*\]/g, "x");
+  return (bare.match(/[*+]|\{\d*,\d*\}/g) ?? []).length;
 }
 
 /**
