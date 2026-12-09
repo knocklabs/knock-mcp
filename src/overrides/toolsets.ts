@@ -147,8 +147,8 @@ export const TOOLSETS: ToolsetDefinition[] = [
 
 /**
  * What a connection gets when its URL names no `toolsets` or `tools`: every
- * toolset, reached through the exec tool (exec mode) unless the URL
- * sets mode=tools, which lists ~250 tools (~100K tokens).
+ * toolset, listed as ~250 tools (~100K tokens) in tools mode unless the URL
+ * sets mode=exec, which reaches them through one exec tool.
  */
 export const DEFAULT_TOOLSETS = TOOLSETS.map((t) => t.key);
 

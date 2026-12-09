@@ -52,7 +52,8 @@ function resolveSessionTools(props: Props, registry: Registry = getRegistry()): 
   const generated = registry.tools
     .filter((tool) => !tool.prepares)
     .map((tool) => ({ ...tool, generated: tool }));
-  const { tools: chosen, warnings } = selectTools([...generated, ...handwritten], config);
+  const { config: selection, warnings: prepareWarnings } = withPrepareNames(config, registry);
+  const { tools: chosen, warnings } = selectTools([...generated, ...handwritten], selection);
 
   const targets = chosen.flatMap((t) => (t.generated ? [t.generated] : []));
   const chosenNames = new Set(targets.map((t) => t.name));
@@ -61,7 +62,7 @@ function resolveSessionTools(props: Props, registry: Registry = getRegistry()): 
   const exec = config.mode === "exec";
   return {
     config,
-    warnings: [...config.warnings, ...warnings],
+    warnings: [...config.warnings, ...prepareWarnings, ...warnings],
     selected,
     listed: exec ? [] : selected.filter((t) => !t.execOnly),
     execOnlyHidden: exec ? [] : selected.filter((t) => t.execOnly),
@@ -69,6 +70,36 @@ function resolveSessionTools(props: Props, registry: Registry = getRegistry()): 
       new Set<string>(chosen.filter((t) => !t.generated).map((t) => t.name)),
       config,
     ),
+  };
+}
+
+/**
+ * `<name>_prepare` tools aren't selected on their own: they follow their tool.
+ * In exclude_tools one hides its tool too, since that tool can't run without
+ * it; in tools it selects nothing, and the warning names the tool to ask for.
+ */
+function withPrepareNames(
+  config: SessionConfig,
+  registry: Registry,
+): { config: SessionConfig; warnings: string[] } {
+  const target = (name: string) => registry.byName.get(name)?.prepares;
+  const warnings: string[] = [];
+  const named = config.tools.filter((name) => target(name));
+  if (named.length) {
+    warnings.push(
+      `Ignored ${named.join(", ")} in tools: a _prepare tool comes with the tool it prepares, so name ${named.map(target).join(", ")} instead`,
+    );
+  }
+  if (!named.length && !config.excludeTools.some((name) => target(name))) {
+    return { config, warnings };
+  }
+  return {
+    config: {
+      ...config,
+      tools: config.tools.filter((name) => !target(name)),
+      excludeTools: [...new Set(config.excludeTools.map((name) => target(name) ?? name))],
+    },
+    warnings,
   };
 }
 
