@@ -20,10 +20,6 @@ export function estimateTokens(tools: RegisteredTool[]): number {
   );
 }
 
-/**
- * Server instructions: what this connection exposes, anything ignored from
- * its URL, and how to change it.
- */
 /** The exec-mode line: which exec tool(s) to use, or that the settings select no API tools. */
 function execModeLine(execTools: string[]): string {
   if (!execTools.length) {
@@ -35,6 +31,10 @@ function execModeLine(execTools: string[]): string {
   return `This connection is in exec mode: use ${tools} with search, tools, info, schema and call to reach the Knock API tools.`;
 }
 
+/**
+ * Server instructions: what this connection exposes, anything ignored from
+ * its URL, and how to change it.
+ */
 export function buildInstructions(input: {
   config: SessionConfig;
   warnings: string[];

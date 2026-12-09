@@ -124,8 +124,18 @@ export const mapiOverrides: Overrides = {
       async summary(args, tools) {
         const target = String(args.to_environment);
         const filters: Record<string, string> = { promoted: "false", limit: "50" };
-        if (typeof args.resource_type === "string") filters.resource_type = args.resource_type;
         if (text(args.resource_id)) filters.resource_id = String(args.resource_id);
+        // resource_type may be one type or several; several go as resource_type[] like the SDKs send them.
+        const types = Array.isArray(args.resource_type)
+          ? args.resource_type.map(String)
+          : typeof args.resource_type === "string"
+            ? [args.resource_type]
+            : [];
+        const withTypes = (query: URLSearchParams) => {
+          if (types.length === 1) query.set("resource_type", types[0]);
+          else for (const type of types) query.append("resource_type[]", type);
+          return query;
+        };
 
         let source: string;
         let query: URLSearchParams;
@@ -134,7 +144,9 @@ export const mapiOverrides: Overrides = {
           if (!branch)
             throw new ConfirmationError("Promoting to development merges a branch: pass branch.");
           source = `the branch "${branch}"`;
-          query = new URLSearchParams({ ...filters, environment: "development", branch });
+          query = withTypes(
+            new URLSearchParams({ ...filters, environment: "development", branch }),
+          );
         } else {
           const environments = await tools.read(
             { api: "mapi", url: "/v1/environments" },
@@ -151,7 +163,7 @@ export const mapiOverrides: Overrides = {
             );
           const previous = String(sorted[index - 1].slug);
           source = `the ${previous} environment`;
-          query = new URLSearchParams({ ...filters, environment: previous });
+          query = withTypes(new URLSearchParams({ ...filters, environment: previous }));
         }
 
         const commits = await tools.read(

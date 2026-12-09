@@ -114,6 +114,13 @@ describe("ConfirmationSigner", () => {
     }
   });
 
+  it("leaves out only the top-level confirmation_token", () => {
+    expect(argsDigest({ a: 1, confirmation_token: "t" })).toBe(argsDigest({ a: 1 }));
+    expect(argsDigest({ a: { confirmation_token: "x" } })).not.toBe(
+      argsDigest({ a: { confirmation_token: "y" } }),
+    );
+  });
+
   it("digests nested arguments independently of key order", () => {
     expect(argsDigest({ a: { y: 1, x: [2, { q: 1, p: 2 }] } })).toBe(
       argsDigest({ a: { x: [2, { p: 2, q: 1 }], y: 1 } }),
