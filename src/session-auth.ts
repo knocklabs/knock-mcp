@@ -17,7 +17,7 @@ export type SessionAuth =
   | { kind: "service_token"; serviceToken: string };
 
 export type SessionCredentialFields = Partial<
-  Pick<Props, "serviceToken" | "subjectToken" | "site" | "clientId" | "userId">
+  Pick<Props, "serviceToken" | "subjectToken" | "site" | "clientId" | "userId" | "accountId">
 >;
 
 export function sessionAuthFromProps(
@@ -48,6 +48,7 @@ export function buildOauthProps(input: {
   subjectToken: string;
   clientId: string;
   site: KnockSiteId;
+  accountId?: string;
   userId?: string;
   email?: string;
   readOnlyTools?: boolean;
@@ -58,6 +59,7 @@ export function buildOauthProps(input: {
     subjectToken: input.subjectToken,
     clientId: input.clientId,
     site: input.site,
+    ...(input.accountId !== undefined ? { accountId: input.accountId } : {}),
     ...(input.userId !== undefined ? { userId: input.userId } : {}),
     ...(input.email !== undefined ? { email: input.email } : {}),
     ...(input.readOnlyTools ? { readOnlyTools: true } : {}),
@@ -82,15 +84,16 @@ export async function resolveKnockAccessToken(
 
 /**
  * Who a confirmation token is bound to. It only goes into an HMAC, so the
- * credential itself never leaves the server. An OAuth caller is the person and
- * MCP client at a site rather than their access token, so a confirmation still
+ * credential itself never leaves the server. An OAuth caller is the person,
+ * MCP client and Knock account at a site rather than their access token, so a confirmation still
  * works after the client refreshes its token.
  */
 export function confirmationCaller(props: SessionCredentialFields): string {
   const auth = requireSessionAuth(props);
   if (auth.kind === "service_token") return `service_token:${auth.serviceToken}`;
-  if (!props.userId) return `oauth_token:${auth.subjectToken}`;
-  return `oauth:${props.site ?? "us1"}:${props.clientId ?? ""}:${props.userId}`;
+  // One person can sign the same client into two accounts, so the account is part of who's asking.
+  if (!props.userId || !props.accountId) return `oauth_token:${auth.subjectToken}`;
+  return `oauth:${props.site ?? "us1"}:${props.accountId}:${props.clientId ?? ""}:${props.userId}`;
 }
 
 /**

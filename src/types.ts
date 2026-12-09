@@ -23,6 +23,8 @@ export interface Props extends Record<string, unknown> {
   site?: KnockSiteId;
   clientId: string;
   userId?: string;
+  /** Knock account id from the AuthKit token's urn:knock:account claim (OAuth sessions). */
+  accountId?: string;
   email?: string;
   /** Tool settings parsed from the MCP URL or headers on each request (src/session-config.ts). */
   mcpConfig?: UrlConfig;
