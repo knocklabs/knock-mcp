@@ -174,7 +174,7 @@ wrangler secret put SENTRY_DSN
 ```
 
 **`POSTHOG_PROJECT_TOKEN` should be a Wrangler secret**. When configured, the server
-records MCP initialization, listing, read, and tool-call events (including error state) and
+records tool-call, resource-read and feedback events (including error state) and
 attributes them to the authenticated Knock user or service-token account:
 
 ```bash
@@ -182,11 +182,12 @@ wrangler secret put POSTHOG_PROJECT_TOKEN
 ```
 
 MCP analytics is disabled when the token is absent. The instrumentation adds analytics-only
-arguments to tool schemas for the agent's intent, its model and a conversation ID. Detailed exception autocapture is disabled because Sentry is the source of truth
-for errors. The SDK redacts sensitive-key values and binary content, but ordinary personal
-data in tool parameters and responses is not automatically removed; use PostHog's
-[`beforeSend` guidance](https://posthog.com/docs/mcp-analytics/privacy) if your deployment
-requires stricter payload filtering.
+arguments to tool schemas for the agent's model and a conversation ID. Detailed exception autocapture is disabled because Sentry is the source of truth
+for errors. Events carry metadata only: tool name, client, duration, success or error type,
+argument names, and the byte sizes of the arguments and result (`mcp_arguments_bytes`,
+`mcp_response_bytes`). Tool arguments, results, error messages and the agent's stated intent are
+never sent, because they hold customers' recipient data (`stripContent` in
+[src/posthog.ts](src/posthog.ts)).
 
 The instrumentation also adds a `send_feedback` tool (PostHog's `collectFeedback`), where
 agents report a missing capability, a tool that failed or confused them, or something that
