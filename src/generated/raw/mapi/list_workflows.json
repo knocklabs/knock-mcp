@@ -1,0 +1,53 @@
+{
+  "api": "mapi",
+  "name": "list_workflows",
+  "operationId": "listWorkflows",
+  "method": "GET",
+  "path": "/v1/workflows",
+  "title": "List workflows",
+  "description": "Returns a paginated list of workflows available in a given environment. The workflows are returned alphabetically by `key`.",
+  "tags": [
+    "Workflows"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "environment": {
+        "type": "string",
+        "description": "The environment slug. When omitted, the account's default environment is used."
+      },
+      "branch": {
+        "type": "string",
+        "description": "The slug of a branch to use. When `environment` is omitted, the branch is resolved from Development after the account default is injected. When `environment` is supplied, it must be `\"development\"`."
+      },
+      "after": {
+        "type": "string",
+        "description": "The cursor to fetch entries after."
+      },
+      "before": {
+        "type": "string",
+        "description": "The cursor to fetch entries before."
+      },
+      "limit": {
+        "type": "integer",
+        "description": "The number of entries to fetch per-page."
+      }
+    }
+  },
+  "args": {
+    "path": [],
+    "query": [
+      "environment",
+      "branch",
+      "after",
+      "before",
+      "limit"
+    ]
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+  }
+}

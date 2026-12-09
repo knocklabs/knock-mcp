@@ -1,0 +1,48 @@
+{
+  "api": "api",
+  "name": "slack_provider_revoke_access",
+  "operationId": "slackProviderRevokeAccess",
+  "method": "PUT",
+  "path": "/v1/providers/slack/{channel_id}/revoke_access",
+  "title": "Revoke access",
+  "description": "Revoke access for a Slack channel.",
+  "tags": [
+    "Providers",
+    "Slack"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "channel_id": {
+        "type": "string",
+        "description": "The ID of the Knock Slack channel to revoke access for."
+      },
+      "access_token_object": {
+        "type": "string",
+        "description": "A JSON encoded string containing the access token object reference."
+      },
+      "environment": {
+        "type": "string",
+        "description": "The Knock environment to call, such as development or production. The server uses that environment's secret key. When omitted, the account's default environment is used."
+      }
+    },
+    "required": [
+      "channel_id",
+      "access_token_object"
+    ]
+  },
+  "args": {
+    "path": [
+      "channel_id"
+    ],
+    "query": [
+      "access_token_object"
+    ]
+  },
+  "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+  }
+}

@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`the generated catalog > records a stable manifest of names, hints and toolsets 1`] = `
+exports[`the built tools > records a stable manifest of names, hints and toolsets 1`] = `
 [
   "activate_guide guides -di",
   "activate_workflow workflows -di",

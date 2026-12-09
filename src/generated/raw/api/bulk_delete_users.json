@@ -1,0 +1,49 @@
+{
+  "api": "api",
+  "name": "bulk_delete_users",
+  "operationId": "bulkDeleteUsers",
+  "method": "POST",
+  "path": "/v1/users/bulk/delete",
+  "title": "Bulk delete users",
+  "description": "Permanently deletes up to 1,000 users at a time.",
+  "tags": [
+    "Users",
+    "Bulk operations"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "user_ids": {
+        "description": "A list of user IDs.",
+        "items": {
+          "description": "The unique identifier of the user.",
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "environment": {
+        "type": "string",
+        "description": "The Knock environment to call, such as development or production. The server uses that environment's secret key. When omitted, the account's default environment is used."
+      }
+    },
+    "required": [
+      "user_ids"
+    ]
+  },
+  "args": {
+    "path": [],
+    "query": [],
+    "body": {
+      "mode": "flat",
+      "fields": [
+        "user_ids"
+      ]
+    }
+  },
+  "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+  }
+}

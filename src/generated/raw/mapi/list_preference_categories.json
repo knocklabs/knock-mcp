@@ -1,0 +1,26 @@
+{
+  "api": "mapi",
+  "name": "list_preference_categories",
+  "operationId": "listPreferenceCategories",
+  "method": "GET",
+  "path": "/v1/preference_categories",
+  "title": "List preference categories",
+  "description": "Returns all preference categories in the project's catalog, ordered by name. Preference categories are project-scoped and not tied to an environment.",
+  "tags": [
+    "Preference categories"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {}
+  },
+  "args": {
+    "path": [],
+    "query": []
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+  }
+}

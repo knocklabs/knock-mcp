@@ -1,0 +1,43 @@
+{
+  "api": "api",
+  "name": "batch_get_message_contents",
+  "operationId": "batchGetMessageContents",
+  "method": "GET",
+  "path": "/v1/messages/batch/content",
+  "title": "Batch get message contents",
+  "description": "Get the contents of multiple messages in a single request.",
+  "tags": [
+    "Messages"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "message_ids": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "description": "The IDs of the messages to fetch contents of."
+      },
+      "environment": {
+        "type": "string",
+        "description": "The Knock environment to call, such as development or production. The server uses that environment's secret key. When omitted, the account's default environment is used."
+      }
+    },
+    "required": [
+      "message_ids"
+    ]
+  },
+  "args": {
+    "path": [],
+    "query": [
+      "message_ids"
+    ]
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+  }
+}

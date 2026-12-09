@@ -1,0 +1,37 @@
+{
+  "api": "mapi",
+  "name": "get_commit",
+  "operationId": "getCommit",
+  "method": "GET",
+  "path": "/v1/commits/{id}",
+  "title": "Get a commit",
+  "description": "Retrieve a single commit by its ID.",
+  "tags": [
+    "Commits"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "format": "uuid",
+        "type": "string",
+        "description": "The id of the commit to retrieve."
+      }
+    },
+    "required": [
+      "id"
+    ]
+  },
+  "args": {
+    "path": [
+      "id"
+    ],
+    "query": []
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+  }
+}

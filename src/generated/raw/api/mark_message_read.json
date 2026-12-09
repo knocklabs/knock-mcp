@@ -1,0 +1,40 @@
+{
+  "api": "api",
+  "name": "mark_message_read",
+  "operationId": "markMessageRead",
+  "method": "PUT",
+  "path": "/v1/messages/{message_id}/read",
+  "title": "Mark message as read",
+  "description": "Marks a message as `read`. This indicates that the user has read the message content. Read more about message engagement statuses [here](https://docs.knock.app/send-notifications/message-statuses#engagement-status).",
+  "tags": [
+    "Messages"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "message_id": {
+        "type": "string",
+        "description": "The unique identifier for the message."
+      },
+      "environment": {
+        "type": "string",
+        "description": "The Knock environment to call, such as development or production. The server uses that environment's secret key. When omitted, the account's default environment is used."
+      }
+    },
+    "required": [
+      "message_id"
+    ]
+  },
+  "args": {
+    "path": [
+      "message_id"
+    ],
+    "query": []
+  },
+  "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "api": "mapi",
+  "name": "list_warehouses",
+  "operationId": "listWarehouses",
+  "method": "GET",
+  "path": "/v1/warehouses",
+  "title": "List warehouses",
+  "description": "Returns a paginated list of the project's warehouses. Warehouses are shared by every environment.",
+  "tags": [
+    "Warehouses"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "environment": {
+        "type": "string",
+        "description": "The environment slug. When omitted, the account's default environment is used."
+      },
+      "after": {
+        "type": "string",
+        "description": "The cursor to fetch entries after."
+      },
+      "before": {
+        "type": "string",
+        "description": "The cursor to fetch entries before."
+      },
+      "limit": {
+        "type": "integer",
+        "description": "The number of entries to fetch per-page."
+      }
+    }
+  },
+  "args": {
+    "path": [],
+    "query": [
+      "environment",
+      "after",
+      "before",
+      "limit"
+    ]
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+  }
+}

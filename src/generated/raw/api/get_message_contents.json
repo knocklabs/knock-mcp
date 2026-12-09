@@ -1,0 +1,40 @@
+{
+  "api": "api",
+  "name": "get_message_contents",
+  "operationId": "getMessageContents",
+  "method": "GET",
+  "path": "/v1/messages/{message_id}/content",
+  "title": "Get message content",
+  "description": "Returns the fully rendered contents of a message, where the response depends on which channel the message was sent through.",
+  "tags": [
+    "Messages"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "message_id": {
+        "type": "string",
+        "description": "The ID of the message to fetch contents of."
+      },
+      "environment": {
+        "type": "string",
+        "description": "The Knock environment to call, such as development or production. The server uses that environment's secret key. When omitted, the account's default environment is used."
+      }
+    },
+    "required": [
+      "message_id"
+    ]
+  },
+  "args": {
+    "path": [
+      "message_id"
+    ],
+    "query": []
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "api": "mapi",
+  "name": "get_channel",
+  "operationId": "getChannel",
+  "method": "GET",
+  "path": "/v1/channels/{channel_key}",
+  "title": "Get a channel",
+  "description": "Returns a channel with all environment-specific settings. Secret values in provider settings are obfuscated unless they are Liquid templates (e.g., `{{ vars.api_key }}`).",
+  "tags": [
+    "Channels"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "channel_key": {
+        "type": "string",
+        "description": "The key of the channel to retrieve."
+      }
+    },
+    "required": [
+      "channel_key"
+    ]
+  },
+  "args": {
+    "path": [
+      "channel_key"
+    ],
+    "query": []
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+  }
+}

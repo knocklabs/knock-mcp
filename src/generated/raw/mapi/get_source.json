@@ -1,0 +1,42 @@
+{
+  "api": "mapi",
+  "name": "get_source",
+  "operationId": "getSource",
+  "method": "GET",
+  "path": "/v1/sources/{key}",
+  "title": "Get a source",
+  "description": "Returns a source with environment-specific settings, preprocess scripts, and event mappings.",
+  "tags": [
+    "Sources"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string",
+        "description": "The key of the source to retrieve."
+      },
+      "environment": {
+        "type": "string",
+        "description": "The environment slug. When omitted, the account's default environment is used."
+      }
+    },
+    "required": [
+      "key"
+    ]
+  },
+  "args": {
+    "path": [
+      "key"
+    ],
+    "query": [
+      "environment"
+    ]
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+  }
+}

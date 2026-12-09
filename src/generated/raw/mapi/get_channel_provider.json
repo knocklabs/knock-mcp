@@ -1,0 +1,36 @@
+{
+  "api": "mapi",
+  "name": "get_channel_provider",
+  "operationId": "getChannelProvider",
+  "method": "GET",
+  "path": "/v1/channel_providers/{provider_id}",
+  "title": "Get a channel provider",
+  "description": "Returns a channel provider with the settings it takes. This includes providers that existing\nchannels use but new channels can't, which `listChannelProviders` leaves out. Settings marked\n`secret` are write-only: a channel's secret values are never returned.\n\nReturns a 404 when no provider has the id, or when the provider isn't enabled for the account.",
+  "tags": [
+    "Channels"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "provider_id": {
+        "type": "string",
+        "description": "The id of the channel provider to retrieve, such as `email_sendgrid`."
+      }
+    },
+    "required": [
+      "provider_id"
+    ]
+  },
+  "args": {
+    "path": [
+      "provider_id"
+    ],
+    "query": []
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+  }
+}

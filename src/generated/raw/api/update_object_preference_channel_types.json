@@ -1,0 +1,51 @@
+{
+  "api": "api",
+  "name": "update_object_preference_channel_types",
+  "operationId": "updateObjectPreferenceChannelTypes",
+  "method": "PUT",
+  "path": "/v1/objects/{collection}/{object_id}/preferences/{id}/channel_types",
+  "title": "Update channel types in preference set",
+  "description": "Updates the channel type preferences for an object's preference set.",
+  "tags": [
+    "Objects",
+    "Preferences"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "collection": {
+        "type": "string"
+      },
+      "object_id": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "environment": {
+        "type": "string",
+        "description": "The Knock environment to call, such as development or production. The server uses that environment's secret key. When omitted, the account's default environment is used."
+      }
+    },
+    "required": [
+      "collection",
+      "object_id",
+      "id"
+    ]
+  },
+  "args": {
+    "path": [
+      "collection",
+      "object_id",
+      "id"
+    ],
+    "query": []
+  },
+  "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+  },
+  "excluded": "Deprecated"
+}

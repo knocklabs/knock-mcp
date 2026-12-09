@@ -1,0 +1,54 @@
+{
+  "api": "api",
+  "name": "unset_object_channel_data",
+  "operationId": "unsetObjectChannelData",
+  "method": "DELETE",
+  "path": "/v1/objects/{collection}/{object_id}/channel_data/{channel_id}",
+  "title": "Unset channel data",
+  "description": "Unsets the channel data for the specified object and channel.",
+  "tags": [
+    "Channel data",
+    "Objects"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "object_id": {
+        "type": "string",
+        "description": "Unique identifier for the object."
+      },
+      "collection": {
+        "type": "string",
+        "description": "The collection this object belongs to."
+      },
+      "channel_id": {
+        "format": "uuid",
+        "type": "string",
+        "description": "The unique identifier for the channel."
+      },
+      "environment": {
+        "type": "string",
+        "description": "The Knock environment to call, such as development or production. The server uses that environment's secret key. When omitted, the account's default environment is used."
+      }
+    },
+    "required": [
+      "object_id",
+      "collection",
+      "channel_id"
+    ]
+  },
+  "args": {
+    "path": [
+      "object_id",
+      "collection",
+      "channel_id"
+    ],
+    "query": []
+  },
+  "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+  }
+}

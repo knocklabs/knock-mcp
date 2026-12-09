@@ -1,0 +1,51 @@
+{
+  "api": "api",
+  "name": "merge_user",
+  "operationId": "mergeUser",
+  "method": "POST",
+  "path": "/v1/users/{user_id}/merge",
+  "title": "Merge users",
+  "description": "Merge two users together, where the user specified with the `from_user_id` param will be merged into the user specified by `user_id`.",
+  "tags": [
+    "Users"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "user_id": {
+        "type": "string",
+        "description": "The id of the user to merge into."
+      },
+      "from_user_id": {
+        "description": "The user ID to merge from.",
+        "type": "string"
+      },
+      "environment": {
+        "type": "string",
+        "description": "The Knock environment to call, such as development or production. The server uses that environment's secret key. When omitted, the account's default environment is used."
+      }
+    },
+    "required": [
+      "user_id",
+      "from_user_id"
+    ]
+  },
+  "args": {
+    "path": [
+      "user_id"
+    ],
+    "query": [],
+    "body": {
+      "mode": "flat",
+      "fields": [
+        "from_user_id"
+      ]
+    }
+  },
+  "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+  }
+}

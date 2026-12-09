@@ -3,9 +3,10 @@
  * its route, toolset, hints, size and status after overrides, so each
  * classification is reviewed in the PR that introduces or changes it.
  */
-import { MAX_SCHEMA_CHARS, generatedCatalog, type CatalogEntry } from "../../src/catalog";
+import { MAX_SCHEMA_CHARS } from "../../src/catalog";
 import { TOOLSETS } from "../../src/overrides/toolsets";
-import type { GeneratedTool, KnockApi } from "../../src/tool-types";
+import type { KnockApi } from "../../src/tool-types";
+import type { MergedEntry } from "./merge";
 
 const TITLES: Record<KnockApi, string> = {
   mapi: "Management API tools",
@@ -14,7 +15,7 @@ const TITLES: Record<KnockApi, string> = {
 
 const yes = (value: boolean) => (value ? "yes" : "");
 
-function status(entry: CatalogEntry): string {
+function status(entry: MergedEntry): string {
   if (entry.excluded) return `Excluded: ${entry.excluded}`;
   if (entry.execOnly)
     return `Exec only (schema over ${MAX_SCHEMA_CHARS.toLocaleString("en-US")} chars)`;
@@ -23,8 +24,8 @@ function status(entry: CatalogEntry): string {
 
 const cell = (text: string) => text.replace(/\|/g, "\\|");
 
-function renderApi(api: KnockApi, entries: CatalogEntry[]): string {
-  const ours = entries.filter((e) => e.generated?.api === api);
+function renderApi(api: KnockApi, entries: MergedEntry[]): string {
+  const ours = entries.filter((e) => e.source.api === api);
   const listed = ours.filter((e) => !e.excluded);
   const toolsets = [...new Set(listed.map((e) => e.toolset))].sort();
   const lines = [
@@ -45,7 +46,7 @@ function renderApi(api: KnockApi, entries: CatalogEntry[]): string {
     "| Tool | Route | Toolset | Read-only | Destructive | Idempotent | Tokens | Summarized | Status |",
     "| --- | --- | --- | --- | --- | --- | ---: | --- | --- |",
     ...ours.map((e) => {
-      const g = e.generated!;
+      const g = e.source;
       const renamed = e.name !== g.name ? ` (generated as \`${g.name}\`)` : "";
       return `| \`${e.name}\`${renamed} | \`${g.method} ${g.path}\` | ${e.toolset} | ${yes(e.annotations.readOnlyHint)} | ${yes(e.annotations.destructiveHint)} | ${yes(e.annotations.idempotentHint)} | ${e.tokens.toLocaleString("en-US")} | ${e.summarizedFields.map((f) => `\`${f}\``).join(", ")} | ${cell(status(e))} |`;
     }),
@@ -54,8 +55,7 @@ function renderApi(api: KnockApi, entries: CatalogEntry[]): string {
   return lines.join("\n");
 }
 
-export function renderToolDocs(all: Record<KnockApi, GeneratedTool[]>): Map<string, string> {
-  const entries = generatedCatalog(all);
+export function renderToolDocs(entries: MergedEntry[]): Map<string, string> {
   return new Map([
     ["docs/tools-mapi.md", renderApi("mapi", entries)],
     ["docs/tools-api.md", renderApi("api", entries)],

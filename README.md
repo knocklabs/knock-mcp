@@ -275,25 +275,27 @@ The worker is deployed on Cloudflare Workers and serves MCP 2026-07-28 and the 2
 
 ### Generated tools
 
-Tool definitions are generated from the OpenAPI specs, fetched on demand. The specs aren't committed: the generated tools are, so a spec change shows up as a reviewable diff to them.
+Tools are generated in two stages, and both outputs are committed. Stage one fetches the OpenAPI specs (never committed) and writes one raw, spec-derived definition per operation to `src/generated/raw/`. Stage two runs offline: it applies `src/overrides/`, summarizes large schemas and writes the tools the worker serves to `src/generated/tools/`, one file per tool, plus `docs/tools-*.md`. A spec change shows up as a diff to the raw tools; any change to what clients see, from a spec or an override, shows up as a diff to the built ones.
 
 ```bash
-npm run generate                 # fetch the specs, regenerate src/generated and docs/tools-*.md
-npm run generate:check           # fail if anything generated is out of date
+npm run generate          # fetch the specs, write the raw tools, then build
+npm run generate:tools    # build only, offline: run after editing src/overrides
+npm run generate:check    # fail if the built tools or docs are out of date (npm test runs it)
 ```
 
-The specs come from `control.knock.app/v1/openapi` and `api.knock.app/v1/openapi`. Set `KNOCK_MAPI_OPENAPI_URL` or `KNOCK_API_OPENAPI_URL` to generate from another copy, as a URL or a local path, in JSON or YAML (for example the specs in the docs repo, `https://raw.githubusercontent.com/knocklabs/docs/main/data/specs/mapi/openapi.yml`).
+The specs come from `control.knock.app/v1/openapi` and `api.knock.app/v1/openapi`. Set `KNOCK_MAPI_OPENAPI_URL` or `KNOCK_API_OPENAPI_URL` to generate from another copy, as a URL or a local path, in JSON or YAML (for example the specs in the docs repo, `https://raw.githubusercontent.com/knocklabs/docs/main/data/specs/mapi/openapi.yml`). `npm run generate -- --check` checks both stages against the live specs.
 
 | Path | What it holds |
 |---|---|
-| `scripts/generate-tools.ts`, `scripts/generator/` | The generator: names, slimmed JSON Schema, argument maps, rule-derived hints |
-| `src/generated/` | One data-only definition per operation. Don't edit by hand |
+| `scripts/generate-tools.ts`, `scripts/generator/` | The generator: names, slimmed JSON Schema, argument maps, rule-derived hints (`build.ts`), and the merge with overrides (`merge.ts`) |
+| `src/generated/raw/` | One raw definition per operation, straight from the spec. Don't edit by hand |
 | `src/overrides/` | Per-tool names, descriptions, hints, toolsets and exclusions, and the tag-to-toolset map |
-| `src/catalog.ts`, `src/registry.ts` | Merge overrides into the generated tools and serve `tools/list` and `tools/call` |
-| `src/schema-compact.ts`, `src/tools/schema-lookup.ts` | Summarize large fields for `tools/list`, and serve them in full through `get_tool_schema` |
+| `src/generated/tools/` | One built tool per listed operation: exactly what `tools/list` serves (`inputSchema`), the full schema when it was summarized, and where calls go. Don't edit by hand |
+| `src/catalog.ts`, `src/registry.ts` | Load the built tools next to the hand-written ones, and serve `tools/list` and `tools/call` |
+| `src/schema-compact.ts`, `src/tools/schema-lookup.ts` | Summarize large fields at build time, and serve them in full through `get_tool_schema` |
 | `src/http/` | The executor, public API key exchange and response truncation |
 
-A write tool is listed only once its entry in `src/overrides/` sets `annotations`: that entry is the review of its hints, so a new write endpoint can't ship with hints nobody checked. A schema over 3,000 characters has each field over 800 characters summarized. A tool whose listed schema still reaches 16,384 characters, the size Claude web and desktop silently drop, would be served through exec mode only; none does today, and a test keeps every listed schema under 6,000.
+A write tool is built only once its entry in `src/overrides/` sets `annotations`: that entry is the review of its hints, so a new write endpoint can't ship with hints nobody checked. A schema over 3,000 characters has each field over 800 characters summarized. A tool whose listed schema still reaches 16,384 characters, the size Claude web and desktop silently drop, would be served through exec mode only; none does today, and a test keeps every listed schema under 6,000.
 
 ## License
 

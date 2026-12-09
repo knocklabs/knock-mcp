@@ -1,0 +1,26 @@
+{
+  "api": "mapi",
+  "name": "list_source_providers",
+  "operationId": "listSourceProviders",
+  "method": "GET",
+  "path": "/v1/source_providers",
+  "title": "List source providers",
+  "description": "Returns the source provider templates available for creating sources.",
+  "tags": [
+    "Sources"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {}
+  },
+  "args": {
+    "path": [],
+    "query": []
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+  }
+}

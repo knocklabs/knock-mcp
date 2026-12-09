@@ -1,13 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { MAX_SCHEMA_CHARS, generatedCatalog, mergeTool } from "./catalog";
-import { apiTools } from "./generated/api";
-import { mapiTools } from "./generated/mapi";
-import { UPSERT } from "./overrides/helpers";
 import { TOOLSETS } from "./overrides/toolsets";
 import { getGeneratedCatalog, selectTools } from "./registry";
 import { resolveSessionConfig } from "./session-config";
-import type { GeneratedTool, JSONSchema } from "./tool-types";
+import type { JSONSchema } from "./tool-types";
 
 /**
  * The default session lists every tool. Code-mode clients search the list
@@ -18,20 +14,9 @@ const DEFAULT_SESSION_BUDGET = 80_000;
 /** No listed schema should come near the client limit once summarized. */
 const MAX_LISTED_SCHEMA_CHARS = 6_000;
 
-const catalog = generatedCatalog({ mapi: mapiTools, api: apiTools });
-const listed = catalog.filter((e) => !e.excluded);
+const listed = getGeneratedCatalog();
 
-describe("the generated catalog", () => {
-  it("lists every write tool only after its hints were reviewed in an override", () => {
-    for (const entry of listed.filter((e) => !e.annotations.readOnlyHint)) {
-      expect(entry.excluded, entry.name).toBeUndefined();
-    }
-    const unreviewed = catalog.filter(
-      (e) => e.excluded === "Write tool without a reviewed override",
-    );
-    expect(unreviewed.map((e) => e.name)).toEqual([]);
-  });
-
+describe("the built tools", () => {
   it("keeps every listed schema small once large fields are summarized", () => {
     expect(listed.filter((e) => e.execOnly).map((e) => e.name)).toEqual([]);
     expect(
@@ -86,64 +71,5 @@ describe("the generated catalog", () => {
       })
       .sort();
     expect(manifest).toMatchSnapshot();
-  });
-});
-
-describe("mergeTool", () => {
-  const write: GeneratedTool = {
-    api: "mapi",
-    name: "upsert_thing",
-    operationId: "upsertThing",
-    method: "PUT",
-    path: "/v1/things/{key}",
-    title: "Upsert a thing",
-    description: "Upserts a thing.",
-    tags: ["Workflows"],
-    inputSchema: { type: "object", properties: { key: { type: "string" } }, required: ["key"] },
-    args: { path: ["key"], query: [] },
-    annotations: {
-      readOnlyHint: false,
-      destructiveHint: true,
-      idempotentHint: true,
-      openWorldHint: true,
-    },
-  };
-
-  it("leaves out a write tool until an override reviews its hints", () => {
-    expect(mergeTool(write, undefined).excluded).toBe("Write tool without a reviewed override");
-    expect(mergeTool(write, { description: "x" }).excluded).toBe(
-      "Write tool without a reviewed override",
-    );
-    expect(mergeTool(write, { annotations: UPSERT }).excluded).toBeUndefined();
-  });
-
-  it("applies names, descriptions, toolsets, hints and schema trims", () => {
-    const merged = mergeTool(write, {
-      name: "put_thing",
-      description: "Puts a thing.",
-      toolset: "commits",
-      annotations: { destructiveHint: false },
-      inputSchema: (s) => ({ ...s, description: "trimmed" }),
-    });
-    expect(merged).toMatchObject({
-      name: "put_thing",
-      description: "Puts a thing.",
-      toolset: "commits",
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
-      inputSchema: { description: "trimmed" },
-    });
-    expect(write.inputSchema.description).toBeUndefined();
-  });
-
-  it("marks a tool exec-only when its schema is too large for tools mode", () => {
-    const big = {
-      ...write,
-      inputSchema: { type: "object", description: "x".repeat(MAX_SCHEMA_CHARS) },
-    };
-    expect(mergeTool(big, { annotations: UPSERT }).execOnly).toBe(true);
-  });
-
-  it("fails on an override for a tool that no longer exists", () => {
-    expect(() => generatedCatalog({ mapi: [], api: [] })).toThrow(/Override for unknown mapi tool/);
   });
 });

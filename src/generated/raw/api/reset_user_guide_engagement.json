@@ -1,0 +1,57 @@
+{
+  "api": "api",
+  "name": "reset_user_guide_engagement",
+  "operationId": "resetUserGuideEngagement",
+  "method": "PUT",
+  "path": "/v1/users/{user_id}/guides/engagements/reset",
+  "title": "Reset guide engagement",
+  "description": "Resets the engagement state of a guide for a user, removing the guide's engagement log entry so the next interaction creates a fresh engagement.",
+  "tags": [
+    "Guides",
+    "Users"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "user_id": {
+        "type": "string",
+        "description": "The unique identifier of the user."
+      },
+      "guide_key": {
+        "description": "The key of the guide.",
+        "type": "string"
+      },
+      "tenant": {
+        "description": "The tenant ID of the guide.",
+        "type": "string"
+      },
+      "environment": {
+        "type": "string",
+        "description": "The Knock environment to call, such as development or production. The server uses that environment's secret key. When omitted, the account's default environment is used."
+      }
+    },
+    "required": [
+      "user_id",
+      "guide_key"
+    ]
+  },
+  "args": {
+    "path": [
+      "user_id"
+    ],
+    "query": [],
+    "body": {
+      "mode": "flat",
+      "fields": [
+        "guide_key",
+        "tenant"
+      ]
+    }
+  },
+  "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+  }
+}

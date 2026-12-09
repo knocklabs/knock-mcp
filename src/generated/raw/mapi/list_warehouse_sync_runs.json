@@ -1,0 +1,42 @@
+{
+  "api": "mapi",
+  "name": "list_warehouse_sync_runs",
+  "operationId": "listWarehouseSyncRuns",
+  "method": "GET",
+  "path": "/v1/warehouse_syncs/{warehouse_sync_key}/runs",
+  "title": "List warehouse sync runs",
+  "description": "Returns the most recent runs of a warehouse sync, newest first.",
+  "tags": [
+    "Warehouse syncs"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "warehouse_sync_key": {
+        "type": "string",
+        "description": "The key of the warehouse sync."
+      },
+      "environment": {
+        "type": "string",
+        "description": "The environment slug. When omitted, the account's default environment is used."
+      }
+    },
+    "required": [
+      "warehouse_sync_key"
+    ]
+  },
+  "args": {
+    "path": [
+      "warehouse_sync_key"
+    ],
+    "query": [
+      "environment"
+    ]
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+  }
+}

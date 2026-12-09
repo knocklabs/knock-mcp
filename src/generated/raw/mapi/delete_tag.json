@@ -1,0 +1,36 @@
+{
+  "api": "mapi",
+  "name": "delete_tag",
+  "operationId": "deleteTag",
+  "method": "DELETE",
+  "path": "/v1/tags/{name}",
+  "title": "Delete a tag",
+  "description": "Deletes a tag by name.",
+  "tags": [
+    "Tags"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "description": "The name of the tag to delete."
+      }
+    },
+    "required": [
+      "name"
+    ]
+  },
+  "args": {
+    "path": [
+      "name"
+    ],
+    "query": []
+  },
+  "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+  }
+}

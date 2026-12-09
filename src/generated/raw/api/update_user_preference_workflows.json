@@ -1,0 +1,46 @@
+{
+  "api": "api",
+  "name": "update_user_preference_workflows",
+  "operationId": "updateUserPreferenceWorkflows",
+  "method": "PUT",
+  "path": "/v1/users/{user_id}/preferences/{id}/workflows",
+  "title": "Update workflows in preference set",
+  "description": "Updates the workflows in a specific user preference set. This operation is deprecated.",
+  "tags": [
+    "Users",
+    "Preferences"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "user_id": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "environment": {
+        "type": "string",
+        "description": "The Knock environment to call, such as development or production. The server uses that environment's secret key. When omitted, the account's default environment is used."
+      }
+    },
+    "required": [
+      "user_id",
+      "id"
+    ]
+  },
+  "args": {
+    "path": [
+      "user_id",
+      "id"
+    ],
+    "query": []
+  },
+  "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+  },
+  "excluded": "Deprecated"
+}

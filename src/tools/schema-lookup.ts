@@ -143,11 +143,11 @@ function renderSchema(
 }
 
 export function describeTool(entry: CatalogEntry, syntax: LookupSyntax, callHint: string): string {
-  const generated = entry.generated;
+  const request = entry.request;
   const header = [
     `${entry.name}: ${entry.title}`,
-    generated
-      ? `${generated.method} ${generated.path} (${generated.api === "mapi" ? "Management API" : "public API"})`
+    request
+      ? `${request.method} ${request.path} (${request.api === "mapi" ? "Management API" : "public API"})`
       : undefined,
     `Toolset: ${entry.toolset}. Access: ${describeAccess(entry)}. ${callHint}`,
     "",

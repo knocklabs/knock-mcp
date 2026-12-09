@@ -1,0 +1,42 @@
+{
+  "api": "mapi",
+  "name": "get_warehouse",
+  "operationId": "getWarehouse",
+  "method": "GET",
+  "path": "/v1/warehouses/{warehouse_key}",
+  "title": "Get a warehouse",
+  "description": "Retrieve a warehouse by its key.",
+  "tags": [
+    "Warehouses"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "warehouse_key": {
+        "type": "string",
+        "description": "The key of the warehouse to retrieve."
+      },
+      "environment": {
+        "type": "string",
+        "description": "The environment slug. When omitted, the account's default environment is used."
+      }
+    },
+    "required": [
+      "warehouse_key"
+    ]
+  },
+  "args": {
+    "path": [
+      "warehouse_key"
+    ],
+    "query": [
+      "environment"
+    ]
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+  }
+}

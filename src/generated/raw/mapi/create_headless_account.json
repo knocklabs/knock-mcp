@@ -1,0 +1,53 @@
+{
+  "api": "mapi",
+  "name": "create_headless_account",
+  "operationId": "createHeadlessAccount",
+  "method": "POST",
+  "path": "/v1/headless_accounts",
+  "title": "Create a headless account",
+  "description": "Creates an account that has no owner yet, and returns a service token the agent uses to work in it. The account is deleted after 24 hours unless a person claims it. This endpoint needs no authentication and is rate limited. It can require a solved proof-of-work challenge; when it does and none is sent, the 400 response carries a challenge to solve.",
+  "tags": [
+    "Headless accounts"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "proof_of_work": {
+        "description": "A challenge from the challenge endpoint and the nonce that solves it.",
+        "properties": {
+          "challenge": {
+            "description": "The challenge, as issued.",
+            "type": "string"
+          },
+          "nonce": {
+            "description": "The nonce that solves the challenge, at most 64 bytes.",
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "challenge",
+          "nonce"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "args": {
+    "path": [],
+    "query": [],
+    "body": {
+      "mode": "flat",
+      "fields": [
+        "proof_of_work"
+      ]
+    }
+  },
+  "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+  },
+  "excluded": "Headless account provisioning"
+}

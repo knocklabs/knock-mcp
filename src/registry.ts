@@ -10,9 +10,8 @@ import * as Sentry from "@sentry/cloudflare";
 import { z } from "zod";
 
 import { knockAgentTools } from "./agent/knock-agent-tools";
-import { generatedCatalog, handwrittenEntry, type CatalogEntry } from "./catalog";
-import { apiTools } from "./generated/api";
-import { mapiTools } from "./generated/mapi";
+import { builtEntry, handwrittenEntry, type CatalogEntry } from "./catalog";
+import { builtTools } from "./generated/tools";
 import { errorResult, executeGeneratedTool, type ExecutorEnv } from "./http/executor";
 import type { SessionConfig } from "./session-config";
 import { searchDocumentationTool } from "./tools/docs";
@@ -24,9 +23,9 @@ import type { Props } from "./types";
 
 let catalog: CatalogEntry[] | undefined;
 
-/** The generated catalog, merged once per isolate. */
+/** The built tools' catalog entries, once per isolate. */
 export function getGeneratedCatalog(): CatalogEntry[] {
-  catalog ??= generatedCatalog({ mapi: mapiTools, api: apiTools });
+  catalog ??= builtTools.map(builtEntry);
   return catalog;
 }
 
@@ -60,10 +59,9 @@ export interface Selection {
 
 /** Which entries a connection's settings allow. */
 export function selectTools(entries: CatalogEntry[], config: SessionConfig): Selection {
-  const known = new Set(entries.filter((e) => !e.excluded).map((e) => e.name));
+  const known = new Set(entries.map((e) => e.name));
   const unknownTools = [...config.tools, ...config.excludeTools].filter((name) => !known.has(name));
   const available = entries.filter((entry) => {
-    if (entry.excluded) return false;
     const inToolsets = config.toolsets === "all" || config.toolsets.includes(entry.toolset);
     if (!inToolsets && !config.tools.includes(entry.name)) return false;
     if (config.excludeTools.includes(entry.name)) return false;
@@ -111,14 +109,14 @@ export function buildRegistry(input: RegistryInput): Registry {
   if (config.mode === "exec") {
     // Hand-written tools stay listed; the generated ones go through exec.
     const exec = execTools(
-      { available: selection.available.filter((e) => e.generated), call },
+      { available: selection.available.filter((e) => e.request), call },
       config.readonly,
     );
     for (const tool of exec) handlers.set(tool.name, tool);
-    tools = [...exec.map(entryFor), ...selection.available.filter((e) => !e.generated)];
+    tools = [...exec.map(entryFor), ...selection.available.filter((e) => !e.request)];
   } else {
     // get_tool_schema serves the fields that tools/list summarizes.
-    const lookup = schemaLookupTool(selection.available.filter((e) => e.generated));
+    const lookup = schemaLookupTool(selection.available.filter((e) => e.request));
     handlers.set(lookup.name, lookup);
     tools = [...selection.listed, entryFor(lookup)];
   }
@@ -178,8 +176,8 @@ async function callEntry(
     return handwrittenTool.run(parsed.data, ctx);
   }
 
-  const generated = entry.generated;
-  if (!generated) return errorResult(`Tool ${entry.name} has no handler`);
+  const request = entry.request;
+  if (!request) return errorResult(`Tool ${entry.name} has no handler`);
   if (!args || typeof args !== "object" || Array.isArray(args)) {
     return errorResult(`Arguments for ${entry.name} must be a JSON object`);
   }
@@ -191,8 +189,8 @@ async function callEntry(
       .map((error) => `- ${error.instanceLocation}: ${error.error}`);
     return errorResult(`Invalid arguments for ${entry.name}:\n${problems.join("\n")}`);
   }
-  Sentry.setTag("knock.operation_id", generated.operationId);
-  const result = await executeGeneratedTool(generated, args as Record<string, unknown>, {
+  Sentry.setTag("knock.operation_id", request.operationId);
+  const result = await executeGeneratedTool(request, args as Record<string, unknown>, {
     env: deps.env as ExecutorEnv,
     props: deps.props,
     signal: ctx.mcpReq.signal,
@@ -218,11 +216,11 @@ function unavailableMessage(
 ): string {
   if (Object.hasOwn(REMOVED_TOOLS, name))
     return `Tool ${name} no longer exists. ${REMOVED_TOOLS[name]}`;
-  if (!entry || entry.excluded) return `Tool ${name} not found`;
+  if (!entry) return `Tool ${name} not found`;
   if (config.readonly && !entry.annotations.readOnlyHint) {
     return `Tool ${name} changes data, and this connection is read-only.`;
   }
-  if (config.mode === "exec" && entry.generated) {
+  if (config.mode === "exec" && entry.request) {
     return `This connection is in exec mode: run it with exec_${entry.annotations.readOnlyHint ? "read" : "write"} and the command "call ${name} {...}".`;
   }
   if (entry.execOnly) {

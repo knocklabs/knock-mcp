@@ -14,10 +14,11 @@
     "inspector": "mcp-inspector --config mcp-inspector.json",
     "start": "wrangler dev",
     "type-check": "npm run cf-typegen && tsc --noEmit",
-    "test": "vitest run",
+    "test": "npm run generate:check && vitest run",
     "format": "prettier --write \"src/**/*.ts\" \"scripts/**/*.ts\"",
     "generate": "tsx scripts/generate-tools.ts",
-    "generate:check": "tsx scripts/generate-tools.ts --check"
+    "generate:check": "tsx scripts/generate-tools.ts --offline --check",
+    "generate:tools": "tsx scripts/generate-tools.ts --offline"
   },
   "dependencies": {
     "@cfworker/json-schema": "4.1.8",

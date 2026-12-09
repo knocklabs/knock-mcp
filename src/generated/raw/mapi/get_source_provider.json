@@ -1,0 +1,52 @@
+{
+  "api": "mapi",
+  "name": "get_source_provider",
+  "operationId": "getSourceProvider",
+  "method": "GET",
+  "path": "/v1/source_providers/{key}",
+  "title": "Get a source provider",
+  "description": "Returns a source provider template available for creating sources.",
+  "tags": [
+    "Sources"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "key": {
+        "type": "string",
+        "description": "The source provider key to retrieve."
+      },
+      "include": {
+        "items": {
+          "enum": [
+            "branding",
+            "default_action_mappings",
+            "example_payloads",
+            "preprocessing_script",
+            "static_fields"
+          ],
+          "type": "string"
+        },
+        "type": "array",
+        "description": "Associated resources to include in the response. Accepts `branding`, `default_action_mappings`, `example_payloads`, `preprocessing_script`, `static_fields`."
+      }
+    },
+    "required": [
+      "key"
+    ]
+  },
+  "args": {
+    "path": [
+      "key"
+    ],
+    "query": [
+      "include"
+    ]
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+  }
+}

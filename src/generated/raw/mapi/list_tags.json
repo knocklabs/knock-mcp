@@ -1,0 +1,26 @@
+{
+  "api": "mapi",
+  "name": "list_tags",
+  "operationId": "listTags",
+  "method": "GET",
+  "path": "/v1/tags",
+  "title": "List tags",
+  "description": "Returns all tags in the project's catalog, ordered by name. Tags are project-scoped and not tied to an environment.",
+  "tags": [
+    "Tags"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {}
+  },
+  "args": {
+    "path": [],
+    "query": []
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "api": "mapi",
+  "name": "archive_reusable_request",
+  "operationId": "archiveReusableRequest",
+  "method": "DELETE",
+  "path": "/v1/reusable_requests/{reusable_request_key}",
+  "title": "Archive a reusable request",
+  "description": "Archives a reusable request by key across all environments.",
+  "tags": [
+    "Reusable requests"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "environment": {
+        "type": "string",
+        "description": "The environment slug. When omitted, the account's default environment is used."
+      },
+      "reusable_request_key": {
+        "type": "string",
+        "description": "The key of the reusable request to archive."
+      }
+    },
+    "required": [
+      "reusable_request_key"
+    ]
+  },
+  "args": {
+    "path": [
+      "reusable_request_key"
+    ],
+    "query": [
+      "environment"
+    ]
+  },
+  "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+  }
+}

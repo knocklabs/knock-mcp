@@ -1,0 +1,325 @@
+{
+  "api": "mapi",
+  "name": "validate_reusable_request",
+  "operationId": "validateReusableRequest",
+  "method": "PUT",
+  "path": "/v1/reusable_requests/{reusable_request_key}/validate",
+  "title": "Validate a reusable request",
+  "description": "Validates a reusable request payload without persisting it.\n\nValidation uses the environment in the request. Accounts that allow writes in\nevery environment can validate in that environment. When writes are limited\nto development, this endpoint accepts the development environment.",
+  "tags": [
+    "Reusable requests"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "environment": {
+        "type": "string",
+        "description": "The environment slug. When omitted, the account's default environment is used."
+      },
+      "branch": {
+        "type": "string",
+        "description": "The slug of a branch to use. When `environment` is omitted, the branch is resolved from Development after the account default is injected. When `environment` is supplied, it must be `\"development\"`."
+      },
+      "reusable_request_key": {
+        "type": "string",
+        "description": "The key of the reusable request to validate."
+      },
+      "reusable_request": {
+        "$ref": "#/$defs/ReusableRequestRequest"
+      }
+    },
+    "required": [
+      "reusable_request_key"
+    ],
+    "$defs": {
+      "Condition": {
+        "description": "A condition to be evaluated.",
+        "properties": {
+          "argument": {
+            "description": "The argument to be evaluated. Arguments can be either static values or dynamic properties. Static values will always be JSON decoded so will support strings, lists, objects, numbers, and booleans. Dynamic values should be path expressions.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "operator": {
+            "description": "The operator to use in the evaluation of the condition.",
+            "enum": [
+              "equal_to",
+              "not_equal_to",
+              "greater_than",
+              "less_than",
+              "greater_than_or_equal_to",
+              "less_than_or_equal_to",
+              "contains",
+              "not_contains",
+              "contains_all",
+              "not_contains_all",
+              "is_timestamp_before",
+              "is_timestamp_on_or_after",
+              "is_timestamp_between",
+              "is_between",
+              "empty",
+              "not_empty",
+              "exists",
+              "not_exists",
+              "is_timestamp",
+              "is_timestamp_before_now",
+              "is_timestamp_on_or_after_now",
+              "is_audience_member",
+              "is_not_audience_member"
+            ],
+            "type": "string"
+          },
+          "variable": {
+            "description": "The variable to be evaluated. Variables can be either static values or dynamic properties. Static values will always be JSON decoded so will support strings, lists, objects, numbers, and booleans. Dynamic values should be path expressions.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "variable",
+          "operator"
+        ],
+        "type": "object"
+      },
+      "ConditionGroup": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ConditionGroupAllMatch"
+          },
+          {
+            "$ref": "#/$defs/ConditionGroupAnyMatch"
+          }
+        ],
+        "description": "A group of conditions to be evaluated.",
+        "type": "object"
+      },
+      "ConditionGroupAllMatch": {
+        "description": "A group of conditions that must all be met.",
+        "properties": {
+          "all": {
+            "description": "A list of conditions.",
+            "items": {
+              "$ref": "#/$defs/Condition"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ConditionGroupAnyMatch": {
+        "description": "A group of conditions that any must be met. Can contain nested alls.",
+        "properties": {
+          "any": {
+            "description": "An array of conditions or nested condition groups to evaluate.",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Condition"
+                },
+                {
+                  "$ref": "#/$defs/ConditionGroupAllMatch"
+                }
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "ReusableRequestRequest": {
+        "description": "A reusable request object with attributes to update or create a reusable request.",
+        "properties": {
+          "conditions": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ConditionGroup"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Conditions that must be met before the request runs.",
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "description": {
+            "description": "An internal note about the reusable request.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "A name for the reusable request.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "settings": {
+            "$ref": "#/$defs/ReusableRequestSettings"
+          },
+          "type": {
+            "description": "The reusable request type. Only http_fetch is supported.",
+            "enum": [
+              "http_fetch"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "settings"
+        ],
+        "type": "object"
+      },
+      "ReusableRequestSettings": {
+        "description": "The HTTP request a reusable request runs.",
+        "properties": {
+          "body": {
+            "description": "The body of the request. Only used for POST or PUT requests.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data_input_schema": {
+            "additionalProperties": true,
+            "description": "A JSON schema for inputs the request accepts.",
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "data_input_values_str": {
+            "description": "A JSON string of input values for the request.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "headers": {
+            "description": "The headers of the request. Can be a template string or a list of key-value pairs.",
+            "oneOf": [
+              {
+                "description": "A template string that should resolve to a JSON object representing the headers.",
+                "type": "string"
+              },
+              {
+                "description": "A list of key-value pairs for the request headers. Each object should contain key and value fields with string values.",
+                "items": {
+                  "properties": {
+                    "key": {
+                      "description": "The key of the header.",
+                      "type": "string"
+                    },
+                    "value": {
+                      "description": "The value of the header.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            ],
+            "type": "object"
+          },
+          "method": {
+            "description": "The HTTP method of the request.",
+            "enum": [
+              "get",
+              "post",
+              "put",
+              "delete",
+              "patch"
+            ],
+            "type": "string"
+          },
+          "query_params": {
+            "description": "The query params of the request. Can be a template string or a list of key-value pairs.",
+            "oneOf": [
+              {
+                "description": "A template string that should resolve to a JSON object representing the query params.",
+                "type": "string"
+              },
+              {
+                "description": "A list of key-value pairs for the request query params. Each object should contain key and value fields with string values.",
+                "items": {
+                  "properties": {
+                    "key": {
+                      "description": "The key of the query param.",
+                      "type": "string"
+                    },
+                    "value": {
+                      "description": "The value of the query param.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            ],
+            "type": "object"
+          },
+          "response_path": {
+            "description": "A JSON path into the response that is merged into the workflow data.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "signing_key": {
+            "description": "The signing key used to sign the request.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "description": "The URL of the request.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "args": {
+    "path": [
+      "reusable_request_key"
+    ],
+    "query": [
+      "environment",
+      "branch"
+    ],
+    "body": {
+      "mode": "flat",
+      "fields": [
+        "reusable_request"
+      ]
+    }
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+  }
+}

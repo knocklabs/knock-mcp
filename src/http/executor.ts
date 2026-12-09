@@ -7,7 +7,7 @@ import {
   type KnockApiUrlEnv,
 } from "../knock-control-url";
 import { resolveKnockAccessToken } from "../session-auth";
-import type { GeneratedTool } from "../tool-types";
+import type { ToolRequest } from "../tool-types";
 import type { Props } from "../types";
 import { forgetPublicApiKey, getPublicApiKey, type ApiKeyEnv } from "./api-keys";
 import { truncateResponse } from "./truncate";
@@ -25,7 +25,7 @@ export class ToolArgumentError extends Error {
 }
 
 /** Fills the path template, encoding each segment. */
-export function buildPath(tool: GeneratedTool, args: Record<string, unknown>): string {
+export function buildPath(tool: ToolRequest, args: Record<string, unknown>): string {
   return tool.path.replace(/\{(\w+)\}/g, (_, name: string) => {
     const value = args[name];
     if (value === undefined || value === null || value === "") {
@@ -57,7 +57,7 @@ export function appendQuery(params: URLSearchParams, key: string, value: unknown
   params.append(key, String(value));
 }
 
-export function buildBody(tool: GeneratedTool, args: Record<string, unknown>): unknown {
+export function buildBody(tool: ToolRequest, args: Record<string, unknown>): unknown {
   const body = tool.args.body;
   if (!body) return undefined;
   if (body.mode === "nested") return args.body;
@@ -83,7 +83,7 @@ async function readBody(response: Response): Promise<unknown> {
  * the full input schema already, and the API validates the request again.
  */
 export async function executeGeneratedTool(
-  tool: GeneratedTool,
+  tool: ToolRequest,
   args: Record<string, unknown>,
   input: { env: ExecutorEnv; props: Props; signal?: AbortSignal },
 ): Promise<CallToolResult> {

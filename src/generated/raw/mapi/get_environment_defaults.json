@@ -1,0 +1,36 @@
+{
+  "api": "mapi",
+  "name": "get_environment_defaults",
+  "operationId": "getEnvironmentDefaults",
+  "method": "GET",
+  "path": "/v1/environments/{environment_slug}/defaults",
+  "title": "Get environment defaults",
+  "description": "Returns the default settings for an environment. When no defaults have been set, `preference_set` and both timestamps are `null`.",
+  "tags": [
+    "Environments"
+  ],
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "environment_slug": {
+        "type": "string",
+        "description": "The slug of the environment to read or update the defaults for."
+      }
+    },
+    "required": [
+      "environment_slug"
+    ]
+  },
+  "args": {
+    "path": [
+      "environment_slug"
+    ],
+    "query": []
+  },
+  "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+  }
+}
