@@ -44,17 +44,17 @@ On first connection, your browser will open so you can sign in to Knock and appr
 
 The server exposes one tool per [Management API](https://docs.knock.app/mapi-reference) and [public API](https://docs.knock.app/api-reference) operation, generated from the OpenAPI specs, plus the Knock agent (`start_knock_agent`, `get_knock_agent`, `stop_knock_agent`) and `search_documentation`. Every tool carries `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`, so clients can ask before calling one that changes data. [docs/tools-mapi.md](docs/tools-mapi.md) and [docs/tools-api.md](docs/tools-api.md) list them all.
 
-Listing every tool would cost a client well over 100K tokens of context, so the MCP URL chooses which ones a connection sees:
+Every tool is listed by default. Clients that call tools from code (code mode) search the list rather than load it into context, and for clients that do load it, large inputs are summarized: a field such as a workflow's `steps`, a template or inline recipients is listed as a typed placeholder whose description says to call `get_tool_schema`. That tool returns the full schema of a tool, a field or a definition, a piece at a time, and `tools/call` still validates arguments against the full schema. Every tool together costs about 70K tokens. The MCP URL can narrow what a connection sees:
 
 ```
-https://mcp.knock.app/mcp                                          # default toolsets
+https://mcp.knock.app/mcp                                          # every tool
 https://mcp.knock.app/mcp?toolsets=workflows,commits&readonly=true
-https://mcp.knock.app/mcp?toolsets=all&mode=exec                   # everything, through exec
+https://mcp.knock.app/mcp?mode=exec                                # every tool, through exec
 ```
 
 | Parameter | Values | Default |
 |---|---|---|
-| `toolsets` | Toolset keys, comma-separated, or `all` | `workflows,commits,messages,agent,docs` |
+| `toolsets` | Toolset keys, comma-separated, or `all` | `all` |
 | `tools` | Tool names, added on top of `toolsets` | None |
 | `exclude_tools` | Tool names, removed last | None |
 | `readonly` | `true` or `false`: only tools that change nothing | `false` |
@@ -62,7 +62,7 @@ https://mcp.knock.app/mcp?toolsets=all&mode=exec                   # everything,
 
 Each parameter also works as a header (`X-Knock-Toolsets`, `X-Knock-Tools`, `X-Knock-Exclude-Tools`, `X-Knock-Readonly`, `X-Knock-Mode`); the query string wins when both are set. Unknown toolsets and tool names are ignored and listed in the server instructions. Changing them means editing the connector URL and reconnecting.
 
-Toolsets: Management API `workflows`, `goals`, `reusable_requests`, `broadcasts`, `audiences`, `guides`, `templates`, `commits`, `channels`, `data_sources`, `preference_settings`, `account`; public API `users`, `objects`, `tenants`, `messages`, `workflow_runs`, `schedules`, `preferences`, `channel_data`, `user_guides`, `bulk_operations` (and `audiences`); hand-written `agent` and `docs`.
+Toolsets: Management API `workflows`, `goals`, `reusable_requests`, `broadcasts`, `audiences`, `guides`, `templates`, `commits`, `channels`, `data_sources`, `preference_settings`, `account`; public API `users`, `objects`, `tenants`, `messages`, `workflow_runs`, `schedules`, `preferences`, `channel_data`, `user_guides`, `bulk_operations` (and `audiences`); hand-written `agent` and `docs`. `get_tool_schema` is listed in tools mode whatever the toolsets.
 
 The URL narrows what an agent sees; it never widens what the user can do. Knock still enforces the user's role on every call, and a client the user granted read-only access on the consent screen stays read-only whatever its URL says.
 
@@ -93,7 +93,7 @@ This is token passthrough: the same Management API token authenticates the MCP s
 }
 ```
 
-Service-token sessions skip the consent screen and choose tools from the URL like any other connection: the default toolsets unless the URL says otherwise. `?toolsets=all&mode=exec` is the closest match to every tool being on. Least privilege comes from the token's Management API scopes.
+Service-token sessions skip the consent screen and choose tools from the URL like any other connection: every tool unless the URL says otherwise. Least privilege comes from the token's Management API scopes.
 
 ## Self-Hosting & Local Development
 
@@ -275,24 +275,25 @@ The worker is deployed on Cloudflare Workers and serves MCP 2026-07-28 and the 2
 
 ### Generated tools
 
-Tool definitions are generated from committed OpenAPI snapshots, so a spec change shows up as a reviewable diff:
+Tool definitions are generated from the OpenAPI specs, fetched on demand. The specs aren't committed: the generated tools are, so a spec change shows up as a reviewable diff to them.
 
 ```bash
-npm run generate                 # regenerate src/generated and docs/tools-*.md from openapi/
-npm run generate -- --refresh    # fetch the live specs into openapi/ first
-npm run generate:check           # fail if anything generated is out of date (npm test runs it)
+npm run generate                 # fetch the specs, regenerate src/generated and docs/tools-*.md
+npm run generate:check           # fail if anything generated is out of date
 ```
+
+The specs come from `control.knock.app/v1/openapi` and `api.knock.app/v1/openapi`. Set `KNOCK_MAPI_OPENAPI_URL` or `KNOCK_API_OPENAPI_URL` to generate from another copy, as a URL or a local path, in JSON or YAML (for example the specs in the docs repo, `https://raw.githubusercontent.com/knocklabs/docs/main/data/specs/mapi/openapi.yml`).
 
 | Path | What it holds |
 |---|---|
-| `openapi/mapi.json`, `openapi/api.json` | Spec snapshots from `control.knock.app/v1/openapi` and `api.knock.app/v1/openapi` |
 | `scripts/generate-tools.ts`, `scripts/generator/` | The generator: names, slimmed JSON Schema, argument maps, rule-derived hints |
 | `src/generated/` | One data-only definition per operation. Don't edit by hand |
-| `src/overrides/` | Per-tool names, descriptions, hints, toolsets, exclusions and schema trims, and the tag-to-toolset map |
+| `src/overrides/` | Per-tool names, descriptions, hints, toolsets and exclusions, and the tag-to-toolset map |
 | `src/catalog.ts`, `src/registry.ts` | Merge overrides into the generated tools and serve `tools/list` and `tools/call` |
+| `src/schema-compact.ts`, `src/tools/schema-lookup.ts` | Summarize large fields for `tools/list`, and serve them in full through `get_tool_schema` |
 | `src/http/` | The executor, public API key exchange and response truncation |
 
-A write tool is listed only once its entry in `src/overrides/` sets `annotations`: that entry is the review of its hints, so a new write endpoint can't ship with hints nobody checked. A tool whose input schema reaches 16,384 characters, the size Claude web and desktop silently drop, is served through exec mode only.
+A write tool is listed only once its entry in `src/overrides/` sets `annotations`: that entry is the review of its hints, so a new write endpoint can't ship with hints nobody checked. A schema over 3,000 characters has each field over 800 characters summarized. A tool whose listed schema still reaches 16,384 characters, the size Claude web and desktop silently drop, would be served through exec mode only; none does today, and a test keeps every listed schema under 6,000.
 
 ## License
 

@@ -101,7 +101,7 @@ describe.each([
   ["2025", "2025-11-25"],
   ["2026", "2026-07-28"],
 ] as const)("%s clients", (era, version) => {
-  it("negotiate their protocol and list the same tools", async () => {
+  it("negotiate their protocol and list every tool by default", async () => {
     const client = await connect(era);
     expect(client.getNegotiatedProtocolVersion()).toBe(version);
     const names = (await client.listTools()).tools.map((t) => t.name);
@@ -111,11 +111,49 @@ describe.each([
         "upsert_workflow",
         "commit_all_changes",
         "list_messages",
+        "trigger_workflow",
+        "identify_user",
         "start_knock_agent",
         "search_documentation",
+        "get_tool_schema",
       ]),
     );
-    expect(names).not.toContain("trigger_workflow");
+  });
+
+  it("see large fields summarized, and fetch them with get_tool_schema", async () => {
+    const client = await connect(era);
+    const { tools } = await client.listTools();
+    const upsert = tools.find((t) => t.name === "upsert_workflow")!;
+    expect(JSON.stringify(upsert.inputSchema).length).toBeLessThan(6_000);
+    expect(JSON.stringify(upsert.inputSchema)).toContain("get_tool_schema");
+
+    const steps = await client.callTool({
+      name: "get_tool_schema",
+      arguments: { tool: "upsert_workflow", field: "workflow.steps" },
+    });
+    expect(steps.isError).toBeFalsy();
+    expect(text(steps)).toContain("WorkflowEmailStep");
+
+    const email = await client.callTool({
+      name: "get_tool_schema",
+      arguments: { tool: "upsert_workflow", definition: "WorkflowEmailStep" },
+    });
+    expect(email.isError).toBeFalsy();
+    expect(text(email)).toContain('"template"');
+  });
+
+  it("are told the full schema's errors when a summarized field is wrong", async () => {
+    const client = await connect(era);
+    const result = await client.callTool({
+      name: "upsert_workflow",
+      arguments: {
+        workflow_key: "welcome",
+        workflow: { name: "Welcome", steps: [{ type: "nope" }] },
+      },
+    });
+    expect(result.isError).toBe(true);
+    expect(text(result)).toContain("Invalid arguments for upsert_workflow");
+    expect(upstream).toHaveLength(0);
   });
 
   it("get the tools their URL selects, as JSON Schema with hints", async () => {

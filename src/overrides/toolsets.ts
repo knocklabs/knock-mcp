@@ -42,13 +42,6 @@ export const TOOLSETS: Record<string, ToolsetInfo> = {
 };
 
 /**
- * Toolsets a connection gets when its URL names none: everything needed to
- * build and ship notifications, plus debugging sent messages. Kept under the
- * default session's token budget (see src/catalog.test.ts).
- */
-export const DEFAULT_TOOLSETS = ["workflows", "commits", "messages", "agent", "docs"];
-
-/**
  * Tags that win over an operation's first tag, because the specs list them
  * second on operations they describe best (preference operations are tagged
  * Users or Objects first).

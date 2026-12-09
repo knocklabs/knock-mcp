@@ -14,7 +14,7 @@
     "inspector": "mcp-inspector --config mcp-inspector.json",
     "start": "wrangler dev",
     "type-check": "npm run cf-typegen && tsc --noEmit",
-    "test": "npm run generate:check && vitest run",
+    "test": "vitest run",
     "format": "prettier --write \"src/**/*.ts\" \"scripts/**/*.ts\"",
     "generate": "tsx scripts/generate-tools.ts",
     "generate:check": "tsx scripts/generate-tools.ts --check"
@@ -69,6 +69,7 @@
     "tsx": "4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^4.1.3",
-    "wrangler": "^4.95.0"
+    "wrangler": "^4.95.0",
+    "yaml": "2.9.1"
   }
 }

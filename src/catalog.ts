@@ -8,6 +8,7 @@ import { apiOverrides } from "./overrides/api";
 import type { ToolOverride } from "./overrides/helpers";
 import { mapiOverrides } from "./overrides/mapi";
 import { TOOLSETS, toolsetForTags } from "./overrides/toolsets";
+import { compactSchema } from "./schema-compact";
 import type { GeneratedTool, JSONSchema, KnockApi, ToolAnnotations } from "./tool-types";
 
 /**
@@ -22,10 +23,17 @@ export interface CatalogEntry {
   title: string;
   description: string;
   toolset: string;
+  /** The full input schema: what tools/call validates and get_tool_schema serves. */
   inputSchema: JSONSchema;
+  /** What tools/list serves: the input schema with large fields summarized. */
+  listedSchema: JSONSchema;
+  /** Dotted paths of the fields summarized in listedSchema. */
+  summarizedFields: string[];
   annotations: ToolAnnotations;
-  /** Characters in the serialized input schema. */
+  /** Characters in the serialized listed schema. */
   schemaChars: number;
+  /** Characters in the serialized full input schema. */
+  fullSchemaChars: number;
   /** Approximate tokens the tool's definition costs in tools/list. */
   tokens: number;
   /** Too large for tools mode; exec mode still serves it. */
@@ -41,23 +49,36 @@ export const OVERRIDES: Record<KnockApi, Record<string, ToolOverride>> = {
   api: apiOverrides,
 };
 
-export function estimateTokens(entry: Pick<CatalogEntry, "name" | "description" | "inputSchema">) {
+export function estimateTokens(entry: Pick<CatalogEntry, "name" | "description" | "listedSchema">) {
   const definition = {
     name: entry.name,
     description: entry.description,
-    inputSchema: entry.inputSchema,
+    inputSchema: entry.listedSchema,
   };
   return Math.ceil(JSON.stringify(definition).length / 4);
 }
 
-function sized<T extends Omit<CatalogEntry, "schemaChars" | "tokens" | "execOnly">>(
-  entry: T,
-): T & Pick<CatalogEntry, "schemaChars" | "tokens" | "execOnly"> {
-  const schemaChars = JSON.stringify(entry.inputSchema).length;
+type Derived =
+  | "listedSchema"
+  | "summarizedFields"
+  | "schemaChars"
+  | "fullSchemaChars"
+  | "tokens"
+  | "execOnly";
+
+/** Adds the listed schema and the sizes. Generated tools get large fields summarized. */
+function sized<T extends Omit<CatalogEntry, Derived>>(entry: T): T & Pick<CatalogEntry, Derived> {
+  const { schema: listedSchema, summarized } = entry.generated
+    ? compactSchema(entry.name, entry.inputSchema)
+    : { schema: entry.inputSchema, summarized: [] };
+  const schemaChars = JSON.stringify(listedSchema).length;
   return {
     ...entry,
+    listedSchema,
+    summarizedFields: summarized,
     schemaChars,
-    tokens: estimateTokens(entry),
+    fullSchemaChars: JSON.stringify(entry.inputSchema).length,
+    tokens: estimateTokens({ ...entry, listedSchema }),
     execOnly: schemaChars >= MAX_SCHEMA_CHARS,
   };
 }
@@ -89,7 +110,7 @@ export function mergeTool(tool: GeneratedTool, override: ToolOverride | undefine
 
 /** A hand-written tool's catalog entry. */
 export function handwrittenEntry(
-  entry: Omit<CatalogEntry, "schemaChars" | "tokens" | "execOnly" | "generated" | "excluded">,
+  entry: Omit<CatalogEntry, Derived | "generated" | "excluded">,
 ): CatalogEntry {
   return sized(entry);
 }

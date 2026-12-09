@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_TOOLSETS } from "./overrides/toolsets";
 import { resolveSessionConfig } from "./session-config";
 
 const resolve = (query: string, headers: Record<string, string> = {}, readOnlyGrant = false) =>
@@ -9,9 +8,9 @@ const resolve = (query: string, headers: Record<string, string> = {}, readOnlyGr
   });
 
 describe("resolveSessionConfig", () => {
-  it("gives a bare URL the default toolsets in tools mode, with writes", () => {
+  it("gives a bare URL every toolset in tools mode, with writes", () => {
     expect(resolve("")).toEqual({
-      toolsets: DEFAULT_TOOLSETS,
+      toolsets: "all",
       tools: [],
       excludeTools: [],
       readonly: false,
@@ -52,8 +51,8 @@ describe("resolveSessionConfig", () => {
       unknownToolsets: ["nope"],
     });
     const allUnknown = resolve("?toolsets=nope");
-    expect(allUnknown.toolsets).toEqual(DEFAULT_TOOLSETS);
-    expect(allUnknown.notes[0]).toContain("default toolsets");
+    expect(allUnknown.toolsets).toBe("all");
+    expect(allUnknown.notes[0]).toContain("every toolset");
   });
 
   it("keeps a read-only grant read-only whatever the URL says", () => {
@@ -78,6 +77,6 @@ describe("resolveSessionConfig", () => {
 
   it("prefers v2 parameters over v1 groups, and ignores unknown groups", () => {
     expect(resolve("?groups=debug&toolsets=users").toolsets).toEqual(["users"]);
-    expect(resolve("?groups=nope").toolsets).toEqual(DEFAULT_TOOLSETS);
+    expect(resolve("?groups=nope").toolsets).toBe("all");
   });
 });

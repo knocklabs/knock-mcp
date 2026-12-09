@@ -4,7 +4,7 @@
  * classification is reviewed in the PR that introduces or changes it.
  */
 import { MAX_SCHEMA_CHARS, generatedCatalog, type CatalogEntry } from "../../src/catalog";
-import { DEFAULT_TOOLSETS, TOOLSETS } from "../../src/overrides/toolsets";
+import { TOOLSETS } from "../../src/overrides/toolsets";
 import type { GeneratedTool, KnockApi } from "../../src/tool-types";
 
 const TITLES: Record<KnockApi, string> = {
@@ -32,7 +32,7 @@ function renderApi(api: KnockApi, entries: CatalogEntry[]): string {
     "",
     `# ${TITLES[api]}`,
     "",
-    `${listed.length} of ${ours.length} operations are available as tools. Tokens are an estimate (characters / 4) of what each tool's definition costs in \`tools/list\`. Default toolsets: ${DEFAULT_TOOLSETS.map((t) => `\`${t}\``).join(", ")}.`,
+    `${listed.length} of ${ours.length} operations are available as tools. Tokens are an estimate (characters / 4) of what each tool's definition costs in \`tools/list\`, after large fields are summarized; Summarized lists those fields, which get_tool_schema serves in full.`,
     "",
     "| Toolset | Tools | Read-only | Tokens |",
     "| --- | ---: | ---: | ---: |",
@@ -42,12 +42,12 @@ function renderApi(api: KnockApi, entries: CatalogEntry[]): string {
       return `| \`${toolset}\` (${cell(TOOLSETS[toolset]?.description ?? "")}) | ${inSet.length} | ${inSet.filter((e) => e.annotations.readOnlyHint).length} | ${tokens.toLocaleString("en-US")} |`;
     }),
     "",
-    "| Tool | Route | Toolset | Read-only | Destructive | Idempotent | Tokens | Status |",
-    "| --- | --- | --- | --- | --- | --- | ---: | --- |",
+    "| Tool | Route | Toolset | Read-only | Destructive | Idempotent | Tokens | Summarized | Status |",
+    "| --- | --- | --- | --- | --- | --- | ---: | --- | --- |",
     ...ours.map((e) => {
       const g = e.generated!;
       const renamed = e.name !== g.name ? ` (generated as \`${g.name}\`)` : "";
-      return `| \`${e.name}\`${renamed} | \`${g.method} ${g.path}\` | ${e.toolset} | ${yes(e.annotations.readOnlyHint)} | ${yes(e.annotations.destructiveHint)} | ${yes(e.annotations.idempotentHint)} | ${e.tokens.toLocaleString("en-US")} | ${cell(status(e))} |`;
+      return `| \`${e.name}\`${renamed} | \`${g.method} ${g.path}\` | ${e.toolset} | ${yes(e.annotations.readOnlyHint)} | ${yes(e.annotations.destructiveHint)} | ${yes(e.annotations.idempotentHint)} | ${e.tokens.toLocaleString("en-US")} | ${e.summarizedFields.map((f) => `\`${f}\``).join(", ")} | ${cell(status(e))} |`;
     }),
     "",
   ];

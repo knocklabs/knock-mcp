@@ -79,8 +79,8 @@ async function readBody(response: Response): Promise<unknown> {
 
 /**
  * Runs a generated tool: one HTTP request to the Management API or the
- * public API, with the session's credentials. The API validates the request,
- * so a field an override loosened fails with the API's own error.
+ * public API, with the session's credentials. Arguments were validated against
+ * the full input schema already, and the API validates the request again.
  */
 export async function executeGeneratedTool(
   tool: GeneratedTool,

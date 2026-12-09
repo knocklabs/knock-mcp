@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { handwrittenEntry, type CatalogEntry } from "../catalog";
-import { MAX_INFO_CHARS, execTools, fieldSchema } from "./exec";
+import { execTools } from "./exec";
+import { MAX_LOOKUP_CHARS, fieldSchema } from "./schema-lookup";
 
 const ro = {
   readOnlyHint: true,
@@ -34,7 +35,7 @@ const big: CatalogEntry = handwrittenEntry({
         type: "object",
         properties: {
           steps: { type: "array", items: { $ref: "#/$defs/Step" } },
-          padding: { description: "x".repeat(MAX_INFO_CHARS) },
+          padding: { description: "x".repeat(MAX_LOOKUP_CHARS) },
         },
       },
       Step: {
@@ -92,14 +93,27 @@ describe("exec tools", () => {
     expect(text).not.toContain("upsert_workflow");
   });
 
-  it("returns a small schema whole and summarises a large one", async () => {
+  it("returns a small schema whole and points to fields of a large one", async () => {
     expect((await run("exec_read", "info list_workflows")).text).toContain(
       '"limit":{"type":"integer"}',
     );
     const { text } = await run("exec_read", "info upsert_workflow");
-    expect(text).toContain("too large to show whole");
-    expect(text).toContain("- workflow_key (required): string. The key.");
-    expect(text).toContain('Run "schema upsert_workflow workflow" before guessing its shape.');
+    expect(text).toContain("The full input schema is");
+    expect(text).toContain("Input schema (summarized):");
+  });
+
+  it("serves a field whole when it fits, and lists its definitions when it doesn't", async () => {
+    const steps = await run("exec_read", "schema upsert_workflow workflow.steps");
+    expect(JSON.parse(steps.text)).toEqual(fieldSchema(big.inputSchema, "workflow.steps"));
+
+    const workflow = await run("exec_read", "schema upsert_workflow workflow");
+    expect(workflow.text).toContain("are left out");
+    expect(workflow.text).toContain("- Step (");
+    expect(workflow.text).toContain('"schema upsert_workflow #Step"');
+
+    const step = await run("exec_read", "schema upsert_workflow #Step");
+    expect(JSON.parse(step.text).$defs).toHaveProperty("Channel");
+    expect((await run("exec_read", "schema upsert_workflow #Nope")).result.isError).toBe(true);
   });
 
   it("calls tools, keeping exec_read to read-only ones", async () => {

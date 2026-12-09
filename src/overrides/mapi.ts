@@ -5,20 +5,7 @@
  * that entry is the review of its hints. Read tools need an entry only to
  * change something.
  */
-import { ACTION, CREATE, DELETE, READ, STATE, UPSERT, loosen, type ToolOverride } from "./helpers";
-
-const STEPS_HINT =
-  "Each step is an object with a `type` (channel, delay, batch, branch, fetch, throttle, trigger_workflow, wait_for_event, ai_agent and so on) and a `ref`; channel steps carry `channel_key` and `template`. See https://docs.knock.app/mapi-reference/workflows/schemas/workflow_step, or ask start_knock_agent to author steps for you. validate_workflow checks a definition without saving it.";
-
-const BROADCAST_STEPS_HINT = STEPS_HINT.replace("validate_workflow", "validate_broadcast");
-
-const TEMPLATE_HINT =
-  "The template for the channel type, such as an email template with `subject` and `html_body` or `visual_blocks`. See https://docs.knock.app/mapi-reference/templates.";
-
-const loosenWorkflowSteps = (s: Parameters<typeof loosen>[0]) =>
-  loosen(s, "/$defs/WorkflowRequest/properties/steps/items", STEPS_HINT);
-const loosenBroadcastSteps = (s: Parameters<typeof loosen>[0]) =>
-  loosen(s, "/$defs/BroadcastRequest/properties/steps/items", BROADCAST_STEPS_HINT);
+import { ACTION, CREATE, DELETE, READ, STATE, UPSERT, type ToolOverride } from "./helpers";
 
 export const mapiOverrides: Record<string, ToolOverride> = {
   // Workflows
@@ -26,9 +13,7 @@ export const mapiOverrides: Record<string, ToolOverride> = {
     annotations: UPSERT,
     description:
       "Create or update a workflow. For multi-step edits, prefer start_knock_agent. Call validate_workflow first to check a definition without saving it.",
-    inputSchema: loosenWorkflowSteps,
   },
-  validate_workflow: { inputSchema: loosenWorkflowSteps },
   archive_workflow: { annotations: DELETE },
   unarchive_workflow: { annotations: STATE },
   activate_workflow: { annotations: UPSERT },
@@ -54,9 +39,7 @@ export const mapiOverrides: Record<string, ToolOverride> = {
     annotations: UPSERT,
     description:
       "Create or update a broadcast. Call validate_broadcast first to check a definition without saving it. Saving never sends; use send_broadcast for that.",
-    inputSchema: loosenBroadcastSteps,
   },
-  validate_broadcast: { inputSchema: loosenBroadcastSteps },
   archive_broadcast: { annotations: DELETE },
   unarchive_broadcast: { annotations: STATE },
   cancel_broadcast: { annotations: ACTION },
@@ -78,9 +61,6 @@ export const mapiOverrides: Record<string, ToolOverride> = {
   upsert_message_type: { annotations: UPSERT },
 
   // Templates
-  preview_template: {
-    inputSchema: (s) => loosen(s, "/properties/template", TEMPLATE_HINT),
-  },
   upsert_partial: { annotations: UPSERT },
   archive_partial: { annotations: DELETE },
   unarchive_partial: { annotations: STATE },

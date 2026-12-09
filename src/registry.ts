@@ -17,6 +17,7 @@ import { errorResult, executeGeneratedTool, type ExecutorEnv } from "./http/exec
 import type { SessionConfig } from "./session-config";
 import { searchDocumentationTool } from "./tools/docs";
 import { execTools } from "./tools/exec";
+import { schemaLookupTool } from "./tools/schema-lookup";
 import type { HandwrittenTool } from "./tools/types";
 import type { JSONSchema } from "./tool-types";
 import type { Props } from "./types";
@@ -116,7 +117,10 @@ export function buildRegistry(input: RegistryInput): Registry {
     for (const tool of exec) handlers.set(tool.name, tool);
     tools = [...exec.map(entryFor), ...selection.available.filter((e) => !e.generated)];
   } else {
-    tools = selection.listed;
+    // get_tool_schema serves the fields that tools/list summarizes.
+    const lookup = schemaLookupTool(selection.available.filter((e) => e.generated));
+    handlers.set(lookup.name, lookup);
+    tools = [...selection.listed, entryFor(lookup)];
   }
 
   const listedByName = new Map(tools.map((entry) => [entry.name, entry]));
@@ -128,7 +132,7 @@ export function buildRegistry(input: RegistryInput): Registry {
         name: entry.name,
         title: entry.title,
         description: entry.description,
-        inputSchema: entry.inputSchema as { type: "object"; [key: string]: unknown },
+        inputSchema: entry.listedSchema as { type: "object"; [key: string]: unknown },
         // Claude Connectors Directory checks annotations.title, not only the top-level title.
         annotations: { title: entry.title, ...entry.annotations },
       })),
@@ -227,7 +231,8 @@ function unavailableMessage(
   return `Tool ${name} isn't enabled on this connection. Add toolsets=${entry.toolset} (or tools=${name}) to the MCP URL and reconnect.`;
 }
 
-const TOOLS_MODE_WARNING_TOKENS = 60_000;
+/** Above this, the instructions suggest exec mode. Every tool together is about 70K. */
+const TOOLS_MODE_WARNING_TOKENS = 100_000;
 
 function buildInstructions(
   config: SessionConfig,
@@ -244,6 +249,9 @@ function buildInstructions(
       'This connection uses exec mode: run exec_read with "search <words>" to find a tool, "info <tool>" for its arguments, then "call <tool> <json>". Use exec_write for tools that change data.',
     );
   } else {
+    lines.push(
+      "Large inputs, such as a workflow's steps, a template or inline recipients, are summarized in the tool list. Their descriptions say to call get_tool_schema: fetch the full schema before building those values, rather than guessing their shape.",
+    );
     const tokens = tools.reduce((sum, e) => sum + e.tokens, 0);
     if (tokens > TOOLS_MODE_WARNING_TOKENS) {
       lines.push(

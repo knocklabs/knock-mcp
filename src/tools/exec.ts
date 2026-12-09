@@ -2,12 +2,15 @@ import type { CallToolResult, ServerContext } from "@modelcontextprotocol/server
 import { z } from "zod";
 
 import type { CatalogEntry } from "../catalog";
-import { pruneDefs } from "../overrides/helpers";
-import type { JSONSchema } from "../tool-types";
+import {
+  describeAccess,
+  describeDefinition,
+  describeField,
+  describeTool,
+  type LookupSyntax,
+} from "./schema-lookup";
 import { handwritten, type HandwrittenTool } from "./types";
 
-/** `info` returns a whole input schema up to this size, and a summary above it. */
-export const MAX_INFO_CHARS = 48_000;
 const SEARCH_LIMIT = 15;
 
 export interface ExecDeps {
@@ -20,13 +23,6 @@ const text = (body: string, isError = false): CallToolResult => ({
   content: [{ type: "text", text: body }],
   ...(isError ? { isError: true } : {}),
 });
-
-const describeAccess = (entry: CatalogEntry) =>
-  entry.annotations.readOnlyHint
-    ? "read-only"
-    : entry.annotations.destructiveHint
-      ? "write, destructive"
-      : "write";
 
 function search(deps: ExecDeps, query: string): CallToolResult {
   const terms = query
@@ -65,83 +61,16 @@ function find(deps: ExecDeps, name: string | undefined): CatalogEntry | string {
   );
 }
 
-function typeOf(schema: JSONSchema, defs: Record<string, JSONSchema>): string {
-  const ref = schema.$ref;
-  if (typeof ref === "string") return ref.replace("#/$defs/", "");
-  if (schema.type)
-    return Array.isArray(schema.type) ? schema.type.join(" | ") : String(schema.type);
-  const union = (schema.anyOf ?? schema.oneOf) as JSONSchema[] | undefined;
-  if (union) return union.map((s) => typeOf(s, defs)).join(" | ");
-  return "any";
-}
-
-function isComplex(schema: JSONSchema): boolean {
-  return Boolean(schema.$ref || schema.anyOf || schema.oneOf || schema.properties || schema.items);
-}
+const EXEC_SYNTAX: LookupSyntax = {
+  field: (tool, path) => `"schema ${tool} ${path}"`,
+  definition: (tool, name) => `"schema ${tool} #${name}"`,
+};
 
 function info(deps: ExecDeps, name: string | undefined): CallToolResult {
   const entry = find(deps, name);
   if (typeof entry === "string") return text(entry, true);
-  const generated = entry.generated;
-  const header = [
-    `${entry.name}: ${entry.title}`,
-    generated
-      ? `${generated.method} ${generated.path} (${generated.api === "mapi" ? "Management API" : "public API"})`
-      : undefined,
-    `Toolset: ${entry.toolset}. Access: ${describeAccess(entry)}. Call it with ${entry.annotations.readOnlyHint ? "exec_read or exec_write" : "exec_write"}.`,
-    "",
-    entry.description,
-  ].filter((line) => line !== undefined);
-
-  const schema = JSON.stringify(entry.inputSchema);
-  if (schema.length <= MAX_INFO_CHARS) {
-    return text(`${header.join("\n")}\n\nInput schema:\n${schema}`);
-  }
-  const defs = (entry.inputSchema.$defs ?? {}) as Record<string, JSONSchema>;
-  const required = new Set((entry.inputSchema.required as string[] | undefined) ?? []);
-  const fields = Object.entries(
-    (entry.inputSchema.properties ?? {}) as Record<string, JSONSchema>,
-  ).map(
-    ([field, child]) =>
-      `- ${field}${required.has(field) ? " (required)" : ""}: ${typeOf(child, defs)}${
-        child.description ? `. ${String(child.description).split("\n")[0]}` : ""
-      }${isComplex(child) ? ` Run "schema ${entry.name} ${field}" before guessing its shape.` : ""}`,
-  );
-  return text(
-    `${header.join("\n")}\n\nThe input schema is ${schema.length.toLocaleString()} characters, too large to show whole. Top-level fields:\n${fields.join("\n")}`,
-  );
-}
-
-/** Follows a dotted path through properties, array items, unions and `$defs`. */
-export function fieldSchema(root: JSONSchema, path: string): JSONSchema | undefined {
-  const defs = (root.$defs ?? {}) as Record<string, JSONSchema>;
-  const deref = (node: JSONSchema): JSONSchema => {
-    let current = node;
-    for (let i = 0; i < 20 && typeof current.$ref === "string"; i++) {
-      current = defs[current.$ref.replace("#/$defs/", "")] ?? {};
-    }
-    return current;
-  };
-  const step = (node: JSONSchema, segment: string): JSONSchema | undefined => {
-    const resolved = deref(node);
-    const properties = resolved.properties as Record<string, JSONSchema> | undefined;
-    if (properties?.[segment]) return properties[segment];
-    if (resolved.items) return step(resolved.items as JSONSchema, segment);
-    for (const variant of ((resolved.anyOf ?? resolved.oneOf ?? resolved.allOf) as
-      | JSONSchema[]
-      | undefined) ?? []) {
-      const found = step(variant, segment);
-      if (found) return found;
-    }
-    return undefined;
-  };
-  let node: JSONSchema | undefined = root;
-  for (const segment of path.split(".").filter(Boolean)) {
-    if (!node) return undefined;
-    node = step(node, segment);
-  }
-  if (!node) return undefined;
-  return pruneDefs({ ...deref(node), $defs: defs });
+  const hint = `Call it with ${entry.annotations.readOnlyHint ? "exec_read or exec_write" : "exec_write"}.`;
+  return text(describeTool(entry, EXEC_SYNTAX, hint));
 }
 
 function schema(
@@ -151,15 +80,13 @@ function schema(
 ): CallToolResult {
   const entry = find(deps, name);
   if (typeof entry === "string") return text(entry, true);
-  if (!path) return text(`Usage: schema ${entry.name} <field.path>`, true);
-  const found = fieldSchema(entry.inputSchema, path);
-  if (!found) return text(`${entry.name} has no field ${path}.`, true);
-  const body = JSON.stringify(found);
-  return text(
-    body.length <= MAX_INFO_CHARS
-      ? body
-      : `${body.slice(0, MAX_INFO_CHARS)}\n--- TRUNCATED --- Ask for a deeper path, such as ${path}.<field>.`,
-  );
+  if (!path) return text(`Usage: schema ${entry.name} <field.path | #Definition>`, true);
+  if (path.startsWith("#")) {
+    const found = describeDefinition(entry, path.slice(1), EXEC_SYNTAX);
+    return found ? text(found) : text(`${entry.name} has no definition ${path.slice(1)}.`, true);
+  }
+  const found = describeField(entry, path, EXEC_SYNTAX);
+  return found ? text(found) : text(`${entry.name} has no field ${path}.`, true);
 }
 
 async function call(
@@ -189,7 +116,8 @@ async function call(
 const COMMANDS = `Commands:
 - search <words>: find tools by name, description or toolset
 - info <tool>: a tool's description and input schema
-- schema <tool> <field.path>: the schema of one field, for large inputs
+- schema <tool> <field.path>: the full schema of one field, such as a summarized one
+- schema <tool> #<Definition>: a definition named in an earlier answer
 - call <tool> <json arguments>: run a tool, e.g. call list_workflows {"limit": 10}`;
 
 function execTool(deps: ExecDeps, writes: boolean): HandwrittenTool {

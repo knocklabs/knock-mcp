@@ -1,4 +1,4 @@
-import { DEFAULT_TOOLSETS, TOOLSETS } from "./overrides/toolsets";
+import { TOOLSETS } from "./overrides/toolsets";
 
 /**
  * Which tools a connection sees, from its MCP URL (or matching headers).
@@ -6,9 +6,14 @@ import { DEFAULT_TOOLSETS, TOOLSETS } from "./overrides/toolsets";
  * do, the user's Knock role limits every call, and the URL only narrows what
  * the agent is shown.
  *
- *   https://mcp.knock.app/mcp                                         core set
+ *   https://mcp.knock.app/mcp                                         every tool
  *   https://mcp.knock.app/mcp?toolsets=workflows,commits&readonly=true
- *   https://mcp.knock.app/mcp?toolsets=all&mode=exec                  everything, through exec
+ *   https://mcp.knock.app/mcp?mode=exec                               every tool, through exec
+ *
+ * Every tool is listed by default: clients that run tools from code (code
+ * mode, now the default in Claude's harness) search the list rather than
+ * load it into context, and the summarized schemas keep the whole list near
+ * 70K tokens for clients that do load it.
  */
 export interface SessionConfig {
   /** Toolset keys, or every toolset. */
@@ -142,7 +147,7 @@ export function resolveSessionConfig(
     const unknownToolsets = requested.filter((key) => key !== "all" && !TOOLSETS[key]);
     const mode = read(url, headers, "mode")?.trim().toLowerCase() === "exec" ? "exec" : "tools";
     config = {
-      toolsets: all ? "all" : requested.length && known.length ? known : [...DEFAULT_TOOLSETS],
+      toolsets: !all && known.length ? known : "all",
       tools: list(read(url, headers, "tools")),
       excludeTools: list(read(url, headers, "exclude_tools")),
       readonly: bool(read(url, headers, "readonly")),
@@ -151,9 +156,7 @@ export function resolveSessionConfig(
       notes,
     };
     if (requested.length && !all && !known.length) {
-      notes.push(
-        "None of the requested toolsets exist, so this connection has the default toolsets.",
-      );
+      notes.push("None of the requested toolsets exist, so this connection has every toolset.");
     }
   }
 

@@ -53,29 +53,6 @@ export function omit(schema: JSONSchema, ...names: string[]): JSONSchema {
   return pruneDefs(next);
 }
 
-/**
- * Replaces the subschema at a JSON pointer with a plain object, whose
- * description tells the agent where to find the full shape. The API still
- * validates the full request, so a wrong guess fails with the API's own error.
- */
-export function loosen(schema: JSONSchema, pointer: string, hint: string): JSONSchema {
-  const next = clone(schema);
-  const parts = pointer.split("/").slice(1);
-  const last = parts.pop();
-  if (!last) throw new Error(`loosen: bad pointer ${pointer}`);
-  let node: unknown = next;
-  for (const part of parts) {
-    node = (node as JSONSchema | undefined)?.[part];
-    if (!node || typeof node !== "object") throw new Error(`loosen: ${pointer} not found`);
-  }
-  const parent = node as JSONSchema;
-  const current = parent[last] as JSONSchema | undefined;
-  if (!current) throw new Error(`loosen: ${pointer} not found`);
-  const description = [current.description, hint].filter(Boolean).join(" ");
-  parent[last] = { type: "object", additionalProperties: true, description };
-  return pruneDefs(next);
-}
-
 /** Removes `$defs` entries nothing reaches any more. */
 export function pruneDefs(schema: JSONSchema): JSONSchema {
   const defs = schema.$defs as Record<string, JSONSchema> | undefined;

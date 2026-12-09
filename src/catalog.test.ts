@@ -4,13 +4,19 @@ import { MAX_SCHEMA_CHARS, generatedCatalog, mergeTool } from "./catalog";
 import { apiTools } from "./generated/api";
 import { mapiTools } from "./generated/mapi";
 import { UPSERT } from "./overrides/helpers";
-import { DEFAULT_TOOLSETS, TOOLSETS } from "./overrides/toolsets";
+import { TOOLSETS } from "./overrides/toolsets";
 import { getGeneratedCatalog, selectTools } from "./registry";
 import { resolveSessionConfig } from "./session-config";
-import type { GeneratedTool } from "./tool-types";
+import type { GeneratedTool, JSONSchema } from "./tool-types";
 
-/** The default session's token budget, from the v2 plan. */
-const DEFAULT_SESSION_BUDGET = 25_000;
+/**
+ * The default session lists every tool. Code-mode clients search the list
+ * rather than load it, but clients that load it need it to stay affordable.
+ */
+const DEFAULT_SESSION_BUDGET = 80_000;
+
+/** No listed schema should come near the client limit once summarized. */
+const MAX_LISTED_SCHEMA_CHARS = 6_000;
 
 const catalog = generatedCatalog({ mapi: mapiTools, api: apiTools });
 const listed = catalog.filter((e) => !e.excluded);
@@ -26,21 +32,33 @@ describe("the generated catalog", () => {
     expect(unreviewed.map((e) => e.name)).toEqual([]);
   });
 
-  it("keeps every listed tool under the per-tool schema limit", () => {
-    expect(listed.filter((e) => e.schemaChars >= MAX_SCHEMA_CHARS).map((e) => e.name)).toEqual([]);
+  it("keeps every listed schema small once large fields are summarized", () => {
+    expect(listed.filter((e) => e.execOnly).map((e) => e.name)).toEqual([]);
+    expect(
+      listed.filter((e) => e.schemaChars > MAX_LISTED_SCHEMA_CHARS).map((e) => e.name),
+    ).toEqual([]);
   });
 
-  it("keeps the default session under its token budget", () => {
+  it("summarizes workflow steps, and points to get_tool_schema for them", () => {
+    const upsert = listed.find((e) => e.name === "upsert_workflow")!;
+    expect(upsert.summarizedFields).toContain("workflow.steps");
+    const workflow = (upsert.listedSchema.properties as Record<string, JSONSchema>).workflow;
+    const steps = (workflow.properties as Record<string, JSONSchema>).steps;
+    expect(steps).toMatchObject({ type: "array", items: { type: "object" } });
+    expect(steps.description).toContain('"field": "workflow.steps"');
+    // The full schema is still what tools/call validates.
+    expect(upsert.fullSchemaChars).toBeGreaterThan(upsert.schemaChars * 5);
+  });
+
+  it("keeps the default session, every tool, under its token budget", () => {
     const { listed: session } = selectTools(
       getGeneratedCatalog(),
       resolveSessionConfig(new URL("https://mcp.knock.app/mcp"), new Headers()),
     );
     const tokens = session.reduce((sum, e) => sum + e.tokens, 0);
-    // Leaves room for the hand-written agent and docs tools.
-    expect(tokens).toBeLessThan(DEFAULT_SESSION_BUDGET - 3_000);
-    expect(new Set(session.map((e) => e.toolset))).toEqual(
-      new Set(DEFAULT_TOOLSETS.filter((t) => !["agent", "docs"].includes(t))),
-    );
+    expect(session).toHaveLength(listed.length);
+    // Leaves room for the hand-written tools.
+    expect(tokens).toBeLessThan(DEFAULT_SESSION_BUDGET - 5_000);
   });
 
   it("places every tool in a known toolset", () => {

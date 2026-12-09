@@ -2,49 +2,20 @@
  * Public API overrides, keyed by generated tool name. As for mAPI, every
  * write tool needs an entry that sets `annotations` to be listed.
  */
-import type { JSONSchema } from "../tool-types";
-import { ACTION, CREATE, DELETE, READ, STATE, UPSERT, loosen, type ToolOverride } from "./helpers";
-
-/**
- * Inline recipient, tenant and object schemas carry full channel data and
- * preference set schemas, which make up most of these tools' size. Calls
- * that set those belong to set_user_channel_data and the preference tools.
- */
-const SLIM_DEFS: Record<string, string> = {
-  InlineChannelDataRequest:
-    "Channel data keyed by channel ID, such as push tokens or Slack connections. Use set_user_channel_data or set_object_channel_data for the full shape.",
-  InlinePreferenceSetRequest:
-    "Preference sets keyed by preference set ID. Use update_user_preference_set for the full shape.",
-  PreferenceSetRequest:
-    "A preference set with `categories`, `channel_types`, `channels` and `workflows`. See https://docs.knock.app/api-reference/users/preferences.",
-};
-
-function slimRecipients(schema: JSONSchema): JSONSchema {
-  let next = schema;
-  const defs = () => (next.$defs ?? {}) as Record<string, JSONSchema>;
-  for (const [name, hint] of Object.entries(SLIM_DEFS)) {
-    if (defs()[name]) next = loosen(next, `/$defs/${name}`, hint);
-  }
-  return next;
-}
-
-const slim = (annotations: ToolOverride["annotations"]): ToolOverride => ({
-  annotations,
-  inputSchema: slimRecipients,
-});
+import { ACTION, CREATE, DELETE, READ, STATE, UPSERT, type ToolOverride } from "./helpers";
 
 export const apiOverrides: Record<string, ToolOverride> = {
   // Workflow runs
   trigger_workflow: {
-    ...slim(ACTION),
+    annotations: ACTION,
     description:
       "Trigger a workflow for one or more recipients. This sends real notifications in the environment it runs in. To test a workflow from the dashboard's test runner instead, use run_test_workflow.",
   },
   cancel_workflow: { annotations: ACTION },
 
   // Users
-  identify_user: slim(UPSERT),
-  bulk_identify_users: slim(UPSERT),
+  identify_user: { annotations: UPSERT },
+  bulk_identify_users: { annotations: UPSERT },
   delete_user: { annotations: DELETE },
   bulk_delete_users: { annotations: ACTION },
   merge_user: { annotations: ACTION },
@@ -52,29 +23,29 @@ export const apiOverrides: Record<string, ToolOverride> = {
   generate_preference_center_signed_url: { annotations: READ },
 
   // Objects and subscriptions
-  set_object: slim(UPSERT),
-  bulk_set_objects: slim(UPSERT),
+  set_object: { annotations: UPSERT },
+  bulk_set_objects: { annotations: UPSERT },
   delete_object: { annotations: DELETE },
   bulk_delete_objects: { annotations: ACTION },
-  add_subscriptions_for_object: slim(STATE),
-  bulk_add_subscriptions: slim(STATE),
+  add_subscriptions_for_object: { annotations: STATE },
+  bulk_add_subscriptions: { annotations: STATE },
   delete_subscriptions_for_object: { annotations: DELETE },
   bulk_delete_subscriptions: { annotations: ACTION },
 
   // Tenants
-  set_tenant: slim(UPSERT),
-  bulk_set_tenants: slim(UPSERT),
+  set_tenant: { annotations: UPSERT },
+  bulk_set_tenants: { annotations: UPSERT },
   delete_tenant: { annotations: DELETE },
   bulk_delete_tenants: { annotations: ACTION },
 
   // Audiences
-  add_audience_members: slim(STATE),
-  remove_audience_members: slim(DELETE),
+  add_audience_members: { annotations: STATE },
+  remove_audience_members: { annotations: DELETE },
 
   // Schedules
-  create_schedules: slim(CREATE),
-  bulk_create_schedules: slim(CREATE),
-  update_schedules: slim(UPSERT),
+  create_schedules: { annotations: CREATE },
+  bulk_create_schedules: { annotations: CREATE },
+  update_schedules: { annotations: UPSERT },
   delete_schedules: { annotations: DELETE },
 
   // Preferences

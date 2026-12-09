@@ -1,3 +1,2 @@
 src/generated/** linguist-generated=true
 docs/tools-*.md linguist-generated=true
-openapi/*.json linguist-generated=true

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { loosen, omit, pruneDefs } from "./helpers";
+import { omit, pruneDefs } from "./helpers";
 
 const schema = {
   type: "object",
@@ -32,29 +32,6 @@ describe("omit", () => {
   it("refuses required or missing properties", () => {
     expect(() => omit(schema, "key")).toThrow(/required/);
     expect(() => omit(schema, "nope")).toThrow(/no property/);
-  });
-});
-
-describe("loosen", () => {
-  it("replaces a subschema with a described plain object and prunes defs", () => {
-    const loosened = loosen(schema, "/$defs/Workflow/properties/steps/items", "See the docs.");
-    expect(loosened.$defs).toEqual({
-      Workflow: {
-        type: "object",
-        properties: {
-          steps: {
-            type: "array",
-            items: { type: "object", additionalProperties: true, description: "See the docs." },
-          },
-        },
-      },
-    });
-    // The original is untouched.
-    expect(Object.keys(schema.$defs)).toEqual(["Workflow", "Step", "Channel"]);
-  });
-
-  it("throws when the pointer doesn't exist, so spec drift shows up", () => {
-    expect(() => loosen(schema, "/$defs/Nope/properties/x", "")).toThrow(/not found/);
   });
 });
 
