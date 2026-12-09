@@ -132,6 +132,19 @@ describe("tools mode", () => {
     })) as CallToolResult;
     expect(missing.isError).toBe(true);
 
+    // Names every object inherits aren't fields or definitions.
+    for (const args of [
+      { field: "workflow.constructor" },
+      { field: "toString" },
+      { definition: "hasOwnProperty" },
+    ]) {
+      const inherited = (await client.callTool({
+        name: "get_tool_schema",
+        arguments: { tool: "upsert_workflow", ...args },
+      })) as CallToolResult;
+      expect(inherited.isError, JSON.stringify(args)).toBe(true);
+    }
+
     // The summarized field is still validated against its full shape.
     const invalid = (await client.callTool({
       name: "upsert_workflow",
@@ -991,6 +1004,30 @@ describe("v1 URL groups", () => {
       "start_agent_session",
       "stop_agent_session",
     ]);
+  });
+
+  it("hides writes v1 didn't offer in a write session, and says why", async () => {
+    const { client, session, instructions } = await connect({
+      subjectToken: "authkit-jwt",
+      clientId: "client-1",
+      mcpConfig: { groups: ["debug", "manage-data"] },
+    });
+
+    expect(session.config).toMatchObject({ mode: "tools", readonly: false });
+    const listed = new Set(session.listed.map((t) => t.name));
+    expect(listed).toContain("identify_user");
+    expect(listed).toContain("list_messages");
+    expect(listed).not.toContain("mark_message_read");
+    expect(listed).not.toContain("commit_all_changes");
+    expect(instructions).toContain("Read-only toolsets");
+
+    const hidden = (await client.callTool({
+      name: "mark_message_read",
+      arguments: {},
+    })) as CallToolResult;
+    expect(hidden.isError).toBe(true);
+    expect(text(hidden)).toContain("messages toolset is read-only, so mark_message_read is hidden");
+    expect(calls).toHaveLength(0);
   });
 });
 

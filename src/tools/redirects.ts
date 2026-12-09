@@ -61,13 +61,18 @@ const EXEC_TOOL_NAMES = ["exec", "exec_read", "exec_write"];
 
 /** What a session exposes, enough to say how to reach a tool from it. */
 export interface RedirectSession {
-  config: Pick<SessionConfig, "mode" | "readonly" | "splitWrites">;
+  config: Pick<SessionConfig, "mode" | "readonly" | "splitWrites" | "readonlyToolsets">;
   selected: RegisteredTool[];
   listed: RegisteredTool[];
   execOnlyHidden: RegisteredTool[];
   handwritten: Set<string>;
   /** The exec tools registered: none in tools mode, `exec`, or exec_read (+ exec_write). */
   execTools: string[];
+}
+
+/** Whether the session hides `toolset`'s tools that change data. */
+function readonlyFor(toolset: string, s: RedirectSession): boolean {
+  return s.config.readonly || Boolean(s.config.readonlyToolsets?.includes(toolset));
 }
 
 function urlHint(param: string): string {
@@ -92,7 +97,11 @@ function reach(name: string, tool: RegisteredTool | undefined, s: RedirectSessio
   if (!tool) {
     if (s.handwritten.has(name)) return `Call ${name}.`;
     const handwritten = HANDWRITTEN_TOOLS.find((t) => t.name === name);
-    if (s.config.readonly && handwritten && !handwritten.annotations.readOnlyHint) {
+    if (
+      handwritten &&
+      !handwritten.annotations.readOnlyHint &&
+      readonlyFor(handwritten.toolset, s)
+    ) {
       return `This connection is read-only, so ${name} is hidden.`;
     }
     const toolset = handwritten?.toolset ?? "agent";
@@ -107,8 +116,10 @@ function reach(name: string, tool: RegisteredTool | undefined, s: RedirectSessio
   if (s.execOnlyHidden.some((t) => t.name === name)) {
     return `${name}'s schema is too large to list in tools mode: ${urlHint("mode=exec")}.`;
   }
-  if (s.config.readonly && !tool.annotations.readOnlyHint) {
-    return `This connection is read-only, so ${name} is hidden.`;
+  if (!tool.annotations.readOnlyHint && readonlyFor(tool.toolset, s)) {
+    return s.config.readonly
+      ? `This connection is read-only, so ${name} is hidden.`
+      : `This connection's ${tool.toolset} toolset is read-only, so ${name} is hidden.`;
   }
   return `${name} isn't on this connection: ${urlHint(`the ${tool.toolset} toolset (toolsets=…,${tool.toolset}) or tools=${name}`)}.`;
 }

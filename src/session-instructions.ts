@@ -57,7 +57,13 @@ export function buildInstructions(input: {
     config.mode === "exec"
       ? execModeLine(input.execTools ?? [])
       : "This connection is in tools mode: each Knock API endpoint is its own tool.",
-    `Toolsets: ${config.toolsets.join(", ") || "none"}.${config.readonly ? " Read-only: tools that change data are hidden." : ""}`,
+    `Toolsets: ${config.toolsets.join(", ") || "none"}.${
+      config.readonly
+        ? " Read-only: tools that change data are hidden."
+        : config.readonlyToolsets?.length
+          ? ` Read-only toolsets (tools that change data are hidden): ${config.readonlyToolsets.join(", ")}.`
+          : ""
+    }`,
   ];
 
   if (input.schemaLookup) {
