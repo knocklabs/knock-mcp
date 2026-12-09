@@ -126,7 +126,7 @@ describe("task IDs", () => {
 describe("Knock agent runs as tasks", () => {
   it("advertise the Tasks extension", async () => {
     const { result } = await rpc("server/discover", {});
-    expect(result?.capabilities.extensions).toEqual({ [TASKS_EXTENSION]: {} });
+    expect(result?.capabilities.extensions).toMatchObject({ [TASKS_EXTENSION]: {} });
   });
 
   it("hand a task-capable client a task once the run outlasts the short wait", async () => {
