@@ -13,7 +13,7 @@ import { TOOLSETS } from "./overrides/toolsets";
  * Every tool is listed by default: clients that run tools from code (code
  * mode, now the default in Claude's harness) search the list rather than
  * load it into context, and the summarized schemas keep the whole list near
- * 70K tokens for clients that do load it.
+ * 81K tokens for clients that do load it.
  */
 export interface SessionConfig {
   /** Toolset keys, or every toolset. */

@@ -11,11 +11,11 @@
 | `channel_data` (Recipient channel data and provider (Slack, Teams) helpers) | 13 | 7 | 2,917 |
 | `messages` (Sent messages, their events and delivery logs, and in-app feeds) | 26 | 11 | 7,365 |
 | `objects` (Objects and their subscriptions) | 13 | 4 | 3,899 |
-| `preferences` (User and object preferences) | 8 | 4 | 2,379 |
+| `preferences` (User and object preferences) | 8 | 4 | 4,442 |
 | `schedules` (Workflow schedules) | 6 | 3 | 2,338 |
 | `tenants` (Tenants) | 6 | 2 | 1,124 |
 | `user_guides` (Guide engagement for a user) | 6 | 1 | 1,483 |
-| `users` (Users) | 10 | 4 | 2,504 |
+| `users` (Users) | 10 | 4 | 3,541 |
 | `workflow_runs` (Trigger and cancel workflows, and inspect workflow runs) | 4 | 2 | 1,849 |
 
 | Tool | Route | Toolset | Read-only | Destructive | Idempotent | Tokens | Summarized | Status |
@@ -40,7 +40,7 @@
 | `bulk_identify_users` | `POST /v1/users/bulk/identify` | users |  | yes | yes | 178 | `users` | Listed |
 | `bulk_set_objects` | `POST /v1/objects/{collection}/bulk/set` | objects |  | yes | yes | 178 | `objects` | Listed |
 | `bulk_set_tenants` | `POST /v1/tenants/bulk/set` | tenants |  | yes | yes | 155 | `tenants` | Listed |
-| `bulk_set_user_preferences` | `POST /v1/users/bulk/preferences` | users |  | yes | yes | 711 | `preferences.categories`, `preferences.channel_types`, `preferences.channels`, `preferences.commercial_subscribed`, `preferences.workflows` | Listed |
+| `bulk_set_user_preferences` | `POST /v1/users/bulk/preferences` | users |  | yes | yes | 1,748 |  | Listed |
 | `bulk_update_messages_for_channel` | `POST /v1/channels/{channel_id}/messages/bulk/{action}` | messages |  | yes |  | 624 |  | Listed |
 | `cancel_workflow` | `POST /v1/notify/cancel` | workflow_runs |  | yes |  | 411 |  | Listed |
 | `cancel_workflow_2` | `POST /v1/workflows/{key}/cancel` | workflow_runs |  | yes |  | 454 |  | Excluded: Alias route of another operation |
@@ -127,7 +127,7 @@
 | `update_object_preference_category` | `PUT /v1/objects/{collection}/{object_id}/preferences/{id}/categories/{key}` | preferences |  | yes | yes | 142 |  | Excluded: Deprecated |
 | `update_object_preference_channel_type` | `PUT /v1/objects/{collection}/{object_id}/preferences/{id}/channel_types/{type}` | preferences |  | yes | yes | 141 |  | Excluded: Deprecated |
 | `update_object_preference_channel_types` | `PUT /v1/objects/{collection}/{object_id}/preferences/{id}/channel_types` | preferences |  | yes | yes | 132 |  | Excluded: Deprecated |
-| `update_object_preference_set` | `PUT /v1/objects/{collection}/{object_id}/preferences/{id}` | preferences |  | yes | yes | 774 | `categories`, `channel_types`, `channels`, `commercial_subscribed`, `workflows` | Listed |
+| `update_object_preference_set` | `PUT /v1/objects/{collection}/{object_id}/preferences/{id}` | preferences |  | yes | yes | 1,804 |  | Listed |
 | `update_object_preference_workflow` | `PUT /v1/objects/{collection}/{object_id}/preferences/{id}/workflows/{key}` | preferences |  | yes | yes | 139 |  | Excluded: Deprecated |
 | `update_object_preference_workflows` | `PUT /v1/objects/{collection}/{object_id}/preferences/{id}/workflows` | preferences |  | yes | yes | 130 |  | Excluded: Deprecated |
 | `update_schedules` | `PUT /v1/schedules` | schedules |  | yes | yes | 703 | `repeats`, `tenant` | Listed |
@@ -135,6 +135,6 @@
 | `update_user_preference_category` | `PUT /v1/users/{user_id}/preferences/{id}/categories/{key}` | preferences |  | yes | yes | 131 |  | Excluded: Deprecated |
 | `update_user_preference_channel_type` | `PUT /v1/users/{user_id}/preferences/{id}/channel_types/{type}` | preferences |  | yes | yes | 134 |  | Excluded: Deprecated |
 | `update_user_preference_channel_types` | `PUT /v1/users/{user_id}/preferences/{id}/channel_types` | preferences |  | yes | yes | 125 |  | Excluded: Deprecated |
-| `update_user_preference_set` | `PUT /v1/users/{user_id}/preferences/{id}` | preferences |  | yes | yes | 667 | `categories`, `channel_types`, `channels`, `commercial_subscribed`, `workflows` | Listed |
+| `update_user_preference_set` | `PUT /v1/users/{user_id}/preferences/{id}` | preferences |  | yes | yes | 1,700 |  | Listed |
 | `update_user_preference_workflow` | `PUT /v1/users/{user_id}/preferences/{id}/workflows/{key}` | preferences |  | yes | yes | 131 |  | Excluded: Deprecated |
 | `update_user_preference_workflows` | `PUT /v1/users/{user_id}/preferences/{id}/workflows` | preferences |  | yes | yes | 123 |  | Excluded: Deprecated |

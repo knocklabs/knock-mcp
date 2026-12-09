@@ -7,17 +7,17 @@
 | Toolset | Tools | Read-only | Tokens |
 | --- | ---: | ---: | ---: |
 | `account` (Account, members, webhooks, tags and audit logs) | 13 | 8 | 2,220 |
-| `audiences` (Audiences and their members) | 6 | 3 | 1,288 |
+| `audiences` (Audiences and their members) | 6 | 3 | 2,614 |
 | `broadcasts` (Broadcasts) | 9 | 3 | 2,989 |
-| `channels` (Channels, channel groups and channel providers) | 8 | 6 | 1,382 |
+| `channels` (Channels, channel groups and channel providers) | 8 | 6 | 1,804 |
 | `commits` (Commits, branches, environments and variables) | 22 | 9 | 4,669 |
-| `data_sources` (Sources, warehouses, warehouse syncs and schemas) | 28 | 17 | 6,939 |
-| `goals` (Conversion goals and what they are attached to) | 9 | 4 | 1,922 |
-| `guides` (Guides, guide groups and message types) | 15 | 8 | 5,498 |
+| `data_sources` (Sources, warehouses, warehouse syncs and schemas) | 28 | 17 | 7,483 |
+| `goals` (Conversion goals and what they are attached to) | 9 | 4 | 3,795 |
+| `guides` (Guides, guide groups and message types) | 15 | 8 | 7,144 |
 | `preference_settings` (The preference center and preference categories) | 6 | 2 | 499 |
-| `reusable_requests` (Reusable HTTP requests for fetch steps) | 7 | 3 | 1,993 |
-| `templates` (Template previews, partials, email layouts, translations and assets) | 22 | 13 | 8,123 |
-| `workflows` (Workflows: author, validate, test-run, activate and archive) | 10 | 4 | 4,567 |
+| `reusable_requests` (Reusable HTTP requests for fetch steps) | 7 | 3 | 3,956 |
+| `templates` (Template previews, partials, email layouts, translations and assets) | 22 | 13 | 9,191 |
+| `workflows` (Workflows: author, validate, test-run, activate and archive) | 10 | 4 | 4,812 |
 
 | Tool | Route | Toolset | Read-only | Destructive | Idempotent | Tokens | Summarized | Status |
 | --- | --- | --- | --- | --- | --- | ---: | --- | --- |
@@ -124,7 +124,7 @@
 | `list_warehouses` | `GET /v1/warehouses` | data_sources | yes |  | yes | 139 |  | Listed |
 | `list_webhooks` | `GET /v1/webhooks` | account | yes |  | yes | 180 |  | Listed |
 | `list_workflows` | `GET /v1/workflows` | workflows | yes |  | yes | 206 |  | Listed |
-| `preview_email_layout` | `POST /v1/email_layouts/preview` | templates | yes |  | yes | 780 | `email_layout.branding_overrides` | Listed |
+| `preview_email_layout` | `POST /v1/email_layouts/preview` | templates | yes |  | yes | 1,134 |  | Listed |
 | `preview_partial` | `POST /v1/partials/preview` | templates | yes |  | yes | 572 | `partial.input_schema` | Listed |
 | `preview_template` | `POST /v1/templates/preview` | templates | yes |  | yes | 819 | `template` | Listed |
 | `preview_workflow_template` | `POST /v1/workflows/{workflow_key}/steps/{step_ref}/preview_template` | workflows | yes |  | yes | 425 |  | Listed |
@@ -139,7 +139,7 @@
 | `revert_commit` | `PUT /v1/commits/{id}/revert` | commits |  | yes |  | 229 |  | Listed |
 | `run_broadcast` | `PUT /v1/broadcasts/{broadcast_key}/run` | broadcasts |  | yes |  | 494 |  | Listed |
 | `run_warehouse_sync` | `PUT /v1/warehouse_syncs/{warehouse_sync_key}/run` | data_sources |  | yes |  | 118 |  | Listed |
-| `run_test_workflow` (generated as `run_workflow`) | `PUT /v1/workflows/{workflow_key}/run` | workflows |  | yes |  | 578 | `actor`, `recipients` | Listed |
+| `run_test_workflow` (generated as `run_workflow`) | `PUT /v1/workflows/{workflow_key}/run` | workflows |  | yes |  | 823 |  | Listed |
 | `send_broadcast` | `PUT /v1/broadcasts/{broadcast_key}/send` | broadcasts |  | yes |  | 222 |  | Listed |
 | `test_warehouse_connection` | `PUT /v1/warehouses/{warehouse_key}/test` | data_sources |  |  | yes | 161 |  | Listed |
 | `unarchive_broadcast` | `PUT /v1/broadcasts/{broadcast_key}/unarchive` | broadcasts |  |  | yes | 267 |  | Listed |
@@ -151,35 +151,35 @@
 | `update_guide_group` | `PUT /v1/guide_groups/{guide_group_key}` | guides |  | yes | yes | 714 |  | Listed |
 | `update_warehouse_sync_settings` | `PUT /v1/warehouse_syncs/{warehouse_sync_key}/settings` | data_sources |  | yes | yes | 173 |  | Listed |
 | `update_webhook` | `PUT /v1/webhooks/{id}` | account |  | yes | yes | 258 |  | Listed |
-| `upsert_audience` | `PUT /v1/audiences/{audience_key}` | audiences |  | yes | yes | 415 | `audience` | Listed |
+| `upsert_audience` | `PUT /v1/audiences/{audience_key}` | audiences |  | yes | yes | 1,078 |  | Listed |
 | `upsert_broadcast` | `PUT /v1/broadcasts/{broadcast_key}` | broadcasts |  | yes | yes | 617 | `broadcast.steps` | Listed |
-| `upsert_channel_group` | `PUT /v1/channel_groups/{channel_group_key}` | channels |  | yes | yes | 439 | `channel_group.channel_rules` | Listed |
-| `upsert_email_layout` | `PUT /v1/email_layouts/{email_layout_key}` | templates |  | yes | yes | 712 | `email_layout.branding_overrides` | Listed |
+| `upsert_channel_group` | `PUT /v1/channel_groups/{channel_group_key}` | channels |  | yes | yes | 861 |  | Listed |
+| `upsert_email_layout` | `PUT /v1/email_layouts/{email_layout_key}` | templates |  | yes | yes | 1,069 |  | Listed |
 | `upsert_environment_defaults` | `PUT /v1/environments/{environment_slug}/defaults` | commits |  | yes | yes | 439 |  | Listed |
-| `upsert_goal` | `PUT /v1/goals/{goal_key}` | goals |  | yes | yes | 280 | `goal.condition` | Listed |
-| `upsert_guide` | `PUT /v1/guides/{guide_key}` | guides |  | yes | yes | 1,023 | `guide.activation_url_patterns`, `guide.guide_audience_conditions`, `guide.steps`, `guide.target_property_conditions` | Listed |
+| `upsert_goal` | `PUT /v1/goals/{goal_key}` | goals |  | yes | yes | 1,217 |  | Listed |
+| `upsert_guide` | `PUT /v1/guides/{guide_key}` | guides |  | yes | yes | 1,847 |  | Listed |
 | `upsert_message_type` | `PUT /v1/message_types/{message_type_key}` | guides |  | yes | yes | 622 | `message_type.variants` | Listed |
 | `upsert_partial` | `PUT /v1/partials/{partial_key}` | templates |  | yes | yes | 697 | `partial.input_schema` | Listed |
 | `upsert_preference_category` | `PUT /v1/preference_categories/{name}` | preference_settings |  | yes | yes | 85 |  | Listed |
 | `upsert_preference_center` | `PUT /v1/preference_center` | preference_settings |  | yes | yes | 125 |  | Listed |
-| `upsert_reusable_request` | `PUT /v1/reusable_requests/{reusable_request_key}` | reusable_requests |  | yes | yes | 658 | `reusable_request.conditions`, `reusable_request.settings` | Listed |
+| `upsert_reusable_request` | `PUT /v1/reusable_requests/{reusable_request_key}` | reusable_requests |  | yes | yes | 1,640 |  | Listed |
 | `upsert_schema` | `PUT /v1/schemas/{item_type}` | data_sources |  | yes | yes | 304 |  | Listed |
-| `upsert_source` | `PUT /v1/sources/{key}` | data_sources |  | yes | yes | 327 | `source.environment_settings` | Listed |
+| `upsert_source` | `PUT /v1/sources/{key}` | data_sources |  | yes | yes | 839 |  | Listed |
 | `upsert_tag` | `PUT /v1/tags/{name}` | account |  | yes | yes | 194 |  | Listed |
 | `upsert_translation` | `PUT /v1/translations/{locale_code}` | templates |  | yes | yes | 637 |  | Listed |
 | `upsert_variable` | `PUT /v1/variables/{key}` | commits |  | yes | yes | 342 |  | Listed |
 | `upsert_warehouse` | `PUT /v1/warehouses/{warehouse_key}` | data_sources |  | yes | yes | 672 |  | Listed |
-| `upsert_warehouse_sync` | `PUT /v1/warehouse_syncs/{warehouse_sync_key}` | data_sources |  | yes | yes | 1,124 |  | Listed |
+| `upsert_warehouse_sync` | `PUT /v1/warehouse_syncs/{warehouse_sync_key}` | data_sources |  | yes | yes | 1,140 |  | Listed |
 | `upsert_workflow` | `PUT /v1/workflows/{workflow_key}` | workflows |  | yes | yes | 1,178 | `workflow.conditions`, `workflow.exit_criteria`, `workflow.steps`, `workflow.trigger_events` | Listed |
-| `validate_audience` | `PUT /v1/audiences/{audience_key}/validate` | audiences | yes |  | yes | 250 | `audience` | Listed |
+| `validate_audience` | `PUT /v1/audiences/{audience_key}/validate` | audiences | yes |  | yes | 913 |  | Listed |
 | `validate_broadcast` | `PUT /v1/broadcasts/{broadcast_key}/validate` | broadcasts | yes |  | yes | 593 | `broadcast.steps` | Listed |
-| `validate_email_layout` | `PUT /v1/email_layouts/{email_layout_key}/validate` | templates | yes |  | yes | 527 | `email_layout.branding_overrides` | Listed |
-| `validate_goal` | `PUT /v1/goals/{goal_key}/validate` | goals | yes |  | yes | 314 | `goal.condition` | Listed |
-| `validate_guide` | `PUT /v1/guides/{guide_key}/validate` | guides | yes |  | yes | 833 | `guide.activation_url_patterns`, `guide.guide_audience_conditions`, `guide.steps`, `guide.target_property_conditions` | Listed |
+| `validate_email_layout` | `PUT /v1/email_layouts/{email_layout_key}/validate` | templates | yes |  | yes | 884 |  | Listed |
+| `validate_goal` | `PUT /v1/goals/{goal_key}/validate` | goals | yes |  | yes | 1,250 |  | Listed |
+| `validate_guide` | `PUT /v1/guides/{guide_key}/validate` | guides | yes |  | yes | 1,655 |  | Listed |
 | `validate_message_type` | `PUT /v1/message_types/{message_type_key}/validate` | guides | yes |  | yes | 442 | `message_type.variants` | Listed |
 | `validate_partial` | `PUT /v1/partials/{partial_key}/validate` | templates | yes |  | yes | 508 | `partial.input_schema` | Listed |
-| `validate_reusable_request` | `PUT /v1/reusable_requests/{reusable_request_key}/validate` | reusable_requests | yes |  | yes | 470 | `reusable_request.conditions`, `reusable_request.settings` | Listed |
+| `validate_reusable_request` | `PUT /v1/reusable_requests/{reusable_request_key}/validate` | reusable_requests | yes |  | yes | 1,451 |  | Listed |
 | `validate_schema` | `PUT /v1/schemas/{item_type}/validate` | data_sources | yes |  | yes | 213 |  | Listed |
 | `validate_translation` | `PUT /v1/translations/{locale_code}/validate` | templates | yes |  | yes | 351 |  | Listed |
-| `validate_warehouse_sync` | `PUT /v1/warehouse_syncs/{warehouse_sync_key}/validate` | data_sources | yes |  | yes | 1,044 |  | Listed |
+| `validate_warehouse_sync` | `PUT /v1/warehouse_syncs/{warehouse_sync_key}/validate` | data_sources | yes |  | yes | 1,060 |  | Listed |
 | `validate_workflow` | `PUT /v1/workflows/{workflow_key}/validate` | workflows | yes |  | yes | 1,076 | `workflow.conditions`, `workflow.exit_criteria`, `workflow.steps`, `workflow.trigger_events` | Listed |

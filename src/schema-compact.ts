@@ -12,7 +12,7 @@ import type { JSONSchema } from "./tool-types";
 export const SCHEMA_LOOKUP_TOOL = "get_tool_schema";
 
 /** Schemas up to this size are listed whole. */
-export const COMPACT_SCHEMA_CHARS = 3_000;
+export const COMPACT_SCHEMA_CHARS = 9_000;
 
 /** In a larger schema, a field whose schema (with the defs it reaches) passes this is summarized. */
 export const COMPACT_FIELD_CHARS = 800;

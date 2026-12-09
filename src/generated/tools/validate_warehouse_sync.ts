@@ -14,9 +14,6 @@ const tool: BuiltTool = {
   },
   "inputSchema": {
     "type": "object",
-    "required": [
-      "warehouse_sync_key"
-    ],
     "properties": {
       "warehouse_sync_key": {
         "type": "string",
@@ -27,7 +24,61 @@ const tool: BuiltTool = {
         "description": "The environment slug. When omitted, the account's default environment is used."
       },
       "warehouse_sync": {
-        "type": "object",
+        "$ref": "#/$defs/WarehouseSyncRequest"
+      }
+    },
+    "required": [
+      "warehouse_sync_key"
+    ],
+    "$defs": {
+      "WarehouseSyncChangeTracking": {
+        "description": "How the sync detects changed and deleted rows.",
+        "properties": {
+          "is_deleted_column": {
+            "description": "A boolean column that marks a row as deleted. Requires `last_modified_column`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_modified_column": {
+            "description": "A timestamp column that changes whenever a row changes. With it, each run reads only rows changed since the last run.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "WarehouseSyncMapping": {
+        "description": "Maps one column from the warehouse to one field in Knock.",
+        "properties": {
+          "on_null": {
+            "default": "set_null",
+            "description": "What to do when the column is `NULL`. `set_null` clears the Knock field, and `preserve` keeps its current value.",
+            "enum": [
+              "set_null",
+              "preserve"
+            ],
+            "type": "string"
+          },
+          "source_column": {
+            "description": "The column to read. Can be a dotted path into an object column, such as `PROPERTIES.plan`.",
+            "type": "string"
+          },
+          "target_field": {
+            "description": "The Knock field to write the value to.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_column",
+          "target_field"
+        ],
+        "type": "object"
+      },
+      "WarehouseSyncRequest": {
         "description": "A warehouse sync payload for upsert or validate. Fields left out keep their current values. `warehouse_key`, `target_type`, and `target` are required to create a sync and can't change after. Change `enabled` and `frequency_minutes` with the settings endpoint.",
         "properties": {
           "change_tracking": {
@@ -84,55 +135,7 @@ const tool: BuiltTool = {
             "description": "The key of the warehouse the sync reads from. Can't change after creation.",
             "type": "string"
           }
-        }
-      }
-    },
-    "$defs": {
-      "WarehouseSyncChangeTracking": {
-        "description": "How the sync detects changed and deleted rows.",
-        "properties": {
-          "is_deleted_column": {
-            "description": "A boolean column that marks a row as deleted. Requires `last_modified_column`.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "last_modified_column": {
-            "description": "A timestamp column that changes whenever a row changes. With it, each run reads only rows changed since the last run.",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
         },
-        "type": "object"
-      },
-      "WarehouseSyncMapping": {
-        "description": "Maps one column from the warehouse to one field in Knock.",
-        "properties": {
-          "on_null": {
-            "default": "set_null",
-            "description": "What to do when the column is `NULL`. `set_null` clears the Knock field, and `preserve` keeps its current value.",
-            "enum": [
-              "set_null",
-              "preserve"
-            ],
-            "type": "string"
-          },
-          "source_column": {
-            "description": "The column to read. Can be a dotted path into an object column, such as `PROPERTIES.plan`.",
-            "type": "string"
-          },
-          "target_field": {
-            "description": "The Knock field to write the value to.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "source_column",
-          "target_field"
-        ],
         "type": "object"
       },
       "WarehouseSyncSource": {

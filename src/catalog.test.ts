@@ -9,10 +9,10 @@ import type { JSONSchema } from "./tool-types";
  * The default session lists every tool. Code-mode clients search the list
  * rather than load it, but clients that load it need it to stay affordable.
  */
-const DEFAULT_SESSION_BUDGET = 80_000;
+const DEFAULT_SESSION_BUDGET = 90_000;
 
 /** No listed schema should come near the client limit once summarized. */
-const MAX_LISTED_SCHEMA_CHARS = 6_000;
+const MAX_LISTED_SCHEMA_CHARS = 9_000;
 
 const listed = getGeneratedCatalog();
 

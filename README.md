@@ -44,7 +44,7 @@ On first connection, your browser will open so you can sign in to Knock and appr
 
 The server exposes one tool per [Management API](https://docs.knock.app/mapi-reference) and [public API](https://docs.knock.app/api-reference) operation, generated from the OpenAPI specs, plus the Knock agent (`start_knock_agent`, `get_knock_agent`, `stop_knock_agent`) and `search_documentation`. Every tool carries `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`, so clients can ask before calling one that changes data. [docs/tools-mapi.md](docs/tools-mapi.md) and [docs/tools-api.md](docs/tools-api.md) list them all.
 
-Every tool is listed by default. Clients that call tools from code (code mode) search the list rather than load it into context, and for clients that do load it, large inputs are summarized: a field such as a workflow's `steps`, a template or inline recipients is listed as a typed placeholder whose description says to call `get_tool_schema`. That tool returns the full schema of a tool, a field or a definition, a piece at a time, and `tools/call` still validates arguments against the full schema. Every tool together costs about 70K tokens. The MCP URL can narrow what a connection sees:
+Every tool is listed by default. Clients that call tools from code (code mode) search the list rather than load it into context, and for clients that do load it, large inputs are summarized: a field such as a workflow's `steps`, a template or inline recipients is listed as a typed placeholder whose description says to call `get_tool_schema`. That tool returns the full schema of a tool, a field or a definition, a piece at a time, and `tools/call` still validates arguments against the full schema. Every tool together costs about 81K tokens. The MCP URL can narrow what a connection sees:
 
 ```
 https://mcp.knock.app/mcp                                          # every tool
@@ -296,7 +296,7 @@ The specs come from `control.knock.app/v1/openapi` and `api.knock.app/v1/openapi
 | `src/schema-compact.ts`, `src/tools/schema-lookup.ts` | Summarize large fields at build time, and serve them in full through `get_tool_schema`                                                                                |
 | `src/http/`                                           | The executor, public API key exchange and response truncation                                                                                                         |
 
-A write tool is built only once its entry in `src/overrides/` sets `annotations`: that entry is the review of its hints, so a new write endpoint can't ship with hints nobody checked. A schema over 3,000 characters has each field over 800 characters summarized. A tool whose listed schema still reaches 16,384 characters, the size Claude web and desktop silently drop, would be served through exec mode only; none does today, and a test keeps every listed schema under 6,000.
+A write tool is built only once its entry in `src/overrides/` sets `annotations`: that entry is the review of its hints, so a new write endpoint can't ship with hints nobody checked. A schema over 9,000 characters has each field over 800 characters summarized; smaller schemas are listed whole, since an extra round trip costs more than they do. A tool whose listed schema still reaches 16,384 characters, the size Claude web and desktop silently drop, would be served through exec mode only; none does today, and a test keeps every listed schema under 9,000.
 
 ## License
 

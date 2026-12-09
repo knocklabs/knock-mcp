@@ -28,7 +28,7 @@ const bigTool = (name: string, stepDescription = "A step."): GeneratedTool => ({
         description: stepDescription,
         properties: { c: { $ref: "#/$defs/Condition" } },
       },
-      Condition: { type: "object", description: "x".repeat(4_000) },
+      Condition: { type: "object", description: "x".repeat(10_000) },
     },
   },
   args: { path: ["key"], query: [], body: { mode: "flat", fields: ["steps"] } },

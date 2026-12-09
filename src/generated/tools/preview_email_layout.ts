@@ -40,20 +40,137 @@ const tool: BuiltTool = {
         "type": "object"
       },
       "email_layout": {
-        "type": "object",
-        "description": "A request to update or create an email layout.",
-        "required": [
-          "name",
-          "html_layout",
-          "text_layout"
-        ],
+        "$ref": "#/$defs/EmailLayoutRequest"
+      },
+      "recipient": {
+        "$ref": "#/$defs/RecipientReference"
+      },
+      "tenant": {
+        "description": "The tenant to associate with the preview. Must not contain whitespace.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "workflow": {
+        "description": "Optional workflow context for variable hydration. When provided, recipient/actor/tenant are resolved via Knock.",
         "properties": {
-          "branding_overrides": {
-            "description": "Overrides to apply against account branding variables in an email layout, including dark mode-specific values. Full schema: call get_tool_schema with {\"tool\": \"preview_email_layout\", \"field\": \"email_layout.branding_overrides\"} before building this value.",
+          "categories": {
+            "description": "Workflow categories.",
+            "items": {
+              "type": "string"
+            },
             "type": [
-              "object",
+              "array",
               "null"
             ]
+          },
+          "key": {
+            "description": "The workflow key.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": [
+          "object",
+          "null"
+        ]
+      }
+    },
+    "$defs": {
+      "BrandingOverrides": {
+        "additionalProperties": false,
+        "description": "Overrides to apply against account branding variables in an email layout, including dark mode-specific values.",
+        "properties": {
+          "dark_icon_url": {
+            "description": "A URL for a dark mode icon override.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dark_logo_url": {
+            "description": "A URL for a dark mode logo override.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dark_primary_color": {
+            "description": "The dark mode primary brand color in hex format.",
+            "pattern": "^#(?:[A-Fa-f0-9]{3}|[A-Fa-f0-9]{6})$",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dark_primary_color_contrast": {
+            "description": "The dark mode contrast color for the primary brand color in hex format.",
+            "pattern": "^#(?:[A-Fa-f0-9]{3}|[A-Fa-f0-9]{6})$",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "icon_url": {
+            "description": "A URL for a light mode icon override.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "logo_url": {
+            "description": "A URL for a light mode logo override.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "primary_color": {
+            "description": "The light mode primary brand color in hex format.",
+            "pattern": "^#(?:[A-Fa-f0-9]{3}|[A-Fa-f0-9]{6})$",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "primary_color_contrast": {
+            "description": "The light mode contrast color for the primary brand color in hex format.",
+            "pattern": "^#(?:[A-Fa-f0-9]{3}|[A-Fa-f0-9]{6})$",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "primary_text_color": {
+            "description": "The light mode primary text color in hex format.",
+            "pattern": "^#(?:[A-Fa-f0-9]{3}|[A-Fa-f0-9]{6})$",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "secondary_text_color": {
+            "description": "The light mode secondary text color in hex format.",
+            "pattern": "^#(?:[A-Fa-f0-9]{3}|[A-Fa-f0-9]{6})$",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "EmailLayoutRequest": {
+        "description": "A request to update or create an email layout.",
+        "properties": {
+          "branding_overrides": {
+            "$ref": "#/$defs/BrandingOverrides"
           },
           "footer_links": {
             "description": "A list of one or more items to show in the footer of the email layout.",
@@ -95,46 +212,14 @@ const tool: BuiltTool = {
             "description": "The complete plain text content of the email layout.",
             "type": "string"
           }
-        }
-      },
-      "recipient": {
-        "$ref": "#/$defs/RecipientReference"
-      },
-      "tenant": {
-        "description": "The tenant to associate with the preview. Must not contain whitespace.",
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "workflow": {
-        "description": "Optional workflow context for variable hydration. When provided, recipient/actor/tenant are resolved via Knock.",
-        "properties": {
-          "categories": {
-            "description": "Workflow categories.",
-            "items": {
-              "type": "string"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "key": {
-            "description": "The workflow key.",
-            "type": "string"
-          }
         },
         "required": [
-          "key"
+          "name",
+          "html_layout",
+          "text_layout"
         ],
-        "type": [
-          "object",
-          "null"
-        ]
-      }
-    },
-    "$defs": {
+        "type": "object"
+      },
       "RecipientReference": {
         "description": "A recipient reference, used when referencing a recipient by either their ID (for a user), or by a reference for an object.",
         "oneOf": [
@@ -165,82 +250,6 @@ const tool: BuiltTool = {
       }
     }
   },
-  "summarizedFields": [
-    "email_layout.branding_overrides"
-  ],
-  "fullInputSchema": {
-    "type": "object",
-    "properties": {
-      "environment": {
-        "type": "string",
-        "description": "The environment slug. When omitted, the account's default environment is used."
-      },
-      "branch": {
-        "type": "string",
-        "description": "The slug of a branch to use. When `environment` is omitted, the branch is resolved from Development after the account default is injected. When `environment` is supplied, it must be `\"development\"`."
-      },
-      "actor": {
-        "anyOf": [
-          {
-            "$ref": "#/$defs/RecipientReference"
-          },
-          {
-            "type": "null"
-          }
-        ],
-        "description": "The actor to reference in the preview."
-      },
-      "data": {
-        "additionalProperties": true,
-        "description": "The data to pass to the layout for rendering.",
-        "type": "object"
-      },
-      "email_layout": {
-        "$ref": "#/$defs/EmailLayoutRequest"
-      },
-      "recipient": {
-        "$ref": "#/$defs/RecipientReference"
-      },
-      "tenant": {
-        "description": "The tenant to associate with the preview. Must not contain whitespace.",
-        "type": [
-          "string",
-          "null"
-        ]
-      },
-      "workflow": {
-        "description": "Optional workflow context for variable hydration. When provided, recipient/actor/tenant are resolved via Knock.",
-        "properties": {
-          "categories": {
-            "description": "Workflow categories.",
-            "items": {
-              "type": "string"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "key": {
-            "description": "The workflow key.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "key"
-        ],
-        "type": [
-          "object",
-          "null"
-        ]
-      }
-    }
-  },
-  "definitions": [
-    "BrandingOverrides",
-    "EmailLayoutRequest",
-    "RecipientReference"
-  ],
   "request": {
     "api": "mapi",
     "operationId": "previewEmailLayout",
