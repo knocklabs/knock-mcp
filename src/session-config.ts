@@ -199,14 +199,13 @@ function configFromUrl(url: UrlConfig | undefined): SessionConfig {
   }
 
   // A URL that names tools or toolsets narrows the list: `tools=` alone means just
-  // those tools, and the session lists them (tools mode) unless it sets mode.
-  // Otherwise it gets every toolset through the exec tool.
-  const narrows = url?.toolsets !== undefined || url?.tools !== undefined;
+  // those tools. Every session lists its tools (tools mode) unless it sets mode=exec;
+  // split_writes on its own asks for exec too, since it only means anything there.
   let toolsets = url?.toolsets ?? (url?.tools !== undefined ? [] : DEFAULT_TOOLSETS);
   if (toolsets.includes("all")) toolsets = [...TOOLSET_KEYS];
   const unknown = toolsets.filter((key) => !TOOLSET_KEYS.has(key));
   if (unknown.length) warnings.push(`Ignored unknown toolsets: ${unknown.join(", ")}`);
-  const mode = url?.mode ?? (narrows ? "tools" : "exec");
+  const mode = url?.mode ?? (url?.splitWrites ? "exec" : "tools");
   if (url?.splitWrites && mode !== "exec") {
     warnings.push("Ignored split_writes: it only applies in exec mode");
   }

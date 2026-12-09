@@ -112,7 +112,13 @@ describe.each([
     expect(client.getNegotiatedProtocolVersion()).toBe(version);
     const names = (await client.listTools()).tools.map((t) => t.name);
     expect(names).toEqual(
-      expect.arrayContaining(["exec", "learn", "start_agent_session", "send_feedback"]),
+      expect.arrayContaining([
+        "list_workflows",
+        "get_tool_schema",
+        "learn",
+        "start_agent_session",
+        "send_feedback",
+      ]),
     );
   });
 

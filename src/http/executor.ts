@@ -2,7 +2,7 @@ import { Validator, type OutputUnit } from "@cfworker/json-schema";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import * as Sentry from "@sentry/cloudflare";
 
-import type { JsonSchema, RegisteredTool } from "../registry";
+import { fullInputSchema, type JsonSchema, type RegisteredTool } from "../registry";
 import { ApiKeyExchangeError, type ApiKeyCache } from "./api-keys";
 import {
   missingToken,
@@ -179,9 +179,9 @@ function describeErrors(errors: OutputUnit[]): string {
   return lines.slice(0, 8).join("\n");
 }
 
-/** Checks arguments against the tool's advertised schema. The API still validates the request. */
+/** Checks arguments against the tool's full schema, summarized fields included. The API still validates the request. */
 function validateArguments(tool: RegisteredTool, args: Record<string, unknown>): void {
-  const result = validatorFor(tool.inputSchema).validate(args);
+  const result = validatorFor(fullInputSchema(tool)).validate(args);
   if (!result.valid) {
     throw new ToolArgumentError(
       `Invalid arguments for ${tool.name}:\n${describeErrors(result.errors)}`,

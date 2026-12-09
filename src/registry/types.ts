@@ -40,11 +40,22 @@ export interface GeneratedTool {
   description: string;
   toolset: string;
   annotations: ToolAnnotations;
+  /** What tools/list serves: the schema after overrides, with large fields summarized. */
   inputSchema: JsonSchema;
+  /** Dotted paths of the fields summarized in inputSchema, served whole by get_tool_schema. */
+  summarizedFields?: string[];
+  /**
+   * The full input schema, when inputSchema is summarized: what tools/call
+   * validates and get_tool_schema serves. When `definitions` is set, its
+   * `$defs` live once per API in src/generated/defs and `definitions` names
+   * the ones it uses (see fullInputSchema in src/registry).
+   */
+  fullInputSchema?: JsonSchema;
+  definitions?: string[];
   args: ArgMap;
   /** An override changed the generated input schema. */
   trimmed: boolean;
-  /** The schema is at or over INPUT_SCHEMA_CHAR_LIMIT, so tools mode doesn't list it. */
+  /** The listed schema is at or over INPUT_SCHEMA_CHAR_LIMIT, so tools mode doesn't list it. */
   execOnly: boolean;
   /** Needs a `confirmation_token` from its `<name>_prepare` tool before it runs. */
   confirm?: boolean;
@@ -70,3 +81,6 @@ export interface GeneratedSkill {
   /** Supporting files by path, e.g. `WorkflowDelayStep.json`. */
   files: Record<string, string>;
 }
+
+/** Schema definitions shared by summarized tools' full schemas, by API and name. */
+export type SharedDefs = Record<ApiId, Record<string, JsonSchema>>;

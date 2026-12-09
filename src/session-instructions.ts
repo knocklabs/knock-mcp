@@ -42,6 +42,8 @@ export function buildInstructions(input: {
   execOnlyHidden: RegisteredTool[];
   /** Exec mode only: the exec tools registered (exec, or exec_read and maybe exec_write). */
   execTools?: string[];
+  /** Whether get_tool_schema is registered (tools mode, with summarized schemas listed). */
+  schemaLookup?: boolean;
   /** Whether the learn tool is registered. */
   learn?: boolean;
   /** Whether results carry dashboard_url links (the site has a dashboard URL). */
@@ -57,6 +59,12 @@ export function buildInstructions(input: {
       : "This connection is in tools mode: each Knock API endpoint is its own tool.",
     `Toolsets: ${config.toolsets.join(", ") || "none"}.${config.readonly ? " Read-only: tools that change data are hidden." : ""}`,
   ];
+
+  if (input.schemaLookup) {
+    lines.push(
+      "A few large fields, such as a workflow's steps, are summarized in the tool list: their description says to call get_tool_schema. Fetch the full shape before building those values; calls are still checked against it.",
+    );
+  }
 
   if (input.learn) {
     lines.push(
@@ -85,7 +93,8 @@ export function buildInstructions(input: {
   }
 
   const notes = [...warnings];
-  if (listedTokens > LARGE_TOOLS_MODE_TOKENS) {
+  // A bare URL lists every tool on purpose; only point out the cost when the URL chose the tools.
+  if (listedTokens > LARGE_TOOLS_MODE_TOKENS && config.source !== "default") {
     notes.push(
       `These tools take roughly ${listedTokens.toLocaleString("en-US")} tokens to list. Consider mode=exec or fewer toolsets.`,
     );
