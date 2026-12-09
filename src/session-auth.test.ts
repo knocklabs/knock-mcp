@@ -70,14 +70,12 @@ describe("buildOauthProps", () => {
         subjectToken: "authkit-jwt",
         clientId: "client-1",
         site: "eu1",
-        selectedGroups: ["documentation"],
       }),
     ).toEqual({
       authKind: "oauth",
       subjectToken: "authkit-jwt",
       clientId: "client-1",
       site: "eu1",
-      selectedGroups: ["documentation"],
     });
   });
 });

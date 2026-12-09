@@ -7,7 +7,6 @@ import {
   type ServedSitesEnv,
 } from "./knock-sites";
 import { sha256Hex } from "./sha256";
-import { allToolGroupKeys } from "./tool-groups";
 import type { Props } from "./types";
 
 /** Knock Management API service tokens (`https://docs.knock.app/developer-tools/service-tokens`). */
@@ -42,8 +41,8 @@ export function isKnockServiceToken(token: string): boolean {
 
 /**
  * Build MCP session props for a validated service token.
- * Service-token sessions enable every tool group with read/write Management
- * API access; the token's own scopes are the real authorization boundary.
+ * Service-token sessions choose tools from the MCP URL like OAuth ones; the
+ * token's own scopes are the real authorization boundary.
  */
 export function buildServiceTokenProps(
   serviceToken: string,
@@ -53,8 +52,6 @@ export function buildServiceTokenProps(
     authKind: "service_token",
     serviceToken,
     clientId: SERVICE_TOKEN_CLIENT_ID,
-    selectedGroups: allToolGroupKeys(),
-    mapiAccessMode: "read_write",
     ...(identity ? { accountSlug: identity.accountSlug, accountName: identity.accountName } : {}),
     ...(identity?.site && identity.site !== DEFAULT_KNOCK_SITE ? { site: identity.site } : {}),
   };

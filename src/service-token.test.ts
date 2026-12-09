@@ -8,7 +8,6 @@ import {
   parseWhoamiIdentity,
   resolveKnockServiceToken,
 } from "./service-token";
-import { allToolGroupKeys } from "./tool-groups";
 
 function memoryKv() {
   const store = new Map<string, string>();
@@ -73,13 +72,11 @@ describe("parseWhoamiIdentity", () => {
 });
 
 describe("buildServiceTokenProps", () => {
-  it("enables every tool group with read/write Management API access", () => {
+  it("carries the token and no tool selection, which comes from the URL", () => {
     expect(buildServiceTokenProps("knock_st_secret")).toEqual({
       authKind: "service_token",
       serviceToken: "knock_st_secret",
       clientId: SERVICE_TOKEN_CLIENT_ID,
-      selectedGroups: allToolGroupKeys(),
-      mapiAccessMode: "read_write",
     });
   });
 
