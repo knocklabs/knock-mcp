@@ -4,11 +4,6 @@
   "main": "src/index.ts",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "compatibility_date": "2025-02-01",
-  "worker_loaders": [
-    {
-      "binding": "LOADER"
-    }
-  ],
   "migrations": [
     {
       "new_sqlite_classes": ["KnockMCP"],
@@ -47,6 +42,10 @@
     "INFRA_ENV": "production",
     "KNOCK_CONTROL_URL": "https://control.knock.app",
     "KNOCK_EU1_CONTROL_URL": "https://control.eu.knock.app",
+    "KNOCK_API_URL": "https://api.knock.app",
+    "KNOCK_EU1_API_URL": "https://api.eu.knock.app",
+    "KNOCK_DASHBOARD_URL": "https://dashboard.knock.app",
+    "KNOCK_EU1_DASHBOARD_URL": "https://dashboard.eu.knock.app",
     "KNOCK_SERVED_SITES": "us1",
     "MCP_ORIGIN": "https://mcp.knock.app",
     "POSTHOG_HOST": "https://us.i.posthog.com"
@@ -68,11 +67,6 @@
         "mode": "targeted",
         "region": "aws:eu-central-1"
       },
-      "worker_loaders": [
-        {
-          "binding": "LOADER"
-        }
-      ],
       "durable_objects": {
         "bindings": [
           {
@@ -99,8 +93,101 @@
         "INFRA_ENV": "production",
         "KNOCK_CONTROL_URL": "https://control.knock.app",
         "KNOCK_EU1_CONTROL_URL": "https://control.eu.knock.app",
+        "KNOCK_API_URL": "https://api.knock.app",
+        "KNOCK_EU1_API_URL": "https://api.eu.knock.app",
+        "KNOCK_DASHBOARD_URL": "https://dashboard.knock.app",
+        "KNOCK_EU1_DASHBOARD_URL": "https://dashboard.eu.knock.app",
         "KNOCK_SERVED_SITES": "eu1",
         "MCP_ORIGIN": "https://mcp.eu.knock.app",
+        "POSTHOG_HOST": "https://eu.i.posthog.com"
+      }
+    },
+    // v2 beside v1: mcp-v2.knock.app, against production Control and AuthKit, while
+    // mcp.knock.app keeps serving v1. Like production, it serves us1 itself and hands eu1
+    // accounts to its own eu1 deployment (v2-eu1). Deploy v2-eu1 first:
+    // `npm run deploy:v2`. MCP_PUBLIC_ORIGIN names the URL that fronts both.
+    "v2": {
+      "name": "knock-mcp-v2",
+      "durable_objects": {
+        "bindings": [
+          {
+            "class_name": "KnockMCP",
+            "name": "MCP_OBJECT"
+          }
+        ]
+      },
+      // A namespace of its own; Wrangler creates it on the first deploy.
+      "kv_namespaces": [
+        {
+          "binding": "OAUTH_KV"
+        }
+      ],
+      "services": [
+        {
+          "binding": "EU1_MCP",
+          "service": "knock-mcp-v2-eu1"
+        }
+      ],
+      "routes": [
+        {
+          "pattern": "mcp-v2.knock.app",
+          "custom_domain": true
+        }
+      ],
+      "vars": {
+        "KNOCK_AUTH_URL": "https://signin.knock.app",
+        "INFRA_ENV": "production",
+        "KNOCK_CONTROL_URL": "https://control.knock.app",
+        "KNOCK_EU1_CONTROL_URL": "https://control.eu.knock.app",
+        "KNOCK_API_URL": "https://api.knock.app",
+        "KNOCK_EU1_API_URL": "https://api.eu.knock.app",
+        "KNOCK_DASHBOARD_URL": "https://dashboard.knock.app",
+        "KNOCK_EU1_DASHBOARD_URL": "https://dashboard.eu.knock.app",
+        "KNOCK_SERVED_SITES": "us1",
+        "MCP_ORIGIN": "https://mcp-v2.knock.app",
+        "MCP_PUBLIC_ORIGIN": "https://mcp-v2.knock.app",
+        "POSTHOG_HOST": "https://us.i.posthog.com"
+      }
+    },
+    // eu1 accounts for v2: requests mcp-v2.knock.app forwards, and clients connected to
+    // mcp-v2.eu.knock.app directly.
+    "v2-eu1": {
+      "name": "knock-mcp-v2-eu1",
+      "placement": {
+        "mode": "targeted",
+        "region": "aws:eu-central-1"
+      },
+      "durable_objects": {
+        "bindings": [
+          {
+            "class_name": "KnockMCP",
+            "name": "MCP_OBJECT"
+          }
+        ]
+      },
+      "kv_namespaces": [
+        {
+          "binding": "OAUTH_KV"
+        }
+      ],
+      "routes": [
+        {
+          "pattern": "mcp-v2.eu.knock.app",
+          "custom_domain": true
+        }
+      ],
+      "vars": {
+        "KNOCK_AUTH_URL": "https://signin.knock.app",
+        "INFRA_ENV": "production",
+        "KNOCK_CONTROL_URL": "https://control.knock.app",
+        "KNOCK_EU1_CONTROL_URL": "https://control.eu.knock.app",
+        "KNOCK_API_URL": "https://api.knock.app",
+        "KNOCK_EU1_API_URL": "https://api.eu.knock.app",
+        "KNOCK_DASHBOARD_URL": "https://dashboard.knock.app",
+        "KNOCK_EU1_DASHBOARD_URL": "https://dashboard.eu.knock.app",
+        "KNOCK_SERVED_SITES": "eu1",
+        "MCP_ORIGIN": "https://mcp-v2.eu.knock.app",
+        "MCP_PUBLIC_ORIGIN": "https://mcp-v2.knock.app",
         "POSTHOG_HOST": "https://eu.i.posthog.com"
       }
     },
@@ -109,11 +196,6 @@
     // every site itself, so it has no KNOCK_SERVED_SITES or EU1_MCP binding.
     "dev": {
       "name": "knock-mcp-dev",
-      "worker_loaders": [
-        {
-          "binding": "LOADER"
-        }
-      ],
       "durable_objects": {
         "bindings": [
           {
@@ -141,6 +223,10 @@
         "INFRA_ENV": "development",
         "KNOCK_CONTROL_URL": "https://control.knock-dev.app",
         "KNOCK_EU1_CONTROL_URL": "https://control.eu.knock-dev.app",
+        "KNOCK_API_URL": "https://api.knock-dev.app",
+        "KNOCK_EU1_API_URL": "https://api.eu.knock-dev.app",
+        "KNOCK_DASHBOARD_URL": "https://dashboard.knock-dev.app",
+        "KNOCK_EU1_DASHBOARD_URL": "https://dashboard.eu.knock-dev.app",
         "MCP_ORIGIN": "https://mcp.knock-dev.app",
         "POSTHOG_HOST": "https://us.i.posthog.com"
       }
