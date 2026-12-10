@@ -30,6 +30,7 @@ import { registerSchemaLookupTool } from "./tools/schema-lookup";
 import { advertiseJsonSchemas, registerGeneratedTools } from "./tools/generated";
 import { HANDWRITTEN_TOOLS } from "./tools/handwritten";
 import { installRedirects, whereIsMessage } from "./tools/redirects";
+import { publicMcpOrigin } from "./site-forwarding";
 import type { Props } from "./types";
 
 export interface SessionTools {
@@ -228,6 +229,7 @@ export function buildKnockServer(input: {
           schemaLookup,
           learn: session.handwritten.has("learn"),
           dashboardLinks: Boolean(getKnockDashboardBaseUrl(env, props.site)),
+          mcpOrigin: publicMcpOrigin(env),
         }),
       },
     ),

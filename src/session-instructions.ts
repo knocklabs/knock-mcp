@@ -48,6 +48,8 @@ export function buildInstructions(input: {
   learn?: boolean;
   /** Whether results carry dashboard_url links (the site has a dashboard URL). */
   dashboardLinks?: boolean;
+  /** The MCP URL's origin for the example; defaults to https://mcp.knock.app. */
+  mcpOrigin?: string;
 }): string {
   const { config, warnings, listed, execOnlyHidden } = input;
   const listedTokens = config.mode === "tools" ? estimateTokens(listed) : 0;
@@ -114,7 +116,7 @@ export function buildInstructions(input: {
 
   lines.push(
     "",
-    "To change what this connection exposes, edit its MCP URL and reconnect. Parameters: toolsets (comma-separated, or all), tools, exclude_tools, readonly (true or false), mode (tools or exec), split_writes (true for separate read and write tools in exec mode). Example: https://mcp.knock.app/mcp?toolsets=workflows,version_control&readonly=true",
+    `To change what this connection exposes, edit its MCP URL and reconnect. Parameters: toolsets (comma-separated, or all), tools, exclude_tools, readonly (true or false), mode (tools or exec), split_writes (true for separate read and write tools in exec mode). Example: ${input.mcpOrigin ?? "https://mcp.knock.app"}/mcp?toolsets=workflows,version_control&readonly=true`,
   );
   return lines.join("\n");
 }

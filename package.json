@@ -10,6 +10,7 @@
     "cf-typegen": "wrangler types",
     "deploy": "wrangler deploy",
     "deploy:dev": "wrangler deploy --env dev",
+    "deploy:v2": "wrangler deploy --env v2-eu1 && wrangler deploy --env v2",
     "dev": "wrangler dev",
     "inspector": "mcp-inspector --config mcp-inspector.json",
     "start": "wrangler dev",
