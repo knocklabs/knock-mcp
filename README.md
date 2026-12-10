@@ -269,6 +269,25 @@ npm run deploy
 
 Local dev (`DEV_ORIGIN` set) serves every region from one `wrangler dev`, whatever `KNOCK_SERVED_SITES` says.
 
+### v2 beside v1 (mcp-v2.knock.app)
+
+The `v2` and `v2-eu1` environments in `wrangler.jsonc` run this worker at
+`https://mcp-v2.knock.app/mcp` against production, while `mcp.knock.app` keeps serving v1. They
+mirror production: `knock-mcp-v2` serves us1 and forwards eu1 accounts to `knock-mcp-v2-eu1`
+(`mcp-v2.eu.knock.app`). `MCP_PUBLIC_ORIGIN` names the URL that fronts both, so the eu1
+deployment accepts tokens issued for `mcp-v2.knock.app` and region errors point there. Each gets
+its own KV namespace on the first deploy. Set their secrets, then deploy (eu1 first):
+
+```bash
+for env in v2-eu1 v2; do
+  wrangler secret put KNOCK_OAUTH_CLIENT_SECRET --env $env
+  wrangler secret put CONFIRMATION_SIGNING_KEY --env $env
+  wrangler secret put SENTRY_DSN --env $env              # optional
+  wrangler secret put POSTHOG_PROJECT_TOKEN --env $env   # optional; the EU project for v2-eu1
+done
+npm run deploy:v2
+```
+
 ### Development deployment
 
 `npm run deploy:dev` deploys the `dev` environment in `wrangler.jsonc` to
