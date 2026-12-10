@@ -195,6 +195,7 @@ describe.each([
     const client = await connect(era);
     for (const [name, message] of [
       ["stop_knock_agent", "stop_agent_session"],
+      ["get_more_tools", "use send_feedback"],
       ["nonsense", "No tool named nonsense"],
     ]) {
       const result = await client.callTool({ name, arguments: {} });

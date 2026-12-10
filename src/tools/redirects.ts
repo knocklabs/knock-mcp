@@ -1,5 +1,6 @@
 import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 
+import { FEEDBACK_TOOL_NAME } from "../feedback";
 import { HANDWRITTEN_TOOL_NAMES, type RegisteredTool } from "../registry";
 import type { SessionConfig } from "../session-config";
 import { execToolFor } from "./exec";
@@ -25,6 +26,10 @@ export const V1_TOOL_REDIRECTS: Record<string, Redirect> = {
   search_mapi: { to: "exec_read", note: 'run it with command "search"' },
   execute_mapi_read: { to: "exec_read" },
   execute_mapi_write: { to: "exec_write" },
+  get_more_tools: {
+    to: FEEDBACK_TOOL_NAME,
+    note: 'report the missing capability with feedback_type "missing_capability"',
+  },
   start_knock_agent: { to: "start_agent_session" },
   get_knock_agent: { to: "get_agent_session" },
   stop_knock_agent: { to: "stop_agent_session" },
@@ -95,7 +100,8 @@ function reach(name: string, tool: RegisteredTool | undefined, s: RedirectSessio
   }
 
   if (!tool) {
-    if (s.handwritten.has(name)) return `Call ${name}.`;
+    // Every connection has send_feedback (from PostHog's instrumentation or our own).
+    if (s.handwritten.has(name) || name === FEEDBACK_TOOL_NAME) return `Call ${name}.`;
     const handwritten = HANDWRITTEN_TOOLS.find((t) => t.name === name);
     if (
       handwritten &&
