@@ -6,10 +6,12 @@ import activate_guide from "./activate_guide";
 import activate_workflow from "./activate_workflow";
 import archive_asset from "./archive_asset";
 import archive_audience from "./archive_audience";
+import archive_email_layout from "./archive_email_layout";
 import archive_goal from "./archive_goal";
 import archive_guide from "./archive_guide";
 import archive_partial from "./archive_partial";
 import archive_reusable_request from "./archive_reusable_request";
+import archive_translation from "./archive_translation";
 import archive_webhook from "./archive_webhook";
 import archive_workflow from "./archive_workflow";
 import attach_goal from "./attach_goal";
@@ -26,7 +28,9 @@ import delete_preference_category from "./delete_preference_category";
 import delete_tag from "./delete_tag";
 import delete_variable from "./delete_variable";
 import detach_goal from "./detach_goal";
+import discard_email_layout_changes from "./discard_email_layout_changes";
 import discard_partial_changes from "./discard_partial_changes";
+import discard_translation_changes from "./discard_translation_changes";
 import discard_workflow_changes from "./discard_workflow_changes";
 import get_audience from "./get_audience";
 import get_billing_summary from "./get_billing_summary";
@@ -109,9 +113,13 @@ import run_test_workflow from "./run_test_workflow";
 import run_warehouse_sync from "./run_warehouse_sync";
 import send_broadcast from "./send_broadcast";
 import send_broadcast_prepare from "./send_broadcast_prepare";
+import set_default_email_layout from "./set_default_email_layout";
+import unarchive_audience from "./unarchive_audience";
+import unarchive_email_layout from "./unarchive_email_layout";
 import unarchive_guide from "./unarchive_guide";
 import unarchive_partial from "./unarchive_partial";
 import unarchive_reusable_request from "./unarchive_reusable_request";
+import unarchive_translation from "./unarchive_translation";
 import unarchive_workflow from "./unarchive_workflow";
 import update_warehouse_sync_settings from "./update_warehouse_sync_settings";
 import update_webhook from "./update_webhook";
@@ -152,10 +160,12 @@ export const tools: GeneratedTool[] = [
   activate_workflow,
   archive_asset,
   archive_audience,
+  archive_email_layout,
   archive_goal,
   archive_guide,
   archive_partial,
   archive_reusable_request,
+  archive_translation,
   archive_webhook,
   archive_workflow,
   attach_goal,
@@ -172,7 +182,9 @@ export const tools: GeneratedTool[] = [
   delete_tag,
   delete_variable,
   detach_goal,
+  discard_email_layout_changes,
   discard_partial_changes,
+  discard_translation_changes,
   discard_workflow_changes,
   get_audience,
   get_billing_summary,
@@ -255,9 +267,13 @@ export const tools: GeneratedTool[] = [
   run_warehouse_sync,
   send_broadcast,
   send_broadcast_prepare,
+  set_default_email_layout,
+  unarchive_audience,
+  unarchive_email_layout,
   unarchive_guide,
   unarchive_partial,
   unarchive_reusable_request,
+  unarchive_translation,
   unarchive_workflow,
   update_warehouse_sync_settings,
   update_webhook,
@@ -300,18 +316,6 @@ export const excluded: ExcludedOperation[] = [
     "operationId": "archiveBroadcast",
     "method": "DELETE",
     "path": "/v1/broadcasts/{broadcast_key}",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
-    "operationId": "archiveEmailLayout",
-    "method": "DELETE",
-    "path": "/v1/email_layouts/{email_layout_key}",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
-    "operationId": "archiveTranslation",
-    "method": "DELETE",
-    "path": "/v1/translations/{locale_code}",
     "reason": "Write tool without a reviewed override"
   },
   {
@@ -375,12 +379,6 @@ export const excluded: ExcludedOperation[] = [
     "reason": "Write tool without a reviewed override"
   },
   {
-    "operationId": "discardEmailLayoutChanges",
-    "method": "PUT",
-    "path": "/v1/email_layouts/{email_layout_key}/discard",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
     "operationId": "discardGuideChanges",
     "method": "PUT",
     "path": "/v1/guides/{guide_key}/discard",
@@ -390,12 +388,6 @@ export const excluded: ExcludedOperation[] = [
     "operationId": "discardReusableRequestChanges",
     "method": "PUT",
     "path": "/v1/reusable_requests/{reusable_request_key}/discard",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
-    "operationId": "discardTranslationChanges",
-    "method": "PUT",
-    "path": "/v1/translations/{locale_code}/discard",
     "reason": "Write tool without a reviewed override"
   },
   {
@@ -423,39 +415,15 @@ export const excluded: ExcludedOperation[] = [
     "reason": "Write tool without a reviewed override"
   },
   {
-    "operationId": "setDefaultEmailLayout",
-    "method": "PUT",
-    "path": "/v1/email_layouts/{email_layout_key}/default",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
     "operationId": "testWarehouseConnection",
     "method": "PUT",
     "path": "/v1/warehouses/{warehouse_key}/test",
     "reason": "Write tool without a reviewed override"
   },
   {
-    "operationId": "unarchiveAudience",
-    "method": "PUT",
-    "path": "/v1/audiences/{audience_key}/unarchive",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
     "operationId": "unarchiveBroadcast",
     "method": "PUT",
     "path": "/v1/broadcasts/{broadcast_key}/unarchive",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
-    "operationId": "unarchiveEmailLayout",
-    "method": "PUT",
-    "path": "/v1/email_layouts/{email_layout_key}/unarchive",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
-    "operationId": "unarchiveTranslation",
-    "method": "PUT",
-    "path": "/v1/translations/{locale_code}/unarchive",
     "reason": "Write tool without a reviewed override"
   },
   {
