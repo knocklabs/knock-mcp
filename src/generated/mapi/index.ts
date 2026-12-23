@@ -303,6 +303,18 @@ export const excluded: ExcludedOperation[] = [
     "reason": "Write tool without a reviewed override"
   },
   {
+    "operationId": "archiveEmailLayout",
+    "method": "DELETE",
+    "path": "/v1/email_layouts/{email_layout_key}",
+    "reason": "Write tool without a reviewed override"
+  },
+  {
+    "operationId": "archiveTranslation",
+    "method": "DELETE",
+    "path": "/v1/translations/{locale_code}",
+    "reason": "Write tool without a reviewed override"
+  },
+  {
     "operationId": "archiveWarehouse",
     "method": "DELETE",
     "path": "/v1/warehouses/{warehouse_key}",
@@ -363,6 +375,12 @@ export const excluded: ExcludedOperation[] = [
     "reason": "Write tool without a reviewed override"
   },
   {
+    "operationId": "discardEmailLayoutChanges",
+    "method": "PUT",
+    "path": "/v1/email_layouts/{email_layout_key}/discard",
+    "reason": "Write tool without a reviewed override"
+  },
+  {
     "operationId": "discardGuideChanges",
     "method": "PUT",
     "path": "/v1/guides/{guide_key}/discard",
@@ -372,6 +390,12 @@ export const excluded: ExcludedOperation[] = [
     "operationId": "discardReusableRequestChanges",
     "method": "PUT",
     "path": "/v1/reusable_requests/{reusable_request_key}/discard",
+    "reason": "Write tool without a reviewed override"
+  },
+  {
+    "operationId": "discardTranslationChanges",
+    "method": "PUT",
+    "path": "/v1/translations/{locale_code}/discard",
     "reason": "Write tool without a reviewed override"
   },
   {
@@ -399,15 +423,39 @@ export const excluded: ExcludedOperation[] = [
     "reason": "Write tool without a reviewed override"
   },
   {
+    "operationId": "setDefaultEmailLayout",
+    "method": "PUT",
+    "path": "/v1/email_layouts/{email_layout_key}/default",
+    "reason": "Write tool without a reviewed override"
+  },
+  {
     "operationId": "testWarehouseConnection",
     "method": "PUT",
     "path": "/v1/warehouses/{warehouse_key}/test",
     "reason": "Write tool without a reviewed override"
   },
   {
+    "operationId": "unarchiveAudience",
+    "method": "PUT",
+    "path": "/v1/audiences/{audience_key}/unarchive",
+    "reason": "Write tool without a reviewed override"
+  },
+  {
     "operationId": "unarchiveBroadcast",
     "method": "PUT",
     "path": "/v1/broadcasts/{broadcast_key}/unarchive",
+    "reason": "Write tool without a reviewed override"
+  },
+  {
+    "operationId": "unarchiveEmailLayout",
+    "method": "PUT",
+    "path": "/v1/email_layouts/{email_layout_key}/unarchive",
+    "reason": "Write tool without a reviewed override"
+  },
+  {
+    "operationId": "unarchiveTranslation",
+    "method": "PUT",
+    "path": "/v1/translations/{locale_code}/unarchive",
     "reason": "Write tool without a reviewed override"
   },
   {

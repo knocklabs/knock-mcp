@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "GET",
   "path": "/v1/reusable_requests",
   "title": "List reusable requests",
-  "description": "Returns a paginated list of reusable requests for an environment.",
+  "description": "Returns a paginated list of reusable requests for an environment. Settings omit `url`, `body`, `headers`, `query_params` and `signing_key` unless the token has the `workflows:manage` permission in the environment.",
   "toolset": "workflows",
   "annotations": {
     "readOnlyHint": true,

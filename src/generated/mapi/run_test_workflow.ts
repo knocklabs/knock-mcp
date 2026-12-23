@@ -41,7 +41,7 @@ const tool: GeneratedTool = {
         "type": "object"
       },
       "cancellation_key": {
-        "description": "A key to cancel the workflow run.",
+        "description": "A key to cancel the workflow run while it is paused. Cancelling uses the committed workflow, so the workflow must be committed and active in the environment. See [canceling workflows](https://docs.knock.app/send-notifications/canceling-workflows).",
         "type": [
           "string",
           "null"

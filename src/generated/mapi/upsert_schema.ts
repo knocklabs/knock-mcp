@@ -25,6 +25,9 @@ const tool: GeneratedTool = {
         "type": "string",
         "description": "The item schema type to upsert (`user`, `tenant`, or `object`)."
       },
+      "schema": {
+        "$ref": "#/$defs/ItemSchemaRequest"
+      },
       "collection": {
         "type": "string",
         "description": "The object collection, required when `item_type` is `object`."
@@ -41,7 +44,70 @@ const tool: GeneratedTool = {
     "additionalProperties": false,
     "required": [
       "item_type"
-    ]
+    ],
+    "$defs": {
+      "ItemSchemaProperty": {
+        "description": "A property definition within an item schema.",
+        "properties": {
+          "description": {
+            "description": "The description of the property.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "item_type": {
+            "description": "The referenced item type when the property stores an item reference.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "key": {
+            "description": "The property key.",
+            "type": "string"
+          },
+          "preview_text": {
+            "description": "The property preview text.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "description": "The primitive or referenced item type for the property.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "visible": {
+            "description": "Whether the property is visible in the schema management UI.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
+      "ItemSchemaRequest": {
+        "description": "The item schema properties to change. Properties that aren't listed are left unchanged.",
+        "properties": {
+          "properties": {
+            "description": "The properties to add or update, matched by `key`.",
+            "items": {
+              "$ref": "#/$defs/ItemSchemaProperty"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "properties"
+        ],
+        "type": "object"
+      }
+    }
   },
   "args": {
     "path": [
@@ -52,7 +118,9 @@ const tool: GeneratedTool = {
       "environment",
       "branch"
     ],
-    "body": [],
+    "body": [
+      "schema"
+    ],
     "bodyMode": "flat",
     "environment": false
   },

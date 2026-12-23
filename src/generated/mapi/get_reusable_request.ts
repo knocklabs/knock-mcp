@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "GET",
   "path": "/v1/reusable_requests/{reusable_request_key}",
   "title": "Get a reusable request",
-  "description": "Retrieves a reusable request by its key.",
+  "description": "Retrieves a reusable request by its key. Settings omit `url`, `body`, `headers`, `query_params` and `signing_key` unless the token has the `workflows:manage` permission in the environment.",
   "toolset": "workflows",
   "annotations": {
     "readOnlyHint": true,

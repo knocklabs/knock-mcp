@@ -40,6 +40,10 @@ const tool: GeneratedTool = {
       "limit": {
         "type": "integer",
         "description": "The number of entries to fetch per-page."
+      },
+      "include_json_schema": {
+        "type": "boolean",
+        "description": "Whether to include a `json_schema` for each step's `values`, built from its message type variant."
       }
     },
     "additionalProperties": false
@@ -51,7 +55,8 @@ const tool: GeneratedTool = {
       "branch",
       "after",
       "before",
-      "limit"
+      "limit",
+      "include_json_schema"
     ],
     "body": [],
     "bodyMode": "none",

@@ -83,7 +83,7 @@ const tool: GeneratedTool = {
             "type": "object"
           },
           "steps": {
-            "description": "A list of broadcast step objects in the broadcast. Broadcasts only support channel, branch, and delay steps.",
+            "description": "A list of broadcast step objects in the broadcast. Broadcasts support channel, delay, branch, random cohort, update data, update object, update tenant, update user, and wait for event steps.",
             "items": {
               "type": "object",
               "additionalProperties": true,

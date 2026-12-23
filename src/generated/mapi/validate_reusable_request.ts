@@ -97,7 +97,7 @@ const tool: GeneratedTool = {
         "type": "object"
       },
       "ReusableRequestSettings": {
-        "description": "The HTTP request a reusable request runs.",
+        "description": "The HTTP request a fetch step or reusable request runs. A fetch step linked to a reusable request takes its request from the reusable request.",
         "properties": {
           "body": {
             "description": "The body of the request. Only used for POST or PUT requests.",

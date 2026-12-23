@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "GET",
   "path": "/v1/workflows/{workflow_key}",
   "title": "Get a workflow",
-  "description": "Retrieve a workflow by its key in a given environment.",
+  "description": "Retrieve a workflow by its key in a given environment. HTTP fetch steps omit `url`, `body`, `headers`, `query_params` and `signing_key` from their settings unless the token has the `workflows:manage` permission in the environment.",
   "toolset": "workflows",
   "annotations": {
     "readOnlyHint": true,

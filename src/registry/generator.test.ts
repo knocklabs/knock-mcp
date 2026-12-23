@@ -5,8 +5,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import {
+  type ApiConfig,
+  type JsonObject,
   applyOverrides,
   buildSkills,
+  buildTool,
   deriveAnnotations,
   loadSpec,
   shareDefs,
@@ -87,6 +90,47 @@ describe("deriveAnnotations", () => {
 
   it("always sets openWorldHint", () => {
     expect(deriveAnnotations("GET", "/v1/x", "get_x").openWorldHint).toBe(true);
+  });
+});
+
+describe("buildTool", () => {
+  const api: ApiConfig = {
+    id: "api",
+    specUrl: "https://api.knock.test/v1/openapi",
+    specEnvVar: "KNOCK_API_OPENAPI_URL",
+    exclude: {},
+    hiddenQueryParams: [],
+    environmentArgument: false,
+    overrides: {},
+  };
+
+  it("turns a header parameter into a snake_case argument sent as that header", () => {
+    const operation: JsonObject = {
+      operationId: "triggerWorkflow",
+      parameters: [
+        { in: "path", name: "key", required: true, schema: { type: "string" } },
+        {
+          in: "header",
+          name: "Idempotency-Key",
+          required: false,
+          description: "A unique key for this request.",
+          schema: { type: "string" },
+        },
+      ],
+    };
+    const tool = buildTool(
+      api,
+      new SpecReader({}),
+      "/v1/workflows/{key}/trigger",
+      "post",
+      {},
+      operation,
+    );
+    expect(tool.args.headers).toEqual({ idempotency_key: "Idempotency-Key" });
+    expect(tool.inputSchema.properties).toMatchObject({
+      idempotency_key: { type: "string", description: "A unique key for this request." },
+    });
+    expect(tool.inputSchema.required).toEqual(["key"]);
   });
 });
 
