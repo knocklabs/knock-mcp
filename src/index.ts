@@ -13,6 +13,7 @@ import {
 } from "./protected-resource";
 import { authenticateMcpRequest } from "./request-auth";
 import { sentryConfig } from "./sentry";
+import { parseUrlConfig } from "./session-config";
 import { requestOrigin, routeMcpRequest } from "./site-forwarding";
 
 export { KnockMCP } from "./legacy-session";
@@ -54,7 +55,14 @@ const handler = {
 
     return routeMcpRequest(request, env, {
       authenticate: () => authenticateMcpRequest(request, env, canonicalMcpResource(origin)),
-      serve: (props) => mcpApiHandler.fetch(request, env, Object.assign(ctx, { props })),
+      // Tool settings (toolsets, tools, readonly, mode, …) come from the MCP URL
+      // or X-Knock-* headers, for OAuth and service-token sessions alike.
+      serve: (props) =>
+        mcpApiHandler.fetch(
+          request,
+          env,
+          Object.assign(ctx, { props: { ...props, mcpConfig: parseUrlConfig(request) } }),
+        ),
       signIn: () => signInAgain(origin, "Sign in to Knock to use this MCP server."),
       unavailable: authUnavailable,
     });

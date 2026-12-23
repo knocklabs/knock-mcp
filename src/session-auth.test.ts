@@ -4,6 +4,8 @@ import {
   MISSING_SESSION_CREDENTIALS,
   applySessionSentryContext,
   buildOauthProps,
+  confirmationCaller,
+  credentialKey,
   requireSessionAuth,
   resolveKnockAccessToken,
   sessionAuthFromProps,
@@ -44,7 +46,7 @@ describe("sessionAuthFromProps", () => {
     });
   });
 
-  it("reads an OAuth tokenId", () => {
+  it("reads an AuthKit token", () => {
     expect(sessionAuthFromProps({ subjectToken: "authkit-jwt" })).toEqual({
       kind: "oauth",
       subjectToken: "authkit-jwt",
@@ -64,21 +66,25 @@ describe("requireSessionAuth", () => {
 });
 
 describe("buildOauthProps", () => {
-  it("omits optional consent fields when they are unset", () => {
+  it("stores identity and tokens only, with no tool selection", () => {
     expect(
       buildOauthProps({
         subjectToken: "authkit-jwt",
         clientId: "client-1",
         site: "eu1",
-        selectedGroups: ["documentation"],
       }),
     ).toEqual({
       authKind: "oauth",
       subjectToken: "authkit-jwt",
       clientId: "client-1",
       site: "eu1",
-      selectedGroups: ["documentation"],
     });
+  });
+
+  it("marks a read-only grant", () => {
+    expect(
+      buildOauthProps({ subjectToken: "t", clientId: "c", site: "us1", readOnlyTools: true }),
+    ).toMatchObject({ readOnlyTools: true });
   });
 });
 
@@ -154,5 +160,45 @@ describe("applySessionSentryContext", () => {
     expect(Sentry.setUser).toHaveBeenCalledWith({ id: "acme", email: undefined });
     expect(Sentry.setTag).toHaveBeenCalledWith("knock.auth_kind", "service_token");
     expect(Sentry.setTag).toHaveBeenCalledWith("knock.account_slug", "acme");
+  });
+});
+
+describe("confirmationCaller", () => {
+  const oauth = {
+    subjectToken: "jwt-1",
+    clientId: "client-1",
+    site: "eu1" as const,
+    accountId: "acct-1",
+    userId: "u1",
+  };
+
+  it("binds OAuth confirmations to the person and client, not the access token", () => {
+    expect(confirmationCaller(oauth)).toBe("oauth:eu1:acct-1:client-1:u1");
+    expect(confirmationCaller({ ...oauth, subjectToken: "jwt-2" })).toBe(confirmationCaller(oauth));
+    expect(confirmationCaller({ ...oauth, clientId: "client-2" })).not.toBe(
+      confirmationCaller(oauth),
+    );
+  });
+
+  it("binds OAuth confirmations to the account, which one person can switch between", () => {
+    expect(confirmationCaller({ ...oauth, accountId: "acct-2" })).not.toBe(
+      confirmationCaller(oauth),
+    );
+    expect(confirmationCaller({ ...oauth, accountId: undefined })).toBe("oauth_token:jwt-1");
+  });
+
+  it("falls back to the access token without a user id, and binds service tokens to the token", () => {
+    expect(confirmationCaller({ subjectToken: "jwt-1" })).toBe("oauth_token:jwt-1");
+    expect(confirmationCaller({ serviceToken: "knock_st_1" })).toBe("service_token:knock_st_1");
+  });
+});
+
+describe("credentialKey", () => {
+  it("changes with the access token, so caches never cross consent grants", async () => {
+    const oauth = { subjectToken: "jwt-1", clientId: "client-1", userId: "u1" };
+    expect(await credentialKey(oauth)).not.toBe(
+      await credentialKey({ ...oauth, subjectToken: "jwt-2" }),
+    );
+    expect(await credentialKey(oauth)).not.toContain("jwt-1");
   });
 });

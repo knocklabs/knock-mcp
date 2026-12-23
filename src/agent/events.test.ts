@@ -215,6 +215,22 @@ describe("reduceAgentEvent", () => {
     ]);
   });
 
+  it("keeps a message once when its deltas are followed by the complete block", () => {
+    let state = createAgentRunAccumulator("session-deltas", "run-deltas");
+    for (const payload of [
+      { type: "delta", value: "Hello. What would you like " },
+      { type: "delta", value: "to work on in Knock today?" },
+      { type: "complete", value: "Hello. What would you like to work on in Knock today?" },
+    ]) {
+      state = reduceAgentEvent(state, { type: "textContent", payload });
+    }
+    state = reduceAgentEvent(state, { type: "runEnd", payload: {} });
+
+    expect(finalizeAgentRunResult(state).text).toBe(
+      "Hello. What would you like to work on in Knock today?",
+    );
+  });
+
   it("ignores reasoning events for final output", () => {
     let state = createAgentRunAccumulator("session-reasoning", "run-reasoning");
 

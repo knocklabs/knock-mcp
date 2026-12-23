@@ -32,6 +32,17 @@ export function siteFromVerifiedClaims(claims: Record<string, unknown>): KnockSi
   return isKnockSiteId(site) ? site : undefined;
 }
 
+/**
+ * The account named by the claims of a verified AuthKit access token, without
+ * its site prefix. Undefined when there is no account claim.
+ */
+export function accountIdFromVerifiedClaims(claims: Record<string, unknown>): string | undefined {
+  const claim = claims[ACCOUNT_CLAIM];
+  if (typeof claim !== "string" || claim === "") return undefined;
+  const separator = claim.indexOf(":");
+  return (separator === -1 ? claim : claim.slice(separator + 1)) || undefined;
+}
+
 export type ServedSitesEnv = {
   /** Comma-separated sites this deployment serves itself, e.g. `us1`. Unset serves every site. */
   KNOCK_SERVED_SITES?: string;

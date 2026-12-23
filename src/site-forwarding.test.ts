@@ -349,6 +349,20 @@ describe("requestOrigin", () => {
     );
   });
 
+  it("follows MCP_PUBLIC_ORIGIN for a family deployed beside mcp.knock.app", () => {
+    const v2Eu = {
+      MCP_ORIGIN: "https://mcp-v2.eu.knock.app",
+      MCP_PUBLIC_ORIGIN: "https://mcp-v2.knock.app",
+    };
+    expect(requestOrigin(new Request("https://mcp-v2.knock.app/mcp"), v2Eu)).toBe(
+      "https://mcp-v2.knock.app",
+    );
+    // A token for v1's mcp.knock.app isn't for this family.
+    expect(requestOrigin(new Request("https://mcp.knock.app/mcp"), v2Eu)).toBe(
+      "https://mcp-v2.eu.knock.app",
+    );
+  });
+
   it("is DEV_ORIGIN in local development", () => {
     expect(
       requestOrigin(new Request("https://mcp.knock.app/mcp"), {

@@ -24,6 +24,15 @@ import type { Props } from "./types";
  */
 export const PUBLIC_MCP_ORIGIN = "https://mcp.knock.app";
 
+/**
+ * The one URL that fronts every site for this family of deployments:
+ * mcp.knock.app, or MCP_PUBLIC_ORIGIN for a family deployed beside it (v2 on
+ * mcp-v2.knock.app, whose eu1 deployment takes the requests it forwards).
+ */
+export function publicMcpOrigin(env: { MCP_PUBLIC_ORIGIN?: string }): string {
+  return (env.MCP_PUBLIC_ORIGIN || PUBLIC_MCP_ORIGIN).replace(/\/$/, "");
+}
+
 const SITE_HINT_TTL_SECONDS = 15 * 60;
 const SITE_HINT_KEY_PREFIX = "service-token-site:v1:";
 
@@ -35,8 +44,10 @@ type SiteHintKv = {
 export type SiteForwardingEnv = ServedSitesEnv & {
   /** AuthKit, whose signature a token needs before its site is trusted for routing. */
   KNOCK_AUTH_URL: string;
-  /** This deployment's own origin. Unset means mcp.knock.app. */
+  /** This deployment's own origin. Unset means the public origin. */
   MCP_ORIGIN?: string;
+  /** The URL that fronts every site; unset means mcp.knock.app. */
+  MCP_PUBLIC_ORIGIN?: string;
   /** The eu1 deployment, bound only on the deployment behind mcp.knock.app. */
   EU1_MCP?: Fetcher;
   OAUTH_KV: SiteHintKv;
@@ -48,11 +59,12 @@ export type SiteForwardingEnv = ServedSitesEnv & {
  */
 export function requestOrigin(
   request: Request,
-  env: Pick<SiteForwardingEnv, "DEV_ORIGIN" | "MCP_ORIGIN">,
+  env: Pick<SiteForwardingEnv, "DEV_ORIGIN" | "MCP_ORIGIN" | "MCP_PUBLIC_ORIGIN">,
 ): string {
   if (env.DEV_ORIGIN) return env.DEV_ORIGIN;
-  const own = (env.MCP_ORIGIN || PUBLIC_MCP_ORIGIN).replace(/\/$/, "");
-  return new URL(request.url).origin === PUBLIC_MCP_ORIGIN ? PUBLIC_MCP_ORIGIN : own;
+  const publicOrigin = publicMcpOrigin(env);
+  const own = (env.MCP_ORIGIN || publicOrigin).replace(/\/$/, "");
+  return new URL(request.url).origin === publicOrigin ? publicOrigin : own;
 }
 
 /**
@@ -76,14 +88,14 @@ function siteWorker(env: SiteForwardingEnv, site: KnockSiteId): Fetcher | undefi
   return site === "eu1" ? env.EU1_MCP : undefined;
 }
 
-/** Points a client whose account is in another region at mcp.knock.app. */
-export function wrongRegionResponse(): Response {
+/** Points a client whose account is in another region at the public origin. */
+export function wrongRegionResponse(env: { MCP_PUBLIC_ORIGIN?: string } = {}): Response {
   return Response.json(
     {
       jsonrpc: "2.0",
       error: {
         code: -32001,
-        message: `This Knock account is in a region this server doesn't serve. Connect to ${PUBLIC_MCP_ORIGIN}${MCP_ROUTE} instead.`,
+        message: `This Knock account is in a region this server doesn't serve. Connect to ${publicMcpOrigin(env)}${MCP_ROUTE} instead.`,
       },
       id: null,
     },
@@ -131,7 +143,7 @@ export async function routeMcpRequest(
   }
   if (site) {
     const worker = siteWorker(env, site);
-    return worker ? sendTo(worker, request, handlers) : wrongRegionResponse();
+    return worker ? sendTo(worker, request, handlers) : wrongRegionResponse(env);
   }
 
   const serviceToken = token && isKnockServiceToken(token) ? token : undefined;
@@ -159,7 +171,7 @@ export async function routeMcpRequest(
     }
     return response;
   }
-  if (serviceToken && servesSomeSitesOnly(env)) return wrongRegionResponse();
+  if (serviceToken && servesSomeSitesOnly(env)) return wrongRegionResponse(env);
   return handlers.signIn();
 }
 

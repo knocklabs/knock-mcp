@@ -1,0 +1,10 @@
+{
+  "mapi": {
+    "source": "https://control.knock.app/v1/openapi",
+    "sha256": "a10dbee2253c461dfaa11cb2d16d4a2db266fe8eaf93a6082bc147d0161176d7"
+  },
+  "api": {
+    "source": "https://api.knock.app/v1/openapi",
+    "sha256": "abdb99707c7303d46dc417136d3c7e89a293819155624ac0eda8e78c620994c7"
+  }
+}

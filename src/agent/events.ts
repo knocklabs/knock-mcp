@@ -62,6 +62,8 @@ export interface ParsedAgentEvent {
 
 interface TextDeltaResult {
   append?: string;
+  /** A finished text block: the whole message, which repeats any deltas streamed before it. */
+  complete?: string;
   finish?: boolean;
 }
 
@@ -140,7 +142,7 @@ function readTextDelta(payload: Record<string, unknown>): TextDeltaResult {
   }
 
   if (chunkType === "complete") {
-    return chunkValue ? { append: chunkValue, finish: true } : { finish: true };
+    return chunkValue ? { complete: chunkValue, finish: true } : { finish: true };
   }
 
   const fallback =
@@ -149,7 +151,7 @@ function readTextDelta(payload: Record<string, unknown>): TextDeltaResult {
     readString(payload.message) ??
     readString(asRecord(payload.content)?.text);
 
-  return fallback ? { append: fallback, finish: true } : {};
+  return fallback ? { complete: fallback, finish: true } : {};
 }
 
 function flushTextBuffer(state: AgentRunAccumulator): AgentRunAccumulator {
@@ -372,6 +374,14 @@ export function reduceAgentEvent(
       const delta = readTextDelta(event.payload);
       if (delta.append) {
         next = { ...next, textBuffer: next.textBuffer + delta.append };
+      }
+      if (delta.complete) {
+        // The complete block restates the deltas already buffered, so it replaces them.
+        const buffered = next.textBuffer;
+        const text = delta.complete.startsWith(buffered)
+          ? delta.complete
+          : buffered + delta.complete;
+        next = { ...next, textBuffer: text };
       }
       if (delta.finish) {
         next = flushTextBuffer(next);

@@ -11,23 +11,29 @@ vi.mock("@sentry/cloudflare", async (importOriginal) => ({
   captureException: vi.fn(),
 }));
 
-vi.mock("@cloudflare/codemode", () => ({
-  DynamicWorkerExecutor: class {},
-  resolveProvider: vi.fn(),
-}));
-
 const ENDPOINT = "https://mcp.knock.app/mcp";
 const SESSION_ID = "3f0c8a52-5f0e-4a53-9d2c-6f0f8f7f2a11";
 
 const env = {
   KNOCK_CONTROL_URL: "https://control.knock.test",
-  LOADER: {},
+  KNOCK_API_URL: "https://api.knock.test",
+  CONFIRMATION_SIGNING_KEY: "0123456789abcdef0123456789abcdef",
 } as unknown as Env;
 
 const props = (extra: Partial<Props> = {}): Props => ({
   authKind: "service_token",
   serviceToken: "knock_st_test",
   clientId: "client-1",
+  ...extra,
+});
+
+/** An AuthKit session. */
+const oauthProps = (extra: Partial<Props>): Props => ({
+  authKind: "oauth",
+  subjectToken: "authkit-jwt",
+  clientId: "client-1",
+  site: "us1",
+  userId: "user-1",
   ...extra,
 });
 
@@ -106,30 +112,95 @@ describe.each([
     expect(client.getNegotiatedProtocolVersion()).toBe(version);
     const names = (await client.listTools()).tools.map((t) => t.name);
     expect(names).toEqual(
-      expect.arrayContaining(["search_mapi", "execute_mapi_read", "start_knock_agent"]),
+      expect.arrayContaining([
+        "list_workflows",
+        "get_tool_schema",
+        "learn",
+        "start_agent_session",
+        "send_feedback",
+      ]),
     );
   });
 
-  it("get the tools their grant selected", async () => {
+  it("get the tools their v1 URL groups select", async () => {
     const readOnly = await connect(
       era,
-      props({ selectedGroups: ["code-mode-mapi"], mapiAccessMode: "read" }),
+      oauthProps({ mcpConfig: { groups: ["code-mode-mapi"], mapi: "read" } }),
     );
-    expect((await readOnly.listTools()).tools.map((t) => t.name).sort()).toEqual([
-      "execute_mapi_read",
-      "search_mapi",
-    ]);
+    const names = (await readOnly.listTools()).tools.map((t) => t.name);
+    expect(names).toContain("exec_read");
+    expect(names).not.toContain("exec_write");
   });
 
-  it("get a readable error for a tool they don't have", async () => {
-    const readOnly = await connect(
+  it("get no write tools under a read-only consent grant, whatever the URL says", async () => {
+    const client = await connect(
       era,
-      props({ selectedGroups: ["code-mode-mapi"], mapiAccessMode: "read" }),
+      oauthProps({ readOnlyTools: true, mcpConfig: { mode: "exec", readonly: false } }),
     );
-    for (const name of ["execute_mapi_write", "nonsense", "constructor"]) {
-      const result = await readOnly.callTool({ name, arguments: {} });
+    const names = (await client.listTools()).tools.map((t) => t.name);
+    expect(names).toEqual(expect.arrayContaining(["exec", "start_agent_session"]));
+    expect(names).not.toContain("analytics_query");
+    expect(client.getInstructions()).toContain("This sign-in allows read access only");
+  });
+
+  it("get the tools their URL selects, over v1 groups", async () => {
+    const client = await connect(
+      era,
+      oauthProps({
+        mcpConfig: {
+          groups: ["code-mode-mapi"],
+          mode: "tools",
+          toolsets: ["broadcasts"],
+          readonly: true,
+        },
+      }),
+    );
+    const names = (await client.listTools()).tools.map((t) => t.name);
+    expect(names).toContain("list_broadcasts");
+    expect(names).not.toContain("send_broadcast");
+    expect(names).not.toContain("exec_read");
+    const list = (await client.listTools()).tools.find((t) => t.name === "list_broadcasts");
+    expect(list?.inputSchema.properties).toHaveProperty("environment");
+  });
+
+  it("read learn resources and complete their names", async () => {
+    const client = await connect(era);
+    const { contents } = await client.readResource({ uri: "skill://workflows/SKILL.md" });
+    expect((contents[0] as { text: string }).text).toContain("workflow");
+    const { completion } = await client.complete({
+      ref: { type: "ref/resource", uri: "skill://{topic}/references/{file}" },
+      argument: { name: "topic", value: "work" },
+    });
+    expect(completion.values).toEqual(["workflows"]);
+  });
+
+  it("confirm an action across requests, and only for the caller who prepared it", async () => {
+    const config = { mcpConfig: { mode: "tools" as const, toolsets: ["version_control"] } };
+    const client = await connect(era, props(config));
+    const args = { branch_slug: "my-branch" };
+    const prepared = await client.callTool({ name: "rebase_branch_prepare", arguments: args });
+    const token = /"confirmation_token": "([^"]+)"/.exec(text(prepared))?.[1];
+    expect(token).toBeTruthy();
+    const confirmed = { name: "rebase_branch", arguments: { ...args, confirmation_token: token } };
+
+    const stranger = await connect(era, props({ ...config, serviceToken: "knock_st_other" }));
+    expect((await stranger.callTool(confirmed)).isError).toBe(true);
+    expect(upstream).toEqual([]);
+
+    expect((await client.callTool(confirmed)).isError).toBeFalsy();
+    expect(upstream.map((r) => r.method)).toEqual(["PUT"]);
+  });
+
+  it("are pointed at the new name of a v1 tool, and told about unknown ones", async () => {
+    const client = await connect(era);
+    for (const [name, message] of [
+      ["stop_knock_agent", "stop_agent_session"],
+      ["get_more_tools", "use send_feedback"],
+      ["nonsense", "No tool named nonsense"],
+    ]) {
+      const result = await client.callTool({ name, arguments: {} });
       expect(result.isError).toBe(true);
-      expect(text(result)).toBe(`Tool ${name} not found`);
+      expect(text(result)).toContain(message);
     }
   });
 
@@ -141,7 +212,7 @@ describe.each([
   it("stop an agent run", async () => {
     const client = await connect(era);
     const stopped = await client.callTool({
-      name: "stop_knock_agent",
+      name: "stop_agent_session",
       arguments: { session_id: SESSION_ID },
     });
     expect(stopped.isError).toBeFalsy();
@@ -155,7 +226,7 @@ describe.each([
     respond = () => Response.json({ error: "session not found" }, { status: 400 });
     const client = await connect(era);
     const stopped = await client.callTool({
-      name: "stop_knock_agent",
+      name: "stop_agent_session",
       arguments: { session_id: SESSION_ID },
     });
     expect(stopped.isError).toBe(true);
@@ -163,7 +234,7 @@ describe.each([
   });
 });
 
-describe("cancelling start_knock_agent", () => {
+describe("cancelling start_agent_session", () => {
   async function cancelled(era: "2025" | "2026") {
     let startedRun = () => {};
     const started = new Promise<void>((resolve) => (startedRun = resolve));
@@ -189,7 +260,7 @@ describe("cancelling start_knock_agent", () => {
     const abort = new AbortController();
     const call = client
       .callTool(
-        { name: "start_knock_agent", arguments: { prompt: "Make a workflow" } },
+        { name: "start_agent_session", arguments: { prompt: "Make a workflow" } },
         { signal: abort.signal },
       )
       .catch(() => undefined);
@@ -214,7 +285,7 @@ describe("requests", () => {
   it("accept a session ID from before, and refuse GET and DELETE", async () => {
     const response = await send(post(listTools, { "Mcp-Session-Id": "old-session" }));
     expect(response.status).toBe(200);
-    expect(await response.text()).toContain("search_mapi");
+    expect(await response.text()).toContain("start_agent_session");
     for (const method of ["GET", "DELETE"]) {
       const request = new Request(ENDPOINT, { method, headers: { Accept: "text/event-stream" } });
       expect((await send(request)).status).toBe(405);
@@ -304,9 +375,36 @@ describe("requests", () => {
     );
     await Promise.all(
       clients.map((client) =>
-        client.callTool({ name: "stop_knock_agent", arguments: { session_id: SESSION_ID } }),
+        client.callTool({ name: "stop_agent_session", arguments: { session_id: SESSION_ID } }),
       ),
     );
     expect(tokens.sort()).toEqual(callers.map((t) => `Bearer ${t}`));
+  });
+
+  it("reuse an exchanged API key for the same caller, and never for another", async () => {
+    const used: string[] = [];
+    let keys = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string, init: RequestInit = {}) => {
+        const authorization = new Headers(init.headers).get("Authorization");
+        if (String(input).includes("/exchange")) {
+          return Response.json({ api_key: `sk_${++keys}_for_${authorization}` });
+        }
+        used.push(authorization ?? "");
+        return Response.json({ id: "u1" });
+      }),
+    );
+    const config = { mcpConfig: { mode: "tools" as const, toolsets: ["recipients"] } };
+    for (const serviceToken of ["knock_st_one", "knock_st_two", "knock_st_one", "knock_st_two"]) {
+      const client = await connect("2026", props({ ...config, serviceToken }));
+      await client.callTool({ name: "get_user", arguments: { user_id: "u1" } });
+    }
+    expect(used).toEqual([
+      "Bearer sk_1_for_Bearer knock_st_one",
+      "Bearer sk_2_for_Bearer knock_st_two",
+      "Bearer sk_1_for_Bearer knock_st_one",
+      "Bearer sk_2_for_Bearer knock_st_two",
+    ]);
   });
 });
