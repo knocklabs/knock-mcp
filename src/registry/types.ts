@@ -22,6 +22,8 @@ export interface ArgMap {
   bodyMode: "none" | "flat" | "nested";
   /** Public API tools take an `environment` argument that picks the API key, not a request field. */
   environment: boolean;
+  /** Arguments sent as HTTP headers, by argument name, e.g. `{ idempotency_key: "Idempotency-Key" }`. */
+  headers?: Record<string, string>;
 }
 
 /**

@@ -46,11 +46,11 @@ import type {
 } from "../src/registry/types";
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
-type JsonObject = { [key: string]: Json };
+export type JsonObject = { [key: string]: Json };
 
 type ApiId = "mapi" | "api";
 
-interface ApiConfig {
+export interface ApiConfig {
   id: ApiId;
   specUrl: string;
   /** Points at another copy of the spec: a URL or a local path, JSON or YAML. */
@@ -338,7 +338,7 @@ function bodyShape(reader: SpecReader, schema: Json): ObjectShape {
 
 interface ParameterSpec {
   name: string;
-  in: "path" | "query";
+  in: "path" | "query" | "header";
   required: boolean;
   description?: string;
   schema: Json;
@@ -358,7 +358,7 @@ function readParameters(
   for (const entry of raw) {
     const param = reader.deref(entry);
     if (!isObject(param) || typeof param.name !== "string") continue;
-    if (param.in !== "path" && param.in !== "query") {
+    if (param.in !== "path" && param.in !== "query" && param.in !== "header") {
       throw new Error(
         `Unsupported parameter location ${String(param.in)} for ${param.name} on ${path}`,
       );
@@ -387,6 +387,7 @@ interface ArgMap {
   body: string[];
   bodyMode: "none" | "flat" | "nested";
   environment: boolean;
+  headers?: Record<string, string>;
 }
 
 /** A tool as the spec describes it, before overrides. */
@@ -417,7 +418,7 @@ function withDescription(schema: Json, description: string | undefined): Json {
   return { ...schema, description };
 }
 
-function buildTool(
+export function buildTool(
   api: ApiConfig,
   reader: SpecReader,
   path: string,
@@ -481,6 +482,17 @@ function buildTool(
     properties[param.name] = withDescription(slimSchema(param.schema, refs), param.description);
     if (param.required) required.push(param.name);
     args.query.push(param.name);
+  }
+
+  // Header params become snake_case arguments, e.g. Idempotency-Key -> idempotency_key.
+  for (const param of params.filter((p) => p.in === "header")) {
+    const argName = param.name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    if (argName in properties) {
+      throw new Error(`${operationId}: header ${param.name} collides with argument ${argName}`);
+    }
+    properties[argName] = withDescription(slimSchema(param.schema, refs), param.description);
+    if (param.required) required.push(argName);
+    args.headers = { ...args.headers, [argName]: param.name };
   }
 
   if (api.environmentArgument && !("environment" in properties)) {

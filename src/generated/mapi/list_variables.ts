@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "GET",
   "path": "/v1/variables",
   "title": "List variables",
-  "description": "Returns a list of variables. When an environment is specified, returns per-environment variables. Otherwise, returns project-scoped variables with per-environment overrides.",
+  "description": "Returns a list of variables. When an environment is specified, returns a paginated list of that environment's variables, each with its `owner` and `environment`. Otherwise, returns every project-scoped variable with its per-environment overrides in `environment_values`, in a single page that ignores the pagination parameters.",
   "toolset": "version_control",
   "annotations": {
     "readOnlyHint": true,

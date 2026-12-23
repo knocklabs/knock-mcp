@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "POST",
   "path": "/v1/users/bulk/preferences",
   "title": "Bulk set preferences",
-  "description": "Bulk sets the preferences for up to 1,000 users at a time. The preference set `:id` can be either `default` or a `tenant.id`. Learn more about [per-tenant preferences](/preferences/tenant-preferences). Note that this is a destructive operation and will replace any existing users' preferences with the preferences sent.",
+  "description": "Bulk sets the preferences for up to 1,000 users at a time. The preference set `:id` can be either `default` or a `tenant.id`. Learn more about [per-tenant preferences](/preferences/tenant-preferences). By default, this replaces each user's specified preference set. Set `__persistence_strategy__` to `merge` inside `preferences` to update only the supplied preferences.",
   "toolset": "recipients",
   "annotations": {
     "readOnlyHint": false,
@@ -44,8 +44,16 @@ const tool: GeneratedTool = {
     ],
     "$defs": {
       "BulkPreferenceSetRequest": {
-        "description": "A preference set to apply in a bulk operation. Always replaces existing preferences for the specified set.",
+        "description": "A preference set to apply in a bulk operation. Replaces the specified set by default. Set `__persistence_strategy__` to `merge` to preserve unspecified preferences.",
         "properties": {
+          "__persistence_strategy__": {
+            "description": "Controls how the preference set is persisted. 'replace' will completely replace the preference set, 'merge' will merge with existing preferences.",
+            "enum": [
+              "merge",
+              "replace"
+            ],
+            "type": "string"
+          },
           "categories": {
             "anyOf": [
               {

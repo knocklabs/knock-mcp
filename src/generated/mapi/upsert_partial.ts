@@ -86,6 +86,13 @@ const tool: GeneratedTool = {
             "description": "A name for the partial. Must be at maximum 255 characters in length.",
             "type": "string"
           },
+          "tags": {
+            "description": "Tags to organize the partial internally within your account, for example by team or product area.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "type": {
             "description": "The partial type. One of 'html', 'json', 'markdown', 'text'.",
             "enum": [

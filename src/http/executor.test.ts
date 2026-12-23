@@ -45,12 +45,17 @@ function context(steps: Step[]) {
   return { ctx, waits, fetchFn, calls: () => calls };
 }
 
-async function send(steps: Step[], method = "GET") {
+async function send(steps: Step[], method = "GET", headers?: Record<string, string>) {
   const { ctx, waits, fetchFn, calls } = context(steps);
   const original = globalThis.fetch;
   globalThis.fetch = fetchFn as typeof fetch;
   try {
-    const response = await sendRequest(ctx, { api: "mapi", method, url: "/v1/workflows" });
+    const response = await sendRequest(ctx, {
+      api: "mapi",
+      method,
+      url: "/v1/workflows",
+      ...(headers ? { headers } : {}),
+    });
     return { response, waits, calls: calls() };
   } catch (error) {
     return { error, waits, calls: calls() };
@@ -109,6 +114,14 @@ describe("sendRequest retries", () => {
     expect(error).toBeInstanceOf(TransportError);
     expect((error as TransportError).attempts).toBe(1);
     expect(calls).toBe(1);
+  });
+
+  it("retries a write that got no response when it carries an Idempotency-Key", async () => {
+    const { response, calls } = await send([lost("fetch failed"), ok()], "POST", {
+      "Idempotency-Key": "run-1",
+    });
+    expect(response?.status).toBe(200);
+    expect(calls).toBe(2);
   });
 });
 

@@ -32,7 +32,6 @@ const tool: GeneratedTool = {
       "frequency_minutes": {
         "description": "How often the sync runs, in minutes.",
         "enum": [
-          10,
           15,
           60,
           360,

@@ -192,6 +192,9 @@ describe("registry", () => {
       "trigger_workflow_step_workflow_not_found",
       "trigger_workflow_step_workflow_inactive",
       "trigger_workflow_step_liquid_error",
+      // Update audience step actions.
+      "add_to",
+      "remove_from",
     ]);
     const pattern =
       /`((?:get|list|upsert|validate|preview|run_test|run|send|cancel|commit|promote|create|delete|archive|unarchive|activate|attach|detach|discard|rebase|identify|set|unset|trigger|mark|reset|request|rehearse|merge|bulk|clone|remove|add|update)_[a-z_]+)`/g;

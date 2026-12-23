@@ -89,6 +89,48 @@ const tool: GeneratedTool = {
         ],
         "type": "object"
       },
+      "GuideActivationUrlRule": {
+        "description": "A rule that allows or blocks a guide based on the pathname of the user's current URL.",
+        "properties": {
+          "argument": {
+            "description": "The value to compare the URL part with.",
+            "type": "string"
+          },
+          "directive": {
+            "default": "allow",
+            "description": "Whether to allow or block the guide when the rule matches.",
+            "enum": [
+              "allow",
+              "block"
+            ],
+            "type": "string"
+          },
+          "operator": {
+            "default": "equal_to",
+            "description": "How to compare the URL part with the argument.",
+            "enum": [
+              "equal_to",
+              "contains"
+            ],
+            "type": "string"
+          },
+          "variable": {
+            "default": "pathname",
+            "description": "The part of the URL to match against.",
+            "enum": [
+              "pathname"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "directive",
+          "variable",
+          "operator",
+          "argument"
+        ],
+        "type": "object"
+      },
       "GuideRequest": {
         "description": "A request to create or update a guide.",
         "properties": {
@@ -99,25 +141,16 @@ const tool: GeneratedTool = {
             },
             "type": "array"
           },
-          "archived_at": {
-            "description": "The timestamp of when the guide was archived.",
-            "format": "date-time",
-            "type": [
-              "string",
-              "null"
-            ]
+          "activation_url_rules": {
+            "description": "A list of rules on the current URL's pathname that describe when the guide should be shown. Can't be combined with `activation_url_patterns`.",
+            "items": {
+              "$ref": "#/$defs/GuideActivationUrlRule"
+            },
+            "type": "array"
           },
           "channel_key": {
             "description": "The key of the channel in which the guide exists.",
             "type": "string"
-          },
-          "deleted_at": {
-            "description": "The timestamp of when the guide was deleted.",
-            "format": "date-time",
-            "type": [
-              "string",
-              "null"
-            ]
           },
           "description": {
             "description": "An arbitrary string attached to a guide object. Useful for adding notes about the guide for internal purposes. Maximum of 280 characters allowed.",
@@ -142,6 +175,10 @@ const tool: GeneratedTool = {
             "description": "A name for the guide. Must be at maximum 255 characters in length.",
             "type": "string"
           },
+          "scoped_per_tenant": {
+            "description": "Whether engagement with the guide (seen, interacted, archived) is tracked per tenant rather than once per user. Only available when per-tenant guide scoping is enabled for the account.",
+            "type": "boolean"
+          },
           "steps": {
             "description": "A list of guide step objects in the guide.",
             "items": {
@@ -162,6 +199,10 @@ const tool: GeneratedTool = {
               "string",
               "null"
             ]
+          },
+          "target_audience_strict_tenancy": {
+            "description": "Whether a user must be a member of the target audience within the current tenant to see the guide. Only returned when `target_audience_key` is set.",
+            "type": "boolean"
           },
           "target_property_conditions": {
             "anyOf": [
@@ -186,6 +227,11 @@ const tool: GeneratedTool = {
       "GuideStep": {
         "description": "A step in a guide that corresponds to a piece of UI and its content.",
         "properties": {
+          "json_schema": {
+            "additionalProperties": true,
+            "description": "A JSON Schema for the step's `values`, built from its message type variant. Only returned when the request sets `include_json_schema=true`.",
+            "type": "object"
+          },
           "name": {
             "description": "A name for the step.",
             "type": "string"

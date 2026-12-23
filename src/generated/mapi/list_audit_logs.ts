@@ -94,6 +94,7 @@ const tool: GeneratedTool = {
               "user",
               "variable",
               "view",
+              "warehouse",
               "webhook",
               "workflow"
             ],
@@ -137,6 +138,7 @@ const tool: GeneratedTool = {
                 "user",
                 "variable",
                 "view",
+                "warehouse",
                 "webhook",
                 "workflow"
               ],

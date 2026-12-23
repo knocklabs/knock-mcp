@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "GET",
   "path": "/v1/sources",
   "title": "List sources",
-  "description": "Returns connected sources for the project.",
+  "description": "Returns a paginated list of connected sources for the project.",
   "toolset": "data_sources",
   "annotations": {
     "readOnlyHint": true,
@@ -34,6 +34,18 @@ const tool: GeneratedTool = {
         },
         "type": "array",
         "description": "Associated resources to include in each source. Accepts `environment_settings`."
+      },
+      "after": {
+        "type": "string",
+        "description": "The cursor to fetch entries after."
+      },
+      "before": {
+        "type": "string",
+        "description": "The cursor to fetch entries before."
+      },
+      "limit": {
+        "type": "integer",
+        "description": "The number of entries to fetch per-page."
       }
     },
     "additionalProperties": false
@@ -42,7 +54,10 @@ const tool: GeneratedTool = {
     "path": [],
     "query": [
       "environment",
-      "include"
+      "include",
+      "after",
+      "before",
+      "limit"
     ],
     "body": [],
     "bodyMode": "none",

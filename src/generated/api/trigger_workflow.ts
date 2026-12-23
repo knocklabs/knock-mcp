@@ -92,6 +92,10 @@ const tool: GeneratedTool = {
         ],
         "description": "The tenant to trigger the workflow for. Triggering with a tenant will use any tenant-level overrides associated with the tenant object, and all messages produced from workflow runs will be tagged with the tenant."
       },
+      "idempotency_key": {
+        "type": "string",
+        "description": "A unique key, up to 255 characters, that you generate for this request. If you retry the request with the same key within the idempotency window (24 hours by default), Knock returns the original response instead of processing the request again. See [idempotent requests](/api-reference/overview/idempotent-requests)."
+      },
       "environment": {
         "type": "string",
         "description": "Knock environment slug to run against, e.g. development or production. Omit to use the account's default environment."
@@ -171,7 +175,10 @@ const tool: GeneratedTool = {
       "tenant"
     ],
     "bodyMode": "flat",
-    "environment": true
+    "environment": true,
+    "headers": {
+      "idempotency_key": "Idempotency-Key"
+    }
   },
   "trimmed": true,
   "execOnly": false

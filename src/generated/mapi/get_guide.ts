@@ -32,6 +32,10 @@ const tool: GeneratedTool = {
       "branch": {
         "type": "string",
         "description": "The slug of a branch to use. When `environment` is omitted, the branch is resolved from Development after the account default is injected. When `environment` is supplied, it must be `\"development\"`."
+      },
+      "include_json_schema": {
+        "type": "boolean",
+        "description": "Whether to include a `json_schema` for each step's `values`, built from its message type variant."
       }
     },
     "additionalProperties": false,
@@ -45,7 +49,8 @@ const tool: GeneratedTool = {
     ],
     "query": [
       "environment",
-      "branch"
+      "branch",
+      "include_json_schema"
     ],
     "body": [],
     "bodyMode": "none",

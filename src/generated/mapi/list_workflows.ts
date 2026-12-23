@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "GET",
   "path": "/v1/workflows",
   "title": "List workflows",
-  "description": "Returns a paginated list of workflows available in a given environment. The workflows are returned alphabetically by `key`.",
+  "description": "Returns a paginated list of workflows available in a given environment. The workflows are returned alphabetically by `key`. HTTP fetch steps omit `url`, `body`, `headers`, `query_params` and `signing_key` from their settings unless the token has the `workflows:manage` permission in the environment.",
   "toolset": "workflows",
   "annotations": {
     "readOnlyHint": true,

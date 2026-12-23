@@ -72,6 +72,8 @@ export interface ApiRequest {
   body?: string;
   /** Picks the public API key; ignored for the Management API. */
   environment?: string;
+  /** Headers from the tool's arguments, e.g. Idempotency-Key. */
+  headers?: Record<string, string>;
 }
 
 /**
@@ -96,7 +98,8 @@ export async function sendRequest(ctx: ExecutorContext, request: ApiRequest): Pr
       response = await sendOnce(ctx, request);
     } catch (error) {
       if (!(error instanceof TransportError)) throw error;
-      const safe = request.method === "GET" || error.unsent;
+      // An Idempotency-Key makes a resent write return the first response instead of repeating it.
+      const safe = request.method === "GET" || error.unsent || hasIdempotencyKey(request);
       if (!safe || last || clock.now() + backoff > deadline) {
         throw new TransportError(error.cause, error.method, attempt, error.unsent);
       }
@@ -109,6 +112,12 @@ export async function sendRequest(ctx: ExecutorContext, request: ApiRequest): Pr
     await response.body?.cancel();
     await clock.sleep(wait);
   }
+}
+
+function hasIdempotencyKey(request: ApiRequest): boolean {
+  return Object.keys(request.headers ?? {}).some(
+    (name) => name.toLowerCase() === "idempotency-key",
+  );
 }
 
 async function sendOnce(ctx: ExecutorContext, request: ApiRequest): Promise<Response> {
@@ -129,6 +138,7 @@ async function sendOnce(ctx: ExecutorContext, request: ApiRequest): Promise<Resp
       headers = { ...ctx.clientHeaders, Authorization: `Bearer ${key}` };
     }
     if (request.body !== undefined) headers["Content-Type"] = "application/json";
+    headers = { ...request.headers, ...headers };
     try {
       return await fetch(`${base}${request.url}`, {
         method: request.method,
@@ -150,6 +160,18 @@ async function sendOnce(ctx: ExecutorContext, request: ApiRequest): Promise<Resp
 }
 
 class ToolArgumentError extends Error {}
+
+function buildHeaders(
+  tool: RegisteredTool,
+  args: Record<string, unknown>,
+): Record<string, string> | undefined {
+  const headers: Record<string, string> = {};
+  for (const [argName, header] of Object.entries(tool.args.headers ?? {})) {
+    const value = args[argName];
+    if (value !== undefined && value !== null) headers[header] = String(value);
+  }
+  return Object.keys(headers).length ? headers : undefined;
+}
 
 // Keyed by schema object, so two registries with a same-named tool never share one.
 const validators = new WeakMap<JsonSchema, Validator>();
@@ -256,6 +278,7 @@ export async function executeTool(
   const args = (rawArgs && typeof rawArgs === "object" ? rawArgs : {}) as Record<string, unknown>;
   let url: string;
   let body: string | undefined;
+  let headers: Record<string, string> | undefined;
   // A missing token gets the how-to-confirm message rather than a schema error.
   if (tool.confirm && !args.confirmation_token) {
     return errorResult(missingToken(tool.name));
@@ -267,6 +290,7 @@ export async function executeTool(
     for (const name of tool.args.query) appendQuery(query, name, args[name]);
     url = `${buildPath(tool, args)}${query.size ? `?${query}` : ""}`;
     body = buildBody(tool, args);
+    headers = buildHeaders(tool, args);
   } catch (error) {
     if (error instanceof ToolArgumentError) return errorResult(error.message);
     throw error;
@@ -288,6 +312,7 @@ export async function executeTool(
       url,
       body,
       environment,
+      ...(headers ? { headers } : {}),
     });
   } catch (error) {
     if (error instanceof ApiKeyExchangeError) return errorResult(error.message);
