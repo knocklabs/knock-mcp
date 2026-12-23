@@ -113,7 +113,9 @@ export const mapiOverrides: Overrides = {
       },
     },
   },
+  discard_email_layout_changes: { annotations: HINTS.acts },
   discard_partial_changes: { annotations: HINTS.acts },
+  discard_translation_changes: { annotations: HINTS.acts },
   discard_workflow_changes: { annotations: HINTS.acts },
   promote_all_commits: {
     description:
@@ -242,10 +244,12 @@ export const mapiOverrides: Overrides = {
   // Archive and delete.
   archive_asset: { annotations: HINTS.overwrites },
   archive_audience: { annotations: HINTS.overwrites },
+  archive_email_layout: { annotations: HINTS.overwrites },
   archive_goal: { annotations: HINTS.overwrites },
   archive_guide: { annotations: HINTS.overwrites },
   archive_partial: { annotations: HINTS.overwrites },
   archive_reusable_request: { annotations: HINTS.overwrites },
+  archive_translation: { annotations: HINTS.overwrites },
   archive_webhook: { annotations: HINTS.overwrites },
   archive_workflow: { annotations: HINTS.overwrites },
   delete_branch: { annotations: HINTS.overwrites },
@@ -259,12 +263,17 @@ export const mapiOverrides: Overrides = {
   // Activation changes what runs in an environment, so it counts as destructive.
   activate_guide: { annotations: HINTS.overwrites },
   activate_workflow: { annotations: HINTS.overwrites },
+  // Every email step without its own layout uses the default, right away and with no commit.
+  set_default_email_layout: { annotations: HINTS.overwrites },
 
   // Reversible: restores or links without losing data.
   attach_goal: { annotations: HINTS.reversible },
+  unarchive_audience: { annotations: HINTS.reversible },
+  unarchive_email_layout: { annotations: HINTS.reversible },
   unarchive_guide: { annotations: HINTS.reversible },
   unarchive_partial: { annotations: HINTS.reversible },
   unarchive_reusable_request: { annotations: HINTS.reversible },
+  unarchive_translation: { annotations: HINTS.reversible },
   unarchive_workflow: { annotations: HINTS.reversible },
 
   // Creates.
