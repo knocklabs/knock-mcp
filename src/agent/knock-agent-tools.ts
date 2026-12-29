@@ -52,7 +52,7 @@ This session is read-only, so the Knock agent runs in Ask mode: it can inspect r
 const ANALYTICS_WITH_TOOL =
   "For questions about message volume, delivery, engagement or how a workflow, broadcast or guide is performing, use analytics_query instead.";
 const ANALYTICS_WITHOUT_TOOL =
-  "For analytics questions, the Knock agent can return high-level message and engagement data. Those queries are not available through the Management API.";
+  "For analytics questions, use the Management API analytics tools (get_message_analytics, get_workflow_analytics, get_broadcast_analytics, get_guide_analytics, get_channel_analytics) when the session has them. The Knock agent can also return high-level message and engagement data.";
 
 /**
  * What the agent can answer from an MCP run. Matches the control agent's
@@ -60,7 +60,7 @@ const ANALYTICS_WITHOUT_TOOL =
  * `analytics-query` skill (custom SQL) is limited to dashboard runs, so
  * funnels and step- or branch-level breakdowns aren't promised here.
  */
-const ANALYTICS_QUERY_DESCRIPTION = `Answer questions about how Knock messages are performing: message volume, delivery and engagement for workflows, broadcasts and guides, and goal completions. Knock's hosted agent queries Knock's message analytics and answers in plain language. The Management API tools can't answer these questions, so use this tool whenever the user asks how something is doing.
+const ANALYTICS_QUERY_DESCRIPTION = `Answer questions about how Knock messages are performing: message volume, delivery and engagement for workflows, broadcasts and guides, and goal completions. Knock's hosted agent queries Knock's message analytics and answers in plain language. When the session has the Management API analytics tools (get_message_analytics, get_workflow_analytics, get_broadcast_analytics, get_guide_analytics, get_channel_analytics), prefer them for counts: they return exact figures without an agent run. Use this tool for goal completions, or when those tools aren't available.
 
 Questions it answers well:
 - How many messages did the welcome workflow send last week, and how many were delivered?

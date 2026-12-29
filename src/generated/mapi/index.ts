@@ -36,17 +36,22 @@ import get_audience from "./get_audience";
 import get_billing_summary from "./get_billing_summary";
 import get_branch from "./get_branch";
 import get_broadcast from "./get_broadcast";
+import get_broadcast_analytics from "./get_broadcast_analytics";
 import get_channel from "./get_channel";
+import get_channel_analytics from "./get_channel_analytics";
 import get_channel_group from "./get_channel_group";
 import get_channel_provider from "./get_channel_provider";
 import get_commit from "./get_commit";
+import get_domain from "./get_domain";
 import get_email_layout from "./get_email_layout";
 import get_environment from "./get_environment";
 import get_environment_defaults from "./get_environment_defaults";
 import get_goal from "./get_goal";
 import get_guide from "./get_guide";
+import get_guide_analytics from "./get_guide_analytics";
 import get_guide_group from "./get_guide_group";
 import get_member from "./get_member";
+import get_message_analytics from "./get_message_analytics";
 import get_message_type from "./get_message_type";
 import get_partial from "./get_partial";
 import get_preference_center from "./get_preference_center";
@@ -62,6 +67,8 @@ import get_warehouse_sync from "./get_warehouse_sync";
 import get_webhook from "./get_webhook";
 import get_whoami from "./get_whoami";
 import get_workflow from "./get_workflow";
+import get_workflow_analytics from "./get_workflow_analytics";
+import list_api_keys from "./list_api_keys";
 import list_assets from "./list_assets";
 import list_audiences from "./list_audiences";
 import list_audit_logs from "./list_audit_logs";
@@ -71,6 +78,7 @@ import list_channel_groups from "./list_channel_groups";
 import list_channel_providers from "./list_channel_providers";
 import list_channels from "./list_channels";
 import list_commits from "./list_commits";
+import list_domains from "./list_domains";
 import list_email_layouts from "./list_email_layouts";
 import list_environments from "./list_environments";
 import list_goal_attachments from "./list_goal_attachments";
@@ -83,6 +91,7 @@ import list_partials from "./list_partials";
 import list_preference_categories from "./list_preference_categories";
 import list_reusable_requests from "./list_reusable_requests";
 import list_schemas from "./list_schemas";
+import list_signing_keys from "./list_signing_keys";
 import list_source_events from "./list_source_events";
 import list_source_logs from "./list_source_logs";
 import list_source_providers from "./list_source_providers";
@@ -190,17 +199,22 @@ export const tools: GeneratedTool[] = [
   get_billing_summary,
   get_branch,
   get_broadcast,
+  get_broadcast_analytics,
   get_channel,
+  get_channel_analytics,
   get_channel_group,
   get_channel_provider,
   get_commit,
+  get_domain,
   get_email_layout,
   get_environment,
   get_environment_defaults,
   get_goal,
   get_guide,
+  get_guide_analytics,
   get_guide_group,
   get_member,
+  get_message_analytics,
   get_message_type,
   get_partial,
   get_preference_center,
@@ -216,6 +230,8 @@ export const tools: GeneratedTool[] = [
   get_webhook,
   get_whoami,
   get_workflow,
+  get_workflow_analytics,
+  list_api_keys,
   list_assets,
   list_audiences,
   list_audit_logs,
@@ -225,6 +241,7 @@ export const tools: GeneratedTool[] = [
   list_channel_providers,
   list_channels,
   list_commits,
+  list_domains,
   list_email_layouts,
   list_environments,
   list_goal_attachments,
@@ -237,6 +254,7 @@ export const tools: GeneratedTool[] = [
   list_preference_categories,
   list_reusable_requests,
   list_schemas,
+  list_signing_keys,
   list_source_events,
   list_source_logs,
   list_source_providers,
@@ -337,6 +355,12 @@ export const excluded: ExcludedOperation[] = [
     "reason": "Headless-account onboarding, not for agents in an existing account"
   },
   {
+    "operationId": "createApiKey",
+    "method": "POST",
+    "path": "/v1/api_keys",
+    "reason": "Returns a new API key's secret to the model"
+  },
+  {
     "operationId": "createEnvironment",
     "method": "POST",
     "path": "/v1/environments",
@@ -359,6 +383,18 @@ export const excluded: ExcludedOperation[] = [
     "method": "POST",
     "path": "/v1/headless_accounts/challenge",
     "reason": "Headless-account onboarding, not for agents in an existing account"
+  },
+  {
+    "operationId": "createSigningKey",
+    "method": "POST",
+    "path": "/v1/signing_keys",
+    "reason": "Returns a private signing key to the model and replaces the environment's current key"
+  },
+  {
+    "operationId": "deleteDomain",
+    "method": "DELETE",
+    "path": "/v1/domains/{hostname}",
+    "reason": "Write tool without a reviewed override"
   },
   {
     "operationId": "deleteEnvironment",
@@ -415,6 +451,12 @@ export const excluded: ExcludedOperation[] = [
     "reason": "Write tool without a reviewed override"
   },
   {
+    "operationId": "revokeApiKey",
+    "method": "DELETE",
+    "path": "/v1/api_keys/{id}",
+    "reason": "Write tool without a reviewed override"
+  },
+  {
     "operationId": "testWarehouseConnection",
     "method": "PUT",
     "path": "/v1/warehouses/{warehouse_key}/test",
@@ -439,9 +481,21 @@ export const excluded: ExcludedOperation[] = [
     "reason": "Write tool without a reviewed override"
   },
   {
+    "operationId": "upsertDomain",
+    "method": "PUT",
+    "path": "/v1/domains/{hostname}",
+    "reason": "Write tool without a reviewed override"
+  },
+  {
     "operationId": "upsertWarehouse",
     "method": "PUT",
     "path": "/v1/warehouses/{warehouse_key}",
+    "reason": "Write tool without a reviewed override"
+  },
+  {
+    "operationId": "verifyDomain",
+    "method": "PUT",
+    "path": "/v1/domains/{hostname}/verify",
     "reason": "Write tool without a reviewed override"
   }
 ];

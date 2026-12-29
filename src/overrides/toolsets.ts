@@ -40,6 +40,13 @@ export const TOOLSETS: ToolsetDefinition[] = [
     tags: ["Guides"],
   },
   {
+    key: "analytics",
+    source: "mapi",
+    description:
+      "Message, workflow, broadcast, guide and channel analytics: counts and engagement over time (Management API)",
+    tags: ["Analytics"],
+  },
+  {
     key: "content",
     source: "mapi",
     description:
@@ -82,8 +89,18 @@ export const TOOLSETS: ToolsetDefinition[] = [
   {
     key: "account",
     source: "mapi",
-    description: "Account, members, webhooks and audit logs (Management API)",
-    tags: ["Accounts", "Members", "Webhooks", "Audit logs", "Feedback", "API keys"],
+    description:
+      "Account, members, webhooks, audit logs, custom domains and signing keys (Management API)",
+    tags: [
+      "Accounts",
+      "Members",
+      "Webhooks",
+      "Audit logs",
+      "Feedback",
+      "API keys",
+      "Domains",
+      "Signing keys",
+    ],
   },
   {
     key: "recipients",
@@ -147,7 +164,7 @@ export const TOOLSETS: ToolsetDefinition[] = [
 
 /**
  * What a connection gets when its URL names no `toolsets` or `tools`: every
- * toolset, listed as ~250 tools (~100K tokens) in tools mode unless the URL
+ * toolset, listed as ~265 tools (~103K tokens) in tools mode unless the URL
  * sets mode=exec, which reaches them through one exec tool.
  */
 export const DEFAULT_TOOLSETS = TOOLSETS.map((t) => t.key);
@@ -156,7 +173,7 @@ export const DEFAULT_TOOLSETS = TOOLSETS.map((t) => t.key);
  * A build-server test keeps a default session's tools/list (every tool, listed)
  * under this. Clients that search tools rather than load them don't pay it.
  */
-export const DEFAULT_SESSION_TOKEN_BUDGET = 100_000;
+export const DEFAULT_SESSION_TOKEN_BUDGET = 110_000;
 
 /** A build-server test keeps a mode=exec session's tools/list under this. */
 export const EXEC_SESSION_TOKEN_BUDGET = 10_000;

@@ -76,6 +76,9 @@ const APIS: ApiConfig[] = [
     specEnvVar: "KNOCK_MAPI_OPENAPI_URL",
     exclude: {
       exchangeForApiKey: "Returns a secret API key to the model",
+      createApiKey: "Returns a new API key's secret to the model",
+      createSigningKey:
+        "Returns a private signing key to the model and replaces the environment's current key",
       createHeadlessAccount: "Headless-account onboarding, not for agents in an existing account",
       createHeadlessAccountChallenge:
         "Headless-account onboarding, not for agents in an existing account",
