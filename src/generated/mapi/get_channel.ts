@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "GET",
   "path": "/v1/channels/{channel_key}",
   "title": "Get a channel",
-  "description": "Returns a channel with all environment-specific settings. Secret values in provider settings are obfuscated unless they are Liquid templates (e.g., `{{ vars.api_key }}`).",
+  "description": "Returns a channel with all environment-specific settings. Secrets in provider settings are write-only and return as null, unless they are only a Liquid variable (e.g., `{{ vars.api_key }}`). Each environment's `provider_secrets` says which secrets are set.",
   "toolset": "channels",
   "annotations": {
     "readOnlyHint": true,

@@ -23,7 +23,7 @@ const tool: GeneratedTool = {
     "properties": {
       "to_environment": {
         "type": "string",
-        "description": "A slug of the target environment to which you want to promote all changes from its directly preceding environment.\n\nFor example, if you have three environments “development”, “staging”, and “production” (in that order), setting this param to “production” will promote all commits not currently in production from staging.\n\nWhen this param is set to `\"development\"`, the `\"branch\"` param must be provided.\n"
+        "description": "A slug of the target environment to which you want to promote all changes. When a `\"branch\"` param is also provided, changes will be promoted to this environment from the given branch. Otherwise, changes will be promoted from the target environment's directly preceding environment.\n\nFor example, if you have three environments “development”, “staging”, and “production” (in that order), setting this param to “production” without specifying a `\"branch\"` param will promote all commits not currently in production from staging.\n\nWhen this param is set to `\"development\"`, the `\"branch\"` param must be provided.\n"
       },
       "branch": {
         "type": "string",

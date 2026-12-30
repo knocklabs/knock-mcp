@@ -10,7 +10,7 @@ const tool: GeneratedTool = {
   "method": "POST",
   "path": "/v1/branches/{branch_slug}",
   "title": "Create a branch",
-  "description": "Creates a new branch off of the development environment with the given slug.",
+  "description": "Creates a new branch with the given slug off of an environment.",
   "toolset": "version_control",
   "annotations": {
     "readOnlyHint": false,

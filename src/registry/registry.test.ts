@@ -156,6 +156,7 @@ describe("registry", () => {
       "bulk_delete_tenants",
       "bulk_delete_users",
       "commit_all_changes",
+      "delete_channel",
       "delete_environment",
       "delete_object",
       "delete_source",

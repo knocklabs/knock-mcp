@@ -10,6 +10,7 @@ import archive_broadcast from "./archive_broadcast";
 import archive_email_layout from "./archive_email_layout";
 import archive_goal from "./archive_goal";
 import archive_guide from "./archive_guide";
+import archive_message_type from "./archive_message_type";
 import archive_partial from "./archive_partial";
 import archive_reusable_request from "./archive_reusable_request";
 import archive_translation from "./archive_translation";
@@ -27,7 +28,9 @@ import create_branch from "./create_branch";
 import create_environment from "./create_environment";
 import create_webhook from "./create_webhook";
 import delete_branch from "./delete_branch";
+import delete_channel from "./delete_channel";
 import delete_channel_group from "./delete_channel_group";
+import delete_channel_prepare from "./delete_channel_prepare";
 import delete_domain from "./delete_domain";
 import delete_environment from "./delete_environment";
 import delete_environment_prepare from "./delete_environment_prepare";
@@ -40,6 +43,7 @@ import detach_goal from "./detach_goal";
 import discard_audience_changes from "./discard_audience_changes";
 import discard_email_layout_changes from "./discard_email_layout_changes";
 import discard_guide_changes from "./discard_guide_changes";
+import discard_message_type_changes from "./discard_message_type_changes";
 import discard_partial_changes from "./discard_partial_changes";
 import discard_reusable_request_changes from "./discard_reusable_request_changes";
 import discard_translation_changes from "./discard_translation_changes";
@@ -146,6 +150,7 @@ import unarchive_audience from "./unarchive_audience";
 import unarchive_broadcast from "./unarchive_broadcast";
 import unarchive_email_layout from "./unarchive_email_layout";
 import unarchive_guide from "./unarchive_guide";
+import unarchive_message_type from "./unarchive_message_type";
 import unarchive_partial from "./unarchive_partial";
 import unarchive_reusable_request from "./unarchive_reusable_request";
 import unarchive_translation from "./unarchive_translation";
@@ -156,6 +161,7 @@ import update_warehouse_sync_settings from "./update_warehouse_sync_settings";
 import update_webhook from "./update_webhook";
 import upsert_audience from "./upsert_audience";
 import upsert_broadcast from "./upsert_broadcast";
+import upsert_channel from "./upsert_channel";
 import upsert_channel_group from "./upsert_channel_group";
 import upsert_domain from "./upsert_domain";
 import upsert_email_layout from "./upsert_email_layout";
@@ -177,6 +183,7 @@ import upsert_warehouse_sync from "./upsert_warehouse_sync";
 import upsert_workflow from "./upsert_workflow";
 import validate_audience from "./validate_audience";
 import validate_broadcast from "./validate_broadcast";
+import validate_channel from "./validate_channel";
 import validate_email_layout from "./validate_email_layout";
 import validate_goal from "./validate_goal";
 import validate_guide from "./validate_guide";
@@ -198,6 +205,7 @@ export const tools: GeneratedTool[] = [
   archive_email_layout,
   archive_goal,
   archive_guide,
+  archive_message_type,
   archive_partial,
   archive_reusable_request,
   archive_translation,
@@ -215,7 +223,9 @@ export const tools: GeneratedTool[] = [
   create_environment,
   create_webhook,
   delete_branch,
+  delete_channel,
   delete_channel_group,
+  delete_channel_prepare,
   delete_domain,
   delete_environment,
   delete_environment_prepare,
@@ -228,6 +238,7 @@ export const tools: GeneratedTool[] = [
   discard_audience_changes,
   discard_email_layout_changes,
   discard_guide_changes,
+  discard_message_type_changes,
   discard_partial_changes,
   discard_reusable_request_changes,
   discard_translation_changes,
@@ -334,6 +345,7 @@ export const tools: GeneratedTool[] = [
   unarchive_broadcast,
   unarchive_email_layout,
   unarchive_guide,
+  unarchive_message_type,
   unarchive_partial,
   unarchive_reusable_request,
   unarchive_translation,
@@ -344,6 +356,7 @@ export const tools: GeneratedTool[] = [
   update_webhook,
   upsert_audience,
   upsert_broadcast,
+  upsert_channel,
   upsert_channel_group,
   upsert_domain,
   upsert_email_layout,
@@ -365,6 +378,7 @@ export const tools: GeneratedTool[] = [
   upsert_workflow,
   validate_audience,
   validate_broadcast,
+  validate_channel,
   validate_email_layout,
   validate_goal,
   validate_guide,

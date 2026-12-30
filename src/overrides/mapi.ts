@@ -116,6 +116,7 @@ export const mapiOverrides: Overrides = {
   discard_email_layout_changes: { annotations: HINTS.acts },
   discard_audience_changes: { annotations: HINTS.acts },
   discard_guide_changes: { annotations: HINTS.acts },
+  discard_message_type_changes: { annotations: HINTS.acts },
   discard_reusable_request_changes: { annotations: HINTS.acts },
   discard_partial_changes: { annotations: HINTS.acts },
   discard_translation_changes: { annotations: HINTS.acts },
@@ -254,6 +255,7 @@ export const mapiOverrides: Overrides = {
   archive_email_layout: { annotations: HINTS.overwrites },
   archive_goal: { annotations: HINTS.overwrites },
   archive_guide: { annotations: HINTS.overwrites },
+  archive_message_type: { annotations: HINTS.overwrites },
   archive_partial: { annotations: HINTS.overwrites },
   archive_reusable_request: { annotations: HINTS.overwrites },
   archive_translation: { annotations: HINTS.overwrites },
@@ -263,6 +265,15 @@ export const mapiOverrides: Overrides = {
   archive_workflow: { annotations: HINTS.overwrites },
   delete_branch: { annotations: HINTS.overwrites },
   delete_channel_group: { annotations: HINTS.overwrites },
+  // Account-wide and permanent: the channel can't be restored and its key can't be reused.
+  delete_channel: {
+    annotations: HINTS.overwrites,
+    confirm: {
+      async summary(args) {
+        return `Archives the channel "${args.channel_key}" in every environment. Steps that already use it keep working, but it can't be chosen for new steps, it can't be restored, and its key can't be used again.`;
+      },
+    },
+  },
   delete_domain: { annotations: HINTS.overwrites },
   // Revokes every API key in the environment and deletes its branches, with no way back.
   delete_environment: {
@@ -312,6 +323,7 @@ export const mapiOverrides: Overrides = {
   unarchive_broadcast: { annotations: HINTS.reversible },
   unarchive_email_layout: { annotations: HINTS.reversible },
   unarchive_guide: { annotations: HINTS.reversible },
+  unarchive_message_type: { annotations: HINTS.reversible },
   unarchive_partial: { annotations: HINTS.reversible },
   unarchive_reusable_request: { annotations: HINTS.reversible },
   unarchive_translation: { annotations: HINTS.reversible },
@@ -332,6 +344,8 @@ export const mapiOverrides: Overrides = {
   update_warehouse_sync_settings: { annotations: HINTS.overwrites },
   update_webhook: { annotations: HINTS.overwrites },
   upsert_audience: { annotations: HINTS.overwrites },
+  // Name, description and visibility change in every environment at once, with no commit.
+  upsert_channel: { annotations: HINTS.overwrites },
   upsert_channel_group: { annotations: HINTS.overwrites },
   upsert_domain: { annotations: HINTS.overwrites },
   upsert_email_layout: {
