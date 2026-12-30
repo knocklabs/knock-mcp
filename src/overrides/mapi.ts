@@ -114,6 +114,9 @@ export const mapiOverrides: Overrides = {
     },
   },
   discard_email_layout_changes: { annotations: HINTS.acts },
+  discard_audience_changes: { annotations: HINTS.acts },
+  discard_guide_changes: { annotations: HINTS.acts },
+  discard_reusable_request_changes: { annotations: HINTS.acts },
   discard_partial_changes: { annotations: HINTS.acts },
   discard_translation_changes: { annotations: HINTS.acts },
   discard_workflow_changes: { annotations: HINTS.acts },
@@ -209,6 +212,9 @@ export const mapiOverrides: Overrides = {
     },
   },
   rehearse_source: { annotations: HINTS.acts },
+  retry_warehouse_sync_delivery: { annotations: HINTS.acts },
+  // Commits a new version, discarding the resource's uncommitted changes.
+  revert_commit: { annotations: HINTS.acts },
   reset_preference_center: { annotations: HINTS.acts },
   run_warehouse_sync: { annotations: HINTS.acts },
   send_broadcast: {
@@ -244,21 +250,51 @@ export const mapiOverrides: Overrides = {
   // Archive and delete.
   archive_asset: { annotations: HINTS.overwrites },
   archive_audience: { annotations: HINTS.overwrites },
+  archive_broadcast: { annotations: HINTS.overwrites },
   archive_email_layout: { annotations: HINTS.overwrites },
   archive_goal: { annotations: HINTS.overwrites },
   archive_guide: { annotations: HINTS.overwrites },
   archive_partial: { annotations: HINTS.overwrites },
   archive_reusable_request: { annotations: HINTS.overwrites },
   archive_translation: { annotations: HINTS.overwrites },
+  archive_warehouse: { annotations: HINTS.overwrites },
+  archive_warehouse_sync: { annotations: HINTS.overwrites },
   archive_webhook: { annotations: HINTS.overwrites },
   archive_workflow: { annotations: HINTS.overwrites },
   delete_branch: { annotations: HINTS.overwrites },
   delete_channel_group: { annotations: HINTS.overwrites },
+  delete_domain: { annotations: HINTS.overwrites },
+  // Revokes every API key in the environment and deletes its branches, with no way back.
+  delete_environment: {
+    annotations: HINTS.overwrites,
+    confirm: {
+      async summary(args) {
+        return `Deletes the environment "${args.environment_slug}" and all of its branches, and revokes every API key in it, so integrations using those keys stop working. It can't be restored.`;
+      },
+    },
+  },
   delete_preference_category: { annotations: HINTS.overwrites },
+  // Deletes the source from every environment, and its events stop triggering workflows.
+  delete_source: {
+    annotations: HINTS.overwrites,
+    confirm: {
+      async summary(args) {
+        return `Deletes the source "${args.key}" from every environment in the project. Its event mappings are deactivated, so its events stop triggering workflows. It can't be restored.`;
+      },
+    },
+  },
   delete_tag: { annotations: HINTS.overwrites },
   delete_variable: { annotations: HINTS.overwrites },
   detach_goal: { annotations: HINTS.overwrites },
   remove_member: { annotations: HINTS.overwrites },
+  revoke_api_key: {
+    annotations: HINTS.overwrites,
+    confirm: {
+      async summary(args) {
+        return `Permanently revokes the API key "${args.id}". It stops working immediately, so any integration still using it will fail. It can't be restored.`;
+      },
+    },
+  },
 
   // Activation changes what runs in an environment, so it counts as destructive.
   activate_guide: { annotations: HINTS.overwrites },
@@ -268,7 +304,12 @@ export const mapiOverrides: Overrides = {
 
   // Reversible: restores or links without losing data.
   attach_goal: { annotations: HINTS.reversible },
+  // Starts a DNS check; repeating it returns the domain unchanged.
+  verify_domain: { annotations: HINTS.reversible },
+  // Records the connection's status; changes no data.
+  test_warehouse_connection: { annotations: HINTS.reversible },
   unarchive_audience: { annotations: HINTS.reversible },
+  unarchive_broadcast: { annotations: HINTS.reversible },
   unarchive_email_layout: { annotations: HINTS.reversible },
   unarchive_guide: { annotations: HINTS.reversible },
   unarchive_partial: { annotations: HINTS.reversible },
@@ -280,14 +321,19 @@ export const mapiOverrides: Overrides = {
   clone_goal: { annotations: HINTS.creates },
   create_asset: { annotations: HINTS.creates },
   create_branch: { annotations: HINTS.creates },
+  create_environment: { annotations: HINTS.creates },
   create_webhook: { annotations: HINTS.creates },
   request_asset_upload: { annotations: HINTS.creates },
 
   // Upserts and updates replace the stored resource.
+  update_environment: { annotations: HINTS.overwrites },
+  // Applies to the environment at once, production included, with no commit.
+  update_guide_group: { annotations: HINTS.overwrites },
   update_warehouse_sync_settings: { annotations: HINTS.overwrites },
   update_webhook: { annotations: HINTS.overwrites },
   upsert_audience: { annotations: HINTS.overwrites },
   upsert_channel_group: { annotations: HINTS.overwrites },
+  upsert_domain: { annotations: HINTS.overwrites },
   upsert_email_layout: {
     description:
       'Updates an email layout, or creates a new one if it does not yet exist. html_layout and text_layout must both contain {{ content }}, where each email\'s body goes. The write targets the environment in the request; when writes are limited to development, it accepts development unless force is set. Call learn with topic "email-layouts".',
@@ -314,6 +360,7 @@ export const mapiOverrides: Overrides = {
   upsert_tag: { annotations: HINTS.overwrites },
   upsert_translation: { annotations: HINTS.overwrites },
   upsert_variable: { annotations: HINTS.overwrites },
+  upsert_warehouse: { annotations: HINTS.overwrites },
   upsert_warehouse_sync: { annotations: HINTS.overwrites },
 
   // Lists are an index: the bodies (steps, templates, content) of a full page run to tens of

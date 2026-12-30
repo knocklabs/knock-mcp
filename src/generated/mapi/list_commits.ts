@@ -83,12 +83,12 @@ const tool: GeneratedTool = {
       "since": {
         "format": "date-time",
         "type": "string",
-        "description": "Only return commits created at or after this RFC 3339 timestamp. Useful for catching up after missed webhooks."
+        "description": "Only return commits that landed in the environment at or after this RFC 3339 timestamp. A promoted commit lands at its `promoted_at`, even though its `created_at` is when it was first made. Useful for catching up after missed webhooks."
       },
       "until": {
         "format": "date-time",
         "type": "string",
-        "description": "Only return commits created at or before this RFC 3339 timestamp."
+        "description": "Only return commits that landed in the environment at or before this RFC 3339 timestamp. A promoted commit lands at its `promoted_at`."
       },
       "after": {
         "type": "string",

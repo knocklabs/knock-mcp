@@ -156,11 +156,14 @@ describe("registry", () => {
       "bulk_delete_tenants",
       "bulk_delete_users",
       "commit_all_changes",
+      "delete_environment",
       "delete_object",
+      "delete_source",
       "delete_tenant",
       "delete_user",
       "promote_all_commits",
       "rebase_branch",
+      "revoke_api_key",
       "send_broadcast",
     ]);
     for (const name of confirmed) {

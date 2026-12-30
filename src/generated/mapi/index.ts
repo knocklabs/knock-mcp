@@ -6,12 +6,15 @@ import activate_guide from "./activate_guide";
 import activate_workflow from "./activate_workflow";
 import archive_asset from "./archive_asset";
 import archive_audience from "./archive_audience";
+import archive_broadcast from "./archive_broadcast";
 import archive_email_layout from "./archive_email_layout";
 import archive_goal from "./archive_goal";
 import archive_guide from "./archive_guide";
 import archive_partial from "./archive_partial";
 import archive_reusable_request from "./archive_reusable_request";
 import archive_translation from "./archive_translation";
+import archive_warehouse from "./archive_warehouse";
+import archive_warehouse_sync from "./archive_warehouse_sync";
 import archive_webhook from "./archive_webhook";
 import archive_workflow from "./archive_workflow";
 import attach_goal from "./attach_goal";
@@ -21,15 +24,24 @@ import commit_all_changes from "./commit_all_changes";
 import commit_all_changes_prepare from "./commit_all_changes_prepare";
 import create_asset from "./create_asset";
 import create_branch from "./create_branch";
+import create_environment from "./create_environment";
 import create_webhook from "./create_webhook";
 import delete_branch from "./delete_branch";
 import delete_channel_group from "./delete_channel_group";
+import delete_domain from "./delete_domain";
+import delete_environment from "./delete_environment";
+import delete_environment_prepare from "./delete_environment_prepare";
 import delete_preference_category from "./delete_preference_category";
+import delete_source from "./delete_source";
+import delete_source_prepare from "./delete_source_prepare";
 import delete_tag from "./delete_tag";
 import delete_variable from "./delete_variable";
 import detach_goal from "./detach_goal";
+import discard_audience_changes from "./discard_audience_changes";
 import discard_email_layout_changes from "./discard_email_layout_changes";
+import discard_guide_changes from "./discard_guide_changes";
 import discard_partial_changes from "./discard_partial_changes";
+import discard_reusable_request_changes from "./discard_reusable_request_changes";
 import discard_translation_changes from "./discard_translation_changes";
 import discard_workflow_changes from "./discard_workflow_changes";
 import get_audience from "./get_audience";
@@ -117,24 +129,33 @@ import rehearse_source from "./rehearse_source";
 import remove_member from "./remove_member";
 import request_asset_upload from "./request_asset_upload";
 import reset_preference_center from "./reset_preference_center";
+import retry_warehouse_sync_delivery from "./retry_warehouse_sync_delivery";
+import revert_commit from "./revert_commit";
+import revoke_api_key from "./revoke_api_key";
+import revoke_api_key_prepare from "./revoke_api_key_prepare";
 import run_test_broadcast from "./run_test_broadcast";
 import run_test_workflow from "./run_test_workflow";
 import run_warehouse_sync from "./run_warehouse_sync";
 import send_broadcast from "./send_broadcast";
 import send_broadcast_prepare from "./send_broadcast_prepare";
 import set_default_email_layout from "./set_default_email_layout";
+import test_warehouse_connection from "./test_warehouse_connection";
 import unarchive_audience from "./unarchive_audience";
+import unarchive_broadcast from "./unarchive_broadcast";
 import unarchive_email_layout from "./unarchive_email_layout";
 import unarchive_guide from "./unarchive_guide";
 import unarchive_partial from "./unarchive_partial";
 import unarchive_reusable_request from "./unarchive_reusable_request";
 import unarchive_translation from "./unarchive_translation";
 import unarchive_workflow from "./unarchive_workflow";
+import update_environment from "./update_environment";
+import update_guide_group from "./update_guide_group";
 import update_warehouse_sync_settings from "./update_warehouse_sync_settings";
 import update_webhook from "./update_webhook";
 import upsert_audience from "./upsert_audience";
 import upsert_broadcast from "./upsert_broadcast";
 import upsert_channel_group from "./upsert_channel_group";
+import upsert_domain from "./upsert_domain";
 import upsert_email_layout from "./upsert_email_layout";
 import upsert_environment_defaults from "./upsert_environment_defaults";
 import upsert_goal from "./upsert_goal";
@@ -149,6 +170,7 @@ import upsert_source from "./upsert_source";
 import upsert_tag from "./upsert_tag";
 import upsert_translation from "./upsert_translation";
 import upsert_variable from "./upsert_variable";
+import upsert_warehouse from "./upsert_warehouse";
 import upsert_warehouse_sync from "./upsert_warehouse_sync";
 import upsert_workflow from "./upsert_workflow";
 import validate_audience from "./validate_audience";
@@ -163,18 +185,22 @@ import validate_schema from "./validate_schema";
 import validate_translation from "./validate_translation";
 import validate_warehouse_sync from "./validate_warehouse_sync";
 import validate_workflow from "./validate_workflow";
+import verify_domain from "./verify_domain";
 
 export const tools: GeneratedTool[] = [
   activate_guide,
   activate_workflow,
   archive_asset,
   archive_audience,
+  archive_broadcast,
   archive_email_layout,
   archive_goal,
   archive_guide,
   archive_partial,
   archive_reusable_request,
   archive_translation,
+  archive_warehouse,
+  archive_warehouse_sync,
   archive_webhook,
   archive_workflow,
   attach_goal,
@@ -184,15 +210,24 @@ export const tools: GeneratedTool[] = [
   commit_all_changes_prepare,
   create_asset,
   create_branch,
+  create_environment,
   create_webhook,
   delete_branch,
   delete_channel_group,
+  delete_domain,
+  delete_environment,
+  delete_environment_prepare,
   delete_preference_category,
+  delete_source,
+  delete_source_prepare,
   delete_tag,
   delete_variable,
   detach_goal,
+  discard_audience_changes,
   discard_email_layout_changes,
+  discard_guide_changes,
   discard_partial_changes,
+  discard_reusable_request_changes,
   discard_translation_changes,
   discard_workflow_changes,
   get_audience,
@@ -280,24 +315,33 @@ export const tools: GeneratedTool[] = [
   remove_member,
   request_asset_upload,
   reset_preference_center,
+  retry_warehouse_sync_delivery,
+  revert_commit,
+  revoke_api_key,
+  revoke_api_key_prepare,
   run_test_broadcast,
   run_test_workflow,
   run_warehouse_sync,
   send_broadcast,
   send_broadcast_prepare,
   set_default_email_layout,
+  test_warehouse_connection,
   unarchive_audience,
+  unarchive_broadcast,
   unarchive_email_layout,
   unarchive_guide,
   unarchive_partial,
   unarchive_reusable_request,
   unarchive_translation,
   unarchive_workflow,
+  update_environment,
+  update_guide_group,
   update_warehouse_sync_settings,
   update_webhook,
   upsert_audience,
   upsert_broadcast,
   upsert_channel_group,
+  upsert_domain,
   upsert_email_layout,
   upsert_environment_defaults,
   upsert_goal,
@@ -312,6 +356,7 @@ export const tools: GeneratedTool[] = [
   upsert_tag,
   upsert_translation,
   upsert_variable,
+  upsert_warehouse,
   upsert_warehouse_sync,
   upsert_workflow,
   validate_audience,
@@ -326,28 +371,11 @@ export const tools: GeneratedTool[] = [
   validate_translation,
   validate_warehouse_sync,
   validate_workflow,
+  verify_domain,
 ];
 
 /** Operations the generator leaves out, with the reason. */
 export const excluded: ExcludedOperation[] = [
-  {
-    "operationId": "archiveBroadcast",
-    "method": "DELETE",
-    "path": "/v1/broadcasts/{broadcast_key}",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
-    "operationId": "archiveWarehouse",
-    "method": "DELETE",
-    "path": "/v1/warehouses/{warehouse_key}",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
-    "operationId": "archiveWarehouseSync",
-    "method": "DELETE",
-    "path": "/v1/warehouse_syncs/{warehouse_sync_key}",
-    "reason": "Write tool without a reviewed override"
-  },
   {
     "operationId": "claimHeadlessAccount",
     "method": "POST",
@@ -359,12 +387,6 @@ export const excluded: ExcludedOperation[] = [
     "method": "POST",
     "path": "/v1/api_keys",
     "reason": "Returns a new API key's secret to the model"
-  },
-  {
-    "operationId": "createEnvironment",
-    "method": "POST",
-    "path": "/v1/environments",
-    "reason": "Write tool without a reviewed override"
   },
   {
     "operationId": "createFeedback",
@@ -391,42 +413,6 @@ export const excluded: ExcludedOperation[] = [
     "reason": "Returns a private signing key to the model and replaces the environment's current key"
   },
   {
-    "operationId": "deleteDomain",
-    "method": "DELETE",
-    "path": "/v1/domains/{hostname}",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
-    "operationId": "deleteEnvironment",
-    "method": "DELETE",
-    "path": "/v1/environments/{environment_slug}",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
-    "operationId": "deleteSource",
-    "method": "DELETE",
-    "path": "/v1/sources/{key}",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
-    "operationId": "discardAudienceChanges",
-    "method": "PUT",
-    "path": "/v1/audiences/{audience_key}/discard",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
-    "operationId": "discardGuideChanges",
-    "method": "PUT",
-    "path": "/v1/guides/{guide_key}/discard",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
-    "operationId": "discardReusableRequestChanges",
-    "method": "PUT",
-    "path": "/v1/reusable_requests/{reusable_request_key}/discard",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
     "operationId": "exchangeForApiKey",
     "method": "POST",
     "path": "/v1/api_keys/exchange",
@@ -437,65 +423,5 @@ export const excluded: ExcludedOperation[] = [
     "method": "GET",
     "path": "/v1/headless_accounts/status",
     "reason": "Headless-account onboarding, not for agents in an existing account"
-  },
-  {
-    "operationId": "retryWarehouseSyncDelivery",
-    "method": "PUT",
-    "path": "/v1/warehouse_syncs/{warehouse_sync_key}/retry_delivery",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
-    "operationId": "revertCommit",
-    "method": "PUT",
-    "path": "/v1/commits/{id}/revert",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
-    "operationId": "revokeApiKey",
-    "method": "DELETE",
-    "path": "/v1/api_keys/{id}",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
-    "operationId": "testWarehouseConnection",
-    "method": "PUT",
-    "path": "/v1/warehouses/{warehouse_key}/test",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
-    "operationId": "unarchiveBroadcast",
-    "method": "PUT",
-    "path": "/v1/broadcasts/{broadcast_key}/unarchive",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
-    "operationId": "updateEnvironment",
-    "method": "PUT",
-    "path": "/v1/environments/{environment_slug}",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
-    "operationId": "updateGuideGroup",
-    "method": "PUT",
-    "path": "/v1/guide_groups/{guide_group_key}",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
-    "operationId": "upsertDomain",
-    "method": "PUT",
-    "path": "/v1/domains/{hostname}",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
-    "operationId": "upsertWarehouse",
-    "method": "PUT",
-    "path": "/v1/warehouses/{warehouse_key}",
-    "reason": "Write tool without a reviewed override"
-  },
-  {
-    "operationId": "verifyDomain",
-    "method": "PUT",
-    "path": "/v1/domains/{hostname}/verify",
-    "reason": "Write tool without a reviewed override"
   }
 ];
