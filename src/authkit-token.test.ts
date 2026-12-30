@@ -50,6 +50,7 @@ describe("verifyAuthKitToken", () => {
       userId: "user_1",
       clientId: "client_claude",
       site: "us1",
+      accountId: "acc_1",
       email: "dev@example.com",
       grant: { access: "read_write" },
     });
@@ -58,6 +59,7 @@ describe("verifyAuthKitToken", () => {
   it("reads the site from a prefixed account claim", async () => {
     const identity = await verify(await sign({ "urn:knock:account": "eu1:acc_1" }));
     expect(identity?.site).toBe("eu1");
+    expect(identity?.accountId).toBe("acc_1");
   });
 
   it("reads the consent grant", async () => {

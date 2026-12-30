@@ -8,7 +8,7 @@ import { dropLowSignalEvents, instrumentPostHogMcp, prepareEvents } from "./post
 
 type Captured = { event: string; distinctId: string; properties?: Record<string, unknown> };
 
-async function runSession(callTool: boolean) {
+async function runSession(callTool: boolean, value = "hi") {
   const server = new McpServer({ name: "test", version: "1.0.0" });
   server.registerTool(
     "ping",
@@ -35,7 +35,7 @@ async function runSession(callTool: boolean) {
   await client.connect(clientTransport);
   await client.listTools();
   if (callTool) {
-    await client.callTool({ name: "ping", arguments: { value: "hi" } });
+    await client.callTool({ name: "ping", arguments: { value } });
   }
   // Capture runs after the response; let it settle so dropped events would have shown up.
   await new Promise((resolve) => setTimeout(resolve, 50));
@@ -62,6 +62,24 @@ describe("PostHog event filtering", () => {
         $set: { authKind: "oauth", email: "user@example.com" },
       },
     });
+  });
+
+  it("sends no arguments, results or error text, only their sizes", async () => {
+    const [toolCall] = await runSession(true, "jane@acme.com");
+
+    expect(JSON.stringify(toolCall)).not.toContain("jane@acme.com");
+    expect(JSON.stringify(toolCall)).not.toContain("pong");
+    for (const key of ["$mcp_parameters", "$mcp_response", "$mcp_error_message", "$mcp_intent"]) {
+      expect(toolCall.properties).not.toHaveProperty(key);
+    }
+    expect(toolCall.properties).toMatchObject({
+      $mcp_tool_name: "ping",
+      $mcp_is_error: false,
+      $mcp_input_keys: ["value"],
+      mcp_arguments_bytes: JSON.stringify({ value: "jane@acme.com" }).length,
+      mcp_response_bytes: expect.any(Number),
+    });
+    expect(toolCall.properties?.$mcp_duration_ms).toEqual(expect.any(Number));
   });
 
   it("sends nothing for a session that never calls a tool", async () => {
