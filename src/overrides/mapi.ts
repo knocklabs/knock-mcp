@@ -375,4 +375,7 @@ export const mapiOverrides: Overrides = {
   // Inbound events and their logs carry payloads from outside the account.
   list_source_events: { response: { untrusted: true } },
   list_source_logs: { response: { untrusted: true } },
+  // Request and response bodies come from the account's own API callers.
+  get_api_log: { response: { untrusted: true } },
+  list_api_logs: { response: { untrusted: true } },
 };

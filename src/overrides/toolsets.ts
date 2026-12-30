@@ -90,12 +90,13 @@ export const TOOLSETS: ToolsetDefinition[] = [
     key: "account",
     source: "mapi",
     description:
-      "Account, members, webhooks, audit logs, custom domains and signing keys (Management API)",
+      "Account, members, webhooks, audit logs, API request logs, custom domains and signing keys (Management API)",
     tags: [
       "Accounts",
       "Members",
       "Webhooks",
       "Audit logs",
+      "API logs",
       "Feedback",
       "API keys",
       "Domains",

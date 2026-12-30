@@ -44,6 +44,7 @@ import discard_partial_changes from "./discard_partial_changes";
 import discard_reusable_request_changes from "./discard_reusable_request_changes";
 import discard_translation_changes from "./discard_translation_changes";
 import discard_workflow_changes from "./discard_workflow_changes";
+import get_api_log from "./get_api_log";
 import get_audience from "./get_audience";
 import get_billing_summary from "./get_billing_summary";
 import get_branch from "./get_branch";
@@ -81,6 +82,7 @@ import get_whoami from "./get_whoami";
 import get_workflow from "./get_workflow";
 import get_workflow_analytics from "./get_workflow_analytics";
 import list_api_keys from "./list_api_keys";
+import list_api_logs from "./list_api_logs";
 import list_assets from "./list_assets";
 import list_audiences from "./list_audiences";
 import list_audit_logs from "./list_audit_logs";
@@ -230,6 +232,7 @@ export const tools: GeneratedTool[] = [
   discard_reusable_request_changes,
   discard_translation_changes,
   discard_workflow_changes,
+  get_api_log,
   get_audience,
   get_billing_summary,
   get_branch,
@@ -267,6 +270,7 @@ export const tools: GeneratedTool[] = [
   get_workflow,
   get_workflow_analytics,
   list_api_keys,
+  list_api_logs,
   list_assets,
   list_audiences,
   list_audit_logs,
